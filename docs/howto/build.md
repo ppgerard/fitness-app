@@ -1,0 +1,41 @@
+# Build and install the app
+Last verified: 2026-12-29
+
+## Once per computer
+1. Java 21 (`sudo apt install openjdk-21-jdk`).
+2. The Android command-line tools, from https://developer.android.com/studio#command-line-tools-only, unzipped in
+   `~/Android/Sdk/cmdline-tools/latest`. Then, which also asks to accept Google's licence:
+   `~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-37.2" "build-tools;36.0.0" "emulator" "system-images;android-36;default;x86_64"`
+3. In the project: `echo "sdk.dir=$HOME/Android/Sdk" > local.properties`
+
+Gradle downloads itself and the libraries at the first build.
+
+## The two apps
+| | Release: MeVsMe | Debug: MeVsMe debug |
+|---|---|---|
+| Use | The real one, with your workouts | To try a change |
+| Build | `./gradlew assembleRelease` | `./gradlew assembleDebug` |
+| Install on the connected device | `./gradlew installRelease` | `./gradlew installDebug` |
+| Signed with | The signing key | A throwaway key made by the tools |
+
+They have separate data and can both be on the phone. The APK is in `build/outputs/apk/`.
+
+## Virtual phone on the computer
+Shows the app in a window, to check features and layout without the real phone. It has the same Android version and screen size.
+- Create it, once: `~/Android/Sdk/cmdline-tools/latest/bin/avdmanager create avd -n mevsme -k "system-images;android-36;default;x86_64" -d medium_phone`,
+  then in `~/.android/avd/mevsme.avd/config.ini`: `hw.lcd.width=1220`, `hw.lcd.height=2712`, `hw.lcd.density=440`, `hw.keyboard=yes`.
+- Start it: `~/Android/Sdk/emulator/emulator -avd mevsme`, then `./gradlew installDebug`.
+- With the real phone plugged in too, `install` goes to both. Unplug one, or set `ANDROID_SERIAL` (names given by `~/Android/Sdk/platform-tools/adb devices`).
+- It cannot tell whether HyperOS lets the rest countdown alert with the screen off: test that on the real phone.
+
+## Signing key
+- Created once with `tools/create-signing-key.sh`, which refuses to replace an existing key.
+- The key is `~/.mevsme/mevsme-release.jks`; its password is in `keystore.properties`. Neither goes in the repo.
+- A second copy of the key and its password is kept outside the computer. If the key is lost, nobody can update the app
+  without uninstalling it, which deletes their data.
+- On a new computer: put the key back in the same place and rewrite `keystore.properties` with
+  `storeFile` (full path), `keyAlias=mevsme` and `storePassword`.
+
+## Versions
+- Tools and libraries: `gradle/libs.versions.toml`, and `gradle/wrapper/gradle-wrapper.properties` for Gradle.
+- Oldest Android: 8.0 (API 26). The app targets Android 16 (API 36), the version of the test phone.

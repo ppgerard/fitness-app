@@ -1,0 +1,76 @@
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.android)
+    alias(libs.plugins.compose)
+}
+
+// Written by tools/create-signing-key.sh, never in the repo. Without it only the debug app can be built.
+val signingFile = file("keystore.properties")
+
+android {
+    namespace = "io.github.ppgerard.mevsme"
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+
+    defaultConfig {
+        applicationId = "io.github.ppgerard.mevsme" // permanent: with another one, the phone sees a new, empty app
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    sourceSets {
+        named("main") {
+            manifest.srcFile("src/AndroidManifest.xml")
+            kotlin.directories += "src/kotlin"
+            res.directories += "src/res"
+        }
+        named("test") {
+            kotlin.directories += "tests/kotlin"
+        }
+    }
+
+    if (signingFile.exists()) {
+        val key = Properties().apply { signingFile.inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = file(key.getProperty("storeFile"))
+            storePassword = key.getProperty("storePassword")
+            keyAlias = key.getProperty("keyAlias")
+            keyPassword = key.getProperty("storePassword")
+        }
+    }
+
+    buildTypes {
+        // A second app on the phone, with its own data, to try things without touching the real one.
+        debug {
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "MeVsMe debug")
+        }
+        release {
+            signingConfig = signingConfigs.findByName("release")
+            resValue("string", "app_name", "MeVsMe")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        resValues = true
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// An unsigned release APK cannot be installed: stop with the reason instead of building one.
+tasks.matching { it.name == "packageRelease" }.configureEach {
+    val signingReady = signingFile.exists()
+    doFirst { check(signingReady) { "No keystore.properties: see docs/howto/build.md" } }
+}
+
+dependencies {
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.activity.compose)
+}
