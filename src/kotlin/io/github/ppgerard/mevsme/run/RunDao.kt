@@ -35,6 +35,10 @@ interface RunDao {
     /** The best time at each distance, the shortest one first. The other columns are those of the row that holds the minimum. */
     @Query("SELECT b.metres, MIN(b.seconds) AS seconds, b.sessionId, s.day FROM run_best b JOIN session s ON s.id = b.sessionId GROUP BY b.metres ORDER BY b.metres")
     fun observeBests(): Flow<List<Best>>
+    /** The best times of each run since a day. */
+    @Query("SELECT b.metres, b.seconds, b.sessionId, s.day FROM run_best b JOIN session s ON s.id = b.sessionId WHERE s.day >= :since ORDER BY s.startedAt, b.metres")
+    fun observeEfforts(since: LocalDate): Flow<List<Best>>
+    @Query("UPDATE run SET isTest = :isTest WHERE sessionId = :id") suspend fun setTest(id: Long, isTest: Boolean)
     /** The time at each heart rate, in all the runs since a day. */
     @Query("SELECT h.bpm, SUM(h.seconds) AS seconds FROM run_heart h JOIN session s ON s.id = h.sessionId WHERE s.day >= :since GROUP BY h.bpm")
     fun observeHearts(since: LocalDate): Flow<List<HeartTime>>

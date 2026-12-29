@@ -37,6 +37,7 @@ import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.run.Part
 import io.github.ppgerard.mevsme.run.PastRun
 import io.github.ppgerard.mevsme.run.Track
+import io.github.ppgerard.mevsme.run.Vma
 import io.github.ppgerard.mevsme.run.clock
 import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.run.pace
@@ -66,6 +67,7 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePai
     val past by remember { db.run().observeRun(id) }.collectAsState(null)
     val pains by remember { db.body().observePains() }.collectAsState(emptyList())
     val questions by remember { db.body().observeQuestions(id) }.collectAsState(emptyList())
+    val vma = rememberVma(db)
     var deleting by rememberSaveable { mutableStateOf(false) }
     var read by remember { mutableStateOf(false) }
     val track by produceState<Track?>(null, id) { value = db.track(id, ZoneId.systemDefault()); read = true }
@@ -76,7 +78,8 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePai
             pains.filter { it.sessionId == id }.forEach { PainLine(it) { openPain(it.id) } }
             Totals(run)
             if (questions.isNotEmpty()) PainQuestions(questions, db.body(), write)
-            track?.let { Details(it) { Zones(db, remember(it) { it.hearts() }, null, write) } }
+            track?.let { Details(it, vma) { Zones(db, remember(it) { it.hearts() }, null, write) } }
+            SixMinutes(run.run) { test -> write { db.run().setTest(id, test) } }
             if (read) { // not before: the details would push the buttons away from under the finger
                 OutlinedButton(notePain, Modifier.fillMaxWidth()) { Text("Note a pain") }
                 DeleteButton("Delete this run") { deleting = true }
@@ -107,7 +110,7 @@ private fun Totals(past: PastRun) = Surface(Modifier.fillMaxWidth(), MaterialThe
 }
 
 @Composable
-private fun Details(track: Track, zones: @Composable () -> Unit) {
+private fun Details(track: Track, vma: Vma?, zones: @Composable () -> Unit) {
     val moments = remember(track) { track.moments() }
     val kilometres = remember(track) { track.kilometres() }
     val laps = remember(track) { track.laps().takeUnless { laps -> laps.dropLast(1).all { abs(it.metres - 1000) < 15 } }.orEmpty() } // else the kilometres already tell it
@@ -128,13 +131,13 @@ private fun Details(track: Track, zones: @Composable () -> Unit) {
             LineChart(heights, { "${it.roundToInt()} m" }, place, idle = track.ascent?.let { "$it m of climb" } ?: "${heights.maxOf { it.second }.roundToInt()} m at the highest")
         }
     }
-    if (laps.isNotEmpty()) Block("Laps", "As marked on the watch. A longer bar is a faster lap.") { Parts(laps, laps.indices.map { "${it + 1}" }, whole = false) }
+    if (laps.isNotEmpty()) Block("Laps", if (vma == null) "As marked on the watch. A longer bar is a faster lap." else "As marked on the watch. The bars are in percent of your VMA of today, ${speed(vma.kmh)}.") { Parts(laps, laps.indices.map { "${it + 1}" }, whole = false, vma) }
     if (kilometres.size > 1) Block("Kilometres", "A longer bar is a faster kilometre.") { Parts(kilometres, kilometres.mapIndexed { i, it -> if (it.metres > 999) "${i + 1}" else distance(it.metres) }, whole = true) }
 }
 
-/** The parts of a run. The bars show the speed, from 0. [whole]: they are all as long, their length is not told. */
+/** The parts of a run. The bars show the speed, from 0, with the percent of the [vma] when it is given. [whole]: they are all as long, their length is not told. */
 @Composable
-private fun Parts(parts: List<Part>, names: List<String>, whole: Boolean) {
+private fun Parts(parts: List<Part>, names: List<String>, whole: Boolean, vma: Vma? = null) {
     val fastest = parts.maxOf { it.metres / it.seconds }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val heart = parts.any { it.heart != null }
@@ -144,7 +147,7 @@ private fun Parts(parts: List<Part>, names: List<String>, whole: Boolean) {
             val style = MaterialTheme.typography.bodyMedium
             val color = if (bar == null) muted else Color.Unspecified
             OneLine(name, Modifier.width(if (whole) 52.dp else 22.dp), muted, style)
-            Box(Modifier.weight(1f)) { bar?.invoke() }
+            Box(Modifier.weight(1f), Alignment.CenterStart) { bar?.invoke() }
             if (!whole) { OneLine(distance, Modifier.width(62.dp), color, style); OneLine(time, Modifier.width(48.dp), color, style) }
             OneLine(pace, Modifier.width(44.dp), color, if (bar == null) style else style.copy(fontWeight = FontWeight.Bold))
             if (heart) OneLine(bpm, Modifier.width(34.dp), color, style)
@@ -153,7 +156,12 @@ private fun Parts(parts: List<Part>, names: List<String>, whole: Boolean) {
         line(if (whole) "km" else "", "", "time", "/km", "bpm", null)
         parts.forEachIndexed { i, part ->
             line(names[i], distance(part.metres), clock(part.seconds), clock(part.seconds / part.metres * 1000), part.heart?.toString() ?: "–") {
-                Box(Modifier.fillMaxWidth((part.metres / part.seconds / fastest).toFloat()).height(12.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)))
+                val primary = MaterialTheme.colorScheme.primary
+                Box(
+                    Modifier.fillMaxWidth((part.metres / part.seconds / fastest).toFloat()).height(if (vma == null) 12.dp else 20.dp)
+                        .background(if (vma == null) primary else primary.copy(alpha = 0.3f), RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)),
+                )
+                if (vma != null) OneLine("${(vma.part(part) * 100).roundToInt()}%", Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelMedium)
             }
         }
     }

@@ -65,14 +65,15 @@ private const val WEEKS = 12
 /** The days over which the time in zones adds up. */
 private const val DAYS = 28L
 
-/** What the runs say together: the weeks, the best times, the pace against the heart rate, the zones. */
+/** What the runs say together: the weeks, the VMA, the best times, the pace against the heart rate, the zones. */
 @Composable
-fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) -> Unit) {
+fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) -> Unit, openPaces: () -> Unit) {
     val today = LocalDate.now()
     val bests by remember { db.run().observeBests() }.collectAsState(emptyList())
     val hearts by remember(today) { db.run().observeHearts(today.minusDays(DAYS - 1)) }.collectAsState(emptyList())
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
         Weeks(runs, today)
+        VmaBlock(rememberVma(db), open, openPaces)
         if (bests.isNotEmpty()) Bests(bests, open)
         val beats = remember(runs) { runs.asReversed().mapNotNull { past -> past.run.metresPerBeat?.let { past.session.day to it } } }
         if (beats.isNotEmpty()) Block("Metres per heartbeat", "Your pace against your heart rate. The line goes up when the same effort takes you further. Hills, heat and intervals pull it down.") {

@@ -56,6 +56,7 @@ import io.github.ppgerard.mevsme.gym.ui.SessionScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutsScreen
 import io.github.ppgerard.mevsme.run.RunImport
+import io.github.ppgerard.mevsme.run.ui.PacesScreen
 import io.github.ppgerard.mevsme.run.ui.RunScreen
 import io.github.ppgerard.mevsme.run.ui.RunsScreen
 import kotlinx.coroutines.flow.map
@@ -113,7 +114,8 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         composable(Tab.WORKOUT.name) {
             WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
-        composable(Tab.RUNNING.name) { RunsScreen(db, import, write, { bar(Tab.RUNNING) }, open = { nav.navigate("session/$it") }) }
+        composable(Tab.RUNNING.name) { RunsScreen(db, import, write, { bar(Tab.RUNNING) }, open = { nav.navigate("session/$it") }, openPaces = { nav.navigate("paces") }) }
+        composable("paces") { PacesScreen(db, back) }
         composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
         composable(Tab.BODY.name) { BodyScreen(db, write, { bar(Tab.BODY) }, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
         screen("pain") { id -> PainScreen(db, id, write, back, edit = { nav.navigate("edit-pain/$id") }, openSession = { nav.navigate("session/$it") }) }

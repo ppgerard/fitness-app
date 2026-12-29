@@ -22,6 +22,7 @@ import io.github.ppgerard.mevsme.run.Sample
 import io.github.ppgerard.mevsme.run.importRun
 import io.github.ppgerard.mevsme.run.runFile
 import io.github.ppgerard.mevsme.run.steady
+import io.github.ppgerard.mevsme.ui.long
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -141,6 +142,32 @@ class RunScreensTest : ScreenTest() {
         waitFor("100% · 20 min") // the zones of this run only
         tapIcon("Back")
         waitFor("Best times")
+    }
+
+    @Test fun `the VMA is estimated, until a run is marked as a test`() {
+        val today = LocalDate.now()
+        val samples = steady(600, 2.5) + (1..360).map { Sample(600 + it, 1500 + 4.0 * it, 180) } + (1..240).map { Sample(960 + it, 2940 + 2.5 * it, 150) }
+        runBlocking { db.importRun(runFile(today.atTime(8, 0).toInstant(ZoneOffset.UTC), samples, laps = listOf(600, 960)), ZoneOffset.UTC) }
+        tap("Running")
+        tap("Progress")
+        waitFor("VMA, estimated")
+        // The fastest kilometre, in 4:10, tells 1410 m in 6 minutes: a little under what was run.
+        screen.onNodeWithText("≈ 14.1 km/h").assertExists()
+        screen.onNodeWithText("From 1 km in 4:10, ${today.long()}.").assertExists()
+        screen.onNodeWithText("Open the run").performScrollTo().performClick()
+        waitFor("Laps")
+        screen.onNode(hasText("1.44 km") and hasText("102%")).assertExists()
+        screen.onNodeWithContentDescription("6-minute test").performScrollTo().performClick()
+        waitFor("VMA 14.4 km/h")
+        waitFor("100%") // the lap of the test
+        tapIcon("Back")
+        waitFor("VMA, from a test")
+        screen.onNodeWithText("≈ 50").assertExists() // 3.5 x 14.4 = 50.4
+        screen.onNodeWithText("6-minute test: 1440 m, ${today.long()}.").assertExists()
+        screen.onNodeWithText("Paces").performScrollTo().performClick()
+        waitFor("Time for a distance")
+        listOf("0:50", "1:40", "4:10", "14.4").forEach { screen.onNode(hasText("100%") and hasText(it)).assertExists() }
+        screen.onNode(hasText("80%") and hasText("5:13")).assertExists() // 11.52 km/h
     }
 
     @Test fun `several files give a report, with the reason of each refusal`() {

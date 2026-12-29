@@ -49,7 +49,7 @@ import java.time.YearMonth
 
 /** The runs, by month, and what they say together. They come from the files of the watch. */
 @Composable
-fun RunsScreen(db: AppDatabase, import: RunImport, write: Write, bar: @Composable () -> Unit, open: (Long) -> Unit) {
+fun RunsScreen(db: AppDatabase, import: RunImport, write: Write, bar: @Composable () -> Unit, open: (Long) -> Unit, openPaces: () -> Unit) {
     val runs by remember { db.run().observeRuns() }.collectAsState(null)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { import.read(it) }
     var progress by rememberSaveable { mutableStateOf(false) }
@@ -61,7 +61,7 @@ fun RunsScreen(db: AppDatabase, import: RunImport, write: Write, bar: @Composabl
             "In the Suunto app, open a run, then the three dots, and export it as a FIT file. Share it with MeVsMe, or save it and tap Import.", Modifier.padding(padding),
         ) else Column(Modifier.padding(padding)) {
             Box(Modifier.padding(horizontal = 16.dp)) { Segments(listOf(false, true), progress, { if (it) "Progress" else "Runs" }) { progress = it } }
-            if (progress) Progress(db, all, write, open) else Months(all, open)
+            if (progress) Progress(db, all, write, open, openPaces) else Months(all, open)
         }
     }
 }
