@@ -43,9 +43,6 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Weekly sets per muscle: 1 for each primary muscle of the exercise, 0.5 for each secondary one.
 - Muscles are pre-filled for common exercises and editable.
 
-### Import
-- FitNotes CSV, once, optional (`../knowledge/fitnotes-csv.md`). Empty sets (0 weight, 0 reps) are shown before the import and skipped by default.
-
 ## Running
 - Import of the watch's FIT files (`../knowledge/watch-data.md`).
 - One run: summary, splits per km, curves (pace, heart rate, altitude), map, intervals and laps.
