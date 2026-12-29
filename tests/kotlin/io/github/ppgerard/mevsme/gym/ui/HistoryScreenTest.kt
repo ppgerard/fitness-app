@@ -64,6 +64,10 @@ class HistoryScreenTest : ScreenTest() {
         history()
         waitFor("December 2026")
         screen.onNodeWithText("Mon 21 Dec · 1 h 8 min · 2 sets").assertIsDisplayed()
+        tapIcon("21 December: Upper") // from the calendar too
+        waitFor("Mon 21 Dec · 1 h 8 min · 2 sets")
+        waitFor("Edit")
+        tapIcon("Back")
         tap("Mon 4 Jan · 1 h 8 min · 2 sets")
         waitFor("60 kg × 8")
         listOf("60 kg × 7", "RIR 2", "Pain here", "Not done").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
@@ -117,7 +121,7 @@ class HistoryScreenTest : ScreenTest() {
         assertEquals("Mon 21 Dec · 1 h 8 min · 2 sets", screen.onNode(hasText("Mon 21 Dec", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text].first { "Dec" in it.text }.text)
     }
 
-    @Test fun `the sets per muscle show week by week`() {
+    @Test fun `the workouts, their time and the sets per muscle show week by week`() {
         runBlocking {
             val press = gym.exercises().first().id // chest, and triceps as a secondary muscle
             val workout = gym.addWorkout(gym.addRoutine("Routine"), "Upper").also { gym.setPlan(it, listOf(listOf(Planned(press, 3)))) }
@@ -133,9 +137,11 @@ class HistoryScreenTest : ScreenTest() {
         tap("History")
         tap("Weeks")
         waitFor("This week")
+        shown("Workout", "1"); shown("Time", "50 min"); shown("Sets", "1")
         shown("Chest", "1"); shown("Triceps", "0.5"); shown("Quads", "0")
         tapIcon("Week before")
         waitFor("Last week")
+        shown("Workouts", "0"); shown("Time", "0 min")
         shown("Chest", "0")
         tapIcon("Week before")
         waitFor("2 weeks ago")

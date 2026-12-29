@@ -32,11 +32,13 @@ import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.PastSession
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.ui.Empty
+import io.github.ppgerard.mevsme.ui.MonthCalendar
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Segments
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -47,10 +49,8 @@ private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 fun LocalDate.short(): String = format(DAY)
 
 /** "45 min", "1 h 8 min". */
-fun duration(from: Instant, to: Instant): String {
-    val minutes = Duration.between(from, to).toMinutes().coerceAtLeast(0)
-    return if (minutes < 60) "$minutes min" else "${minutes / 60} h ${minutes % 60} min"
-}
+fun Duration.text(): String = toMinutes().coerceAtLeast(0).let { if (it < 60) "$it min" else "${it / 60} h ${it % 60} min" }
+fun duration(from: Instant, to: Instant): String = Duration.between(from, to).text()
 
 /** The day of a finished session, how long it took and its sets. */
 fun Session.summary(sets: Int) = listOfNotNull(day.short(), endedAt?.let { duration(startedAt, it) }, count(sets, "set")).joinToString(" · ")
@@ -73,12 +73,16 @@ fun HistoryScreen(gym: GymDao, bar: @Composable () -> Unit, open: (Long) -> Unit
 @Composable
 private fun Months(all: List<PastSession>, open: (Long) -> Unit) =
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        all.groupBy { it.session.day.format(MONTH) }.forEach { (month, sessions) ->
-            item(month) {
+        all.groupBy { YearMonth.from(it.session.day) }.forEach { (month, sessions) ->
+            item("$month") {
                 Row(Modifier.fillMaxWidth().padding(4.dp, 12.dp, 4.dp, 4.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
-                    Text(month, style = MaterialTheme.typography.titleLarge)
+                    Text(month.format(MONTH), style = MaterialTheme.typography.titleLarge)
                     Text(count(sessions.size, "workout"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+            item("$month calendar") {
+                val days = sessions.asReversed().groupBy { it.session.day } // two on one day: the first one opens
+                MonthCalendar(month, days.mapValues { (_, same) -> same.joinToString(", ") { it.session.name } }, LocalDate.now()) { open(days.getValue(it).first().session.id) }
             }
             items(sessions, key = { it.session.id }) { PastCard(it) { open(it.session.id) } }
         }

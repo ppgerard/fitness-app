@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,6 +44,8 @@ import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.monday
 import io.github.ppgerard.mevsme.gym.setsPerMuscle
 import io.github.ppgerard.mevsme.ui.Block
+import io.github.ppgerard.mevsme.ui.OneLine
+import java.time.Duration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -68,8 +72,23 @@ fun Weeks(gym: GymDao, past: List<PastSession>) {
             }
             IconButton({ ago-- }, enabled = ago > 0) { Icon(painterResource(R.drawable.ic_next), "Week after") }
         }
+        val sessions = past.filter { it.session.day.monday == monday }
+        Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
+            Row(Modifier.padding(8.dp, 16.dp)) {
+                Total(if (sessions.size == 1) "Workout" else "Workouts", "${sessions.size}")
+                Total("Time", sessions.fold(Duration.ZERO) { sum, it -> sum + Duration.between(it.session.startedAt, it.session.endedAt!!) }.text(), 1.6f)
+                Total("Sets", "${sessions.sumOf { it.sets }}")
+            }
+        }
         MuscleBlock(done, muscles)
     }
+}
+
+/** A number of the week, large, and what it counts. */
+@Composable
+private fun RowScope.Total(label: String, value: String, weight: Float = 1f) = Column(Modifier.weight(weight).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+    OneLine(value, style = MaterialTheme.typography.headlineSmall)
+    OneLine(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The sets of each muscle, always in the same order, from the chest to the calves: two weeks compare at a glance, and a muscle left out shows. */

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.takeOrElse
 import io.github.ppgerard.mevsme.R
 
 /** Runs a change of the data to its end, in order, even when the screen that asked for it closes. */
@@ -115,7 +116,7 @@ fun Block(title: String, note: String?, content: @Composable ColumnScope.() -> U
 /** A short text in a narrow place. Too long, or on a phone set to large text, it gets smaller: no word is lost. */
 @Composable
 fun OneLine(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current) =
-    Text(text, modifier, color, TextAutoSize.StepBased(6.sp, style.fontSize, 1.sp), textAlign = TextAlign.Center, maxLines = 1, style = style)
+    Text(text, modifier, color, TextAutoSize.StepBased(6.sp, style.fontSize.takeOrElse { 16.sp }, 1.sp), textAlign = TextAlign.Center, maxLines = 1, style = style)
 
 /** One choice among a few, side by side. The chosen one has a check mark. */
 @OptIn(ExperimentalMaterial3Api::class)

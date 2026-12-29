@@ -7,7 +7,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   A set keeps the unit it was entered in.
 - No chart or screen relies on hue alone: line style, marker, label or position as well.
 - The app starts empty and works for anybody: nothing in it is specific to one user.
-- Calendar of all sports, and a summary of the week (sessions, time, distance).
+- Calendar of all sports, and a summary of the week (sessions, time, distance). A tap on a day of the calendar opens what was done.
 - Body weight over time.
 - Light or dark theme: as the phone, or chosen in the settings.
 - Backup: manual export to a file, and restore from it. The home screen shows the age of the last export.
