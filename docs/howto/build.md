@@ -22,7 +22,7 @@ They have separate data and can both be on the phone. The APK is in `build/outpu
 
 ## Tests
 `tools/build.sh testDebugUnitTest`. They run on the computer, without a phone.
-A change of a table raises `version` in `AppDatabase.kt`, adds a migration and a step in `UpgradeTest.kt`. The schemas in `schemas/` are committed.
+A change of a table raises `VERSION` in `AppDatabase.kt`, adds a migration and a step in `UpgradeTest.kt`. The schemas in `schemas/` are committed.
 
 ## Load on the computer
 - Always build with `tools/build.sh`: it refuses while a flight simulation runs, and stops the build above 4 GB. A build takes about 2 GB.

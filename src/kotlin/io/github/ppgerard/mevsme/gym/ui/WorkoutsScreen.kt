@@ -147,7 +147,7 @@ private fun WorkoutCard(gym: GymDao, workout: RoutineWorkout, lastDone: LocalDat
     val muscles = rememberMuscles(gym)
     val worked = plan.flatten().flatMap { muscles[it.exerciseId].orEmpty() }
     val primary = worked.filter { it.isPrimary }.map { it.muscle }.toSet()
-    Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open), MaterialTheme.shapes.medium, colors.surfaceContainer) {
+    Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open), MaterialTheme.shapes.medium, colors.surfaceContainerLow) {
         Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
                 Text(workout.name, style = MaterialTheme.typography.titleLarge)

@@ -19,6 +19,7 @@ enum class MuscleGroup(val label: String, vararg val muscles: Muscle) {
 /** "Chest + front delts, triceps": the primary muscles, then the secondary ones. */
 fun muscleSummary(muscles: List<ExerciseMuscle>): String {
     val (primary, secondary) = muscles.sortedBy { it.muscle }.partition { it.isPrimary }
-    val main = primary.joinToString(", ") { it.muscle.label }.ifEmpty { "No primary muscle" }
-    return if (secondary.isEmpty()) main else main + " + " + secondary.joinToString(", ") { it.muscle.label.lowercase() }
+    fun List<ExerciseMuscle>.names() = joinToString(", ") { it.muscle.label.lowercase() }
+    val main = primary.names().ifEmpty { "no primary muscle" }
+    return (if (secondary.isEmpty()) main else "$main + ${secondary.names()}").replaceFirstChar { it.uppercase() }
 }

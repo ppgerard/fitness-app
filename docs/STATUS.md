@@ -7,23 +7,22 @@ Updated: 2026-12-29
 Log and follow gym, running and swimming in one Android app that keeps all data on the phone.
 
 ## Where we are
-- Scope agreed: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0003.
-- An empty app, signed with the real key, is on the real phone (0.1.0). A virtual phone on the computer serves for daily checks (`docs/howto/build.md`).
-- The gym data can be stored (`src/kotlin/.../gym/`), with a tested database upgrade. 66 exercises are pre-filled, and the app lists, adds and edits them.
-  The interface rules are in `docs/knowledge/interface.md`. The real phone still has the empty 0.1.0.
-- Oldest Android supported: 8.0.
-- Current milestone: 1a, usable at the gym, on branch `feat/usable-at-the-gym` (local, not pushed).
-- Test phone: Android 16, HyperOS 3. The rest countdown with the screen off is the main risk on it (`docs/knowledge/test-phone.md`).
-- The app starts with an empty history: no FitNotes import.
-- The real routines are in `private/routines.txt` (3 routines, 12 workouts, 32 exercises, 24 supersets), read from screenshots.
-  They are loaded into the app through its restore file, not typed in.
+- Scope agreed: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0004.
+- Milestone 1a, usable at the gym: all its cards are done, on branch `feat/usable-at-the-gym` (local, not pushed). The app holds routines with supersets,
+  the workout with last time's sets, comments, the rest countdown, and export and restore. Version 0.2.0, signed, built.
+- Checked on the virtual phone only (`docs/howto/build.md`). The real phone still has the empty 0.1.0.
+- Not proven: a full workout on the real phone, and the rest alert there with the screen off (`docs/knowledge/test-phone.md`).
+- The real routines (3 routines, 12 workouts, 32 exercises, 24 supersets) are in `private/mevsme-routines.db`, to load with Settings > Restore.
+- Past sessions cannot be viewed yet, only last time's sets: that is the calendar card of 1b.
+- Oldest Android supported: 8.0. The app starts with an empty history: no FitNotes import.
 
 ## Next
-1. Card "Exercise library", in progress. Left: your review of the muscles, and a try on the real phone.
-2. Card "Routines", then card "Log a workout".
+1. Remarks on the interface, from the pictures, then from a real workout.
+2. Install 0.2.0 on the real phone, restore the routines, test the rest alert, log a full workout: this closes milestone 1a.
+3. Milestone 1b: the first card is "First release" or "Records and estimated 1RM".
 
 ## Waiting for you
-- Review the muscles of your exercises in `src/assets/exercises.txt`.
+- Merge the branch once the interface is accepted: `git switch main && git merge --no-ff feat/usable-at-the-gym && git push`.
 
 ## Running
 (nothing)

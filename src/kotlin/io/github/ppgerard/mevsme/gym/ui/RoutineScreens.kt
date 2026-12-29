@@ -60,7 +60,7 @@ fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long)
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Text("Tap the routine you want to use.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(routines, key = { it.id }) { routine ->
-                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(
                         Modifier.fillMaxWidth().selectable(routine == active, role = Role.RadioButton) { write { db.settings().edit { it.copy(activeRoutineId = routine.id) } } }.padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -113,7 +113,7 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
             if (mine.isEmpty()) item { Empty(R.drawable.ic_workout, "No workout yet", "Add one for each day of this routine, such as Upper or Legs.") }
             items(order, key = { it.id }) { workout ->
                 ReorderableItem(drag, workout.id) {
-                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { openWorkout(workout.id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             IconButton({}, Modifier.draggableHandle(onDragStopped = { drop(workout.id) })) {
                                 Icon(painterResource(R.drawable.ic_drag), "Move ${workout.name}")

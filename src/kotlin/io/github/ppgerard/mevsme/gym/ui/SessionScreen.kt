@@ -149,7 +149,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
             val blocks = all.groupBy { it.block }.toSortedMap().values.toList()
             items(blocks, key = { it.first().id }) { block ->
                 val superset = block.size > 1
-                Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
+                Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(Modifier.height(IntrinsicSize.Min).padding(12.dp)) {
                         if (superset) Bracket()
                         Column(Modifier.padding(start = if (superset) 8.dp else 0.dp), Arrangement.spacedBy(20.dp)) {
@@ -381,7 +381,7 @@ private fun RowScope.NumberField(
                     .border(if (focused || missing) 2.dp else 1.dp, if (missing) colors.error else if (focused) colors.primary else colors.outlineVariant, MaterialTheme.shapes.small),
                 Alignment.Center,
             ) {
-                if (text.text.isEmpty()) Text(if (missing) "?" else hint.orEmpty(), style = style, color = if (missing) colors.error else colors.outline, fontWeight = FontWeight.Normal)
+                if (text.text.isEmpty()) Text(if (missing) "?" else hint.orEmpty(), style = style, color = if (missing) colors.error else colors.onSurfaceVariant, fontWeight = FontWeight.Normal)
                 field()
             }
         },

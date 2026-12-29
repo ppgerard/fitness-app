@@ -116,7 +116,7 @@ private fun BlockCard(
     val rows = plan.getOrNull(block) ?: return
     val next = plan.getOrNull(block + 1)?.first()?.let { exercises[it.exerciseId]?.name }
     val superset = rows.size > 1
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.height(IntrinsicSize.Min).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             handle()
             if (superset) Bracket()

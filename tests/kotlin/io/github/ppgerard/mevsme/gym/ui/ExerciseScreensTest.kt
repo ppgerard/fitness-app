@@ -63,7 +63,7 @@ class ExerciseScreensTest : ScreenTest() {
 
         waitFor("Flat bench press")
         waitFor("Flat bench press")
-        screen.onNodeWithText("Chest, Triceps").assertIsDisplayed()
+        screen.onNodeWithText("Chest, triceps").assertIsDisplayed()
         assertEquals(2, runBlocking { gym.exercises() }.size)
     }
 

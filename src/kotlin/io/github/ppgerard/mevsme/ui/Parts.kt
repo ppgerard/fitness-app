@@ -98,7 +98,7 @@ fun ConfirmDialog(title: String, text: String, action: String, close: () -> Unit
 /** A card with a title, and a note under it. */
 @Composable
 fun Block(title: String, note: String?, content: @Composable ColumnScope.() -> Unit) {
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(16.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

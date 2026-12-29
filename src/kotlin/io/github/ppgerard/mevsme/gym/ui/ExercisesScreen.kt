@@ -123,7 +123,7 @@ private fun ExerciseCard(exercise: Exercise, muscles: List<ExerciseMuscle>, rank
         muscles.partition { it.isPrimary }.let { (a, b) -> a.map { it.muscle }.sorted() to b.map { it.muscle } }
     }
     Surface(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open), MaterialTheme.shapes.medium, colors.surfaceContainer,
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open), MaterialTheme.shapes.medium, colors.surfaceContainerLow,
         border = if (rank > 0) BorderStroke(2.dp, colors.primary) else null,
     ) {
         Row(Modifier.padding(10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {

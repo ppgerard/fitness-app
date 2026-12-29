@@ -10,4 +10,7 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - The body drawing (`gym/ui/BodyMap.kt`) shows muscles wherever they matter: exercise list, exercise, later the weekly sets.
 - No animation between screens.
 - The icon of a "New" button carries its label: the button hides its text from screen readers.
-- Workout screen, to come: one line per set, last time's values next to it, a large check mark to log it.
+- Workout screen: one line per set, last time's values next to it, a large check mark to log it. The boxes propose last time's values in grey:
+  a check without typing logs them. The set to do next has a frame. RIR is never proposed.
+- Every change is saved at once; only the exercise form has a Save button.
+- What cannot be undone asks first, and the button says what it does ("Replace", "Delete").
