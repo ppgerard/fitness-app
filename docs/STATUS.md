@@ -8,7 +8,7 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 
 ## Where we are
 - Scope agreed: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0003.
-- An empty app builds and opens on a virtual phone on the computer (`docs/howto/build.md`). It is not on the real phone yet: the signing key does not exist.
+- An empty app builds, opens on a virtual phone on the computer, and is signed with the real key (`docs/howto/build.md`). It is not on the real phone yet.
 - Oldest Android supported: 8.0.
 - Current milestone: 1a, usable at the gym, on branch `feat/usable-at-the-gym` (local, not pushed).
 - Test phone: Android 16, HyperOS 3. The rest countdown with the screen off is the main risk on it (`docs/knowledge/test-phone.md`).
@@ -18,13 +18,13 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 
 ## Next
 0. The board misses three changes (GitHub request limit, 29 Dec): run `private/pending-board.sh`, then delete it and this item.
-1. Card "Build tools and an empty app on the phone", in progress. Left: create the key (see below), `./gradlew assembleRelease`, open the app on the phone.
+1. Card "Build tools and an empty app on the phone", in progress. Left: open the signed APK on the phone.
 2. Card "Store the gym data": sets keep their unit (lb or kg); a set not filled in is distinct from a logged one.
 3. Card "Exercise library": primary and secondary muscles; it must contain the 32 exercises of `private/routines.txt`, same names.
 
 ## Waiting for you
-- Run `tools/create-signing-key.sh`, then copy `~/.mevsme/mevsme-release.jks` outside the computer.
-- Turn on USB debugging on the phone, or ask for the APK as a file.
+- Unlock the phone and set its USB mode to "File transfer", so that the APK can be copied to it.
+- Confirm where the second copy of the signing key is.
 
 ## Running
 (nothing)

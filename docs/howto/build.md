@@ -31,6 +31,8 @@ Shows the app in a window, to check features and layout without the real phone. 
 ## Signing key
 - Created once with `tools/create-signing-key.sh`, which refuses to replace an existing key.
 - The key is `~/.mevsme/mevsme-release.jks`; its password is in `keystore.properties`. Neither goes in the repo.
+- To check that an APK is signed with it: `~/Android/Sdk/build-tools/36.0.0/apksigner verify --print-certs <apk>` must give the SHA-256
+  `27348e4d5457caf53bb0f576d8a521055687fb99051a4700de9f2d14cceee419`.
 - A second copy of the key and its password is kept outside the computer. If the key is lost, nobody can update the app
   without uninstalling it, which deletes their data.
 - On a new computer: put the key back in the same place and rewrite `keystore.properties` with
