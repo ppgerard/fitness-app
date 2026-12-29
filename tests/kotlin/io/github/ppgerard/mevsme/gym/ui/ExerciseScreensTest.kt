@@ -2,11 +2,12 @@ package io.github.ppgerard.mevsme.gym.ui
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -54,6 +55,7 @@ class ExerciseScreensTest {
             gym.save(Exercise(name = "Cable row"), setOf(Muscle.LATS), emptySet())
         }
         screen.setContent { Screens(db) }
+        waitFor("No routine yet")
         tap("Exercises")
         waitFor("Bench press")
     }
@@ -63,10 +65,11 @@ class ExerciseScreensTest {
     private fun tap(text: String) { waitFor(text); screen.onNodeWithText(text).performClick() }
     /** Waits until the edit screen is closed: its name field also holds the name looked for in the list. */
     private fun saveAndLeave() { tap("Save"); waitGone("Save") }
+    private fun tapMuscle(name: String) { screen.onNode(hasText(name) and hasClickAction()).performScrollTo().performClick() }
     private fun nameField() = screen.onNode(hasSetTextAction() and hasText("Name"))
 
     @Test fun `an exercise is added, then found by its muscle`() {
-        tap("Add")
+        screen.onNodeWithContentDescription("New exercise").performClick()
         waitFor("New exercise")
         tap("Save")
         waitFor("Give it a name")
@@ -74,8 +77,9 @@ class ExerciseScreensTest {
         tap("Save")
         waitFor("Another exercise has this name")
         nameField().performTextReplacement("Leg curl")
-        screen.onAllNodesWithText("Hamstrings")[0].performScrollTo().performClick()
-        screen.onAllNodesWithText("Calves")[1].performScrollTo().performClick()
+        tapMuscle("Hamstrings")
+        repeat(2) { tapMuscle("Calves") }
+        repeat(3) { tapMuscle("Abs") } // the third tap removes it
         saveAndLeave()
 
         waitFor("Leg curl")
@@ -83,13 +87,18 @@ class ExerciseScreensTest {
         screen.onNode(hasSetTextAction()).performTextInput("HAMSTR")
         waitGone("Bench press")
         screen.onNodeWithText("Leg curl").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Clear").performClick()
+        waitFor("Bench press")
+        tap("Back")
+        waitGone("Bench press")
+        screen.onNodeWithText("Cable row").assertIsDisplayed()
     }
 
     @Test fun `an exercise is edited, and a muscle is never primary and secondary`() {
         tap("Bench press")
         waitFor("Edit exercise")
         nameField().performTextReplacement("Flat bench press")
-        screen.onAllNodesWithText("Triceps")[0].performScrollTo().performClick()
+        repeat(2) { tapMuscle("Triceps") } // secondary, none, primary
         saveAndLeave()
 
         waitFor("Flat bench press")
@@ -109,7 +118,7 @@ class ExerciseScreensTest {
         screen.onNodeWithText("Delete this exercise").performScrollTo().performClick()
         waitFor("Bench press cannot be deleted")
         tap("OK")
-        screen.onNode(hasContentDescription("Back")).performClick()
+        screen.onNodeWithContentDescription("Back").performClick()
 
         tap("Cable row")
         waitFor("Delete this exercise")

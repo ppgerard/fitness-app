@@ -1,18 +1,28 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,9 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.data.WeightUnit
 import io.github.ppgerard.mevsme.gym.Exercise
@@ -82,38 +94,80 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
         }
     }
 
-    Page(if (id == 0L) "New exercise" else "Edit exercise", back, actions = { TextButton({ save() }) { Text("Save") } }) { padding ->
-        Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Page(if (id == 0L) "New exercise" else "Edit exercise", back, actions = { Button({ save() }, Modifier.padding(end = 12.dp)) { Text("Save") } }) { padding ->
+        Column(
+            Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            Arrangement.spacedBy(16.dp),
+        ) {
             OutlinedTextField(
                 name, { name = it; problem = null }, Modifier.fillMaxWidth(),
-                label = { Text("Name") }, isError = problem != null, supportingText = problem?.let { { Text(it) } },
+                label = { Text("Name") }, isError = problem != null, supportingText = problem?.let { { Text(it) } }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             )
-            Choice("Measured by", if (kindIsFixed) "Fixed: sets are logged" else null, ExerciseKind.entries, { it.label }, { it == kind }, !kindIsFixed) { kind = it }
-            Choice("Weight in", null, listOf(null) + WeightUnit.entries, { it?.name?.lowercase() ?: "Same as the app" }, { it == unit }) { unit = it }
-            Choice("Primary muscles", "Each set counts 1", Muscle.entries, { it.label }, { it in primary }) {
-                primary = if (it in primary) primary - it else primary + it
-                secondary = secondary - it
+            Block("Muscles", "Tap once: primary, each set counts 1. Tap again: secondary, each set counts ½.") {
+                BodyMap(primary, secondary, Modifier.fillMaxWidth().height(190.dp).padding(vertical = 8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Muscle.entries.forEach { muscle ->
+                        MuscleChip(muscle, muscle in primary, muscle in secondary) {
+                            when (muscle) {
+                                in primary -> { primary = primary - muscle; secondary = secondary + muscle }
+                                in secondary -> secondary = secondary - muscle
+                                else -> primary = primary + muscle
+                            }
+                        }
+                    }
+                }
             }
-            Choice("Secondary muscles", "Each set counts 0.5", Muscle.entries, { it.label }, { it in secondary }) {
-                secondary = if (it in secondary) secondary - it else secondary + it
-                primary = primary - it
+            Block("Measured by", if (kindIsFixed) "Fixed, because sets are logged." else null) {
+                Segments(ExerciseKind.entries, kind, { it.label }, !kindIsFixed) { kind = it }
             }
-            if (id != 0L) OutlinedButton({ deleting = true }, Modifier.padding(top = 24.dp)) { Text("Delete this exercise") }
+            Block("Weight in", null) {
+                Segments(listOf(null) + WeightUnit.entries, unit, { it?.name?.lowercase() ?: "As the app" }) { unit = it }
+            }
+            if (id != 0L) TextButton({ deleting = true }, Modifier.align(Alignment.CenterHorizontally)) {
+                Text("Delete this exercise", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 
     if (deleting) DeleteDialog(gym, id, name, close = { deleting = false }, deleted = back)
 }
 
-/** A titled group of chips. The chosen ones have a check mark, not only another colour. */
+/** A card with a title, and a note under it. */
 @Composable
-private fun <T> Choice(title: String, note: String?, options: List<T>, label: (T) -> String, chosen: (T) -> Boolean, enabled: Boolean = true, choose: (T) -> Unit) {
-    Text(title, Modifier.padding(top = 20.dp), style = MaterialTheme.typography.titleMedium)
-    if (note != null) Text(note, style = MaterialTheme.typography.bodySmall)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { option ->
-            FilterChip(chosen(option), { choose(option) }, { Text(label(option)) }, enabled = enabled, leadingIcon = if (chosen(option)) ({ Text("✓") }) else null)
+private fun Block(title: String, note: String?, content: @Composable ColumnScope.() -> Unit) {
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            content()
+        }
+    }
+}
+
+/** "1" and a full chip when primary, "½" and a framed chip when secondary: told apart without colour. */
+@Composable
+private fun MuscleChip(muscle: Muscle, primary: Boolean, secondary: Boolean, tap: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val count = if (primary) "1" else if (secondary) "½" else null
+    FilterChip(
+        selected = primary || secondary, onClick = tap, label = { Text(muscle.label) },
+        leadingIcon = count?.let { { Text(it, fontWeight = FontWeight.Bold) } },
+        colors = if (primary) FilterChipDefaults.filterChipColors(selectedContainerColor = colors.primary, selectedLabelColor = colors.onPrimary, selectedLeadingIconColor = colors.onPrimary)
+        else FilterChipDefaults.filterChipColors(selectedContainerColor = Color.Transparent, selectedLabelColor = colors.primary, selectedLeadingIconColor = colors.primary),
+        border = if (secondary) BorderStroke(2.dp, colors.primary) else FilterChipDefaults.filterChipBorder(true, primary),
+    )
+}
+
+/** One choice among a few, side by side. The chosen one has a check mark. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> Segments(options: List<T>, chosen: T, label: (T) -> String, enabled: Boolean = true, choose: (T) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        options.forEachIndexed { i, option ->
+            SegmentedButton(option == chosen, { choose(option) }, SegmentedButtonDefaults.itemShape(i, options.size), enabled = enabled, icon = {}) {
+                Text(if (option == chosen) "✓ " + label(option) else label(option), maxLines = 1)
+            }
         }
     }
 }

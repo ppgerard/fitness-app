@@ -14,27 +14,27 @@ Gradle downloads itself and the libraries at the first build.
 | | Release: MeVsMe | Debug: MeVsMe debug |
 |---|---|---|
 | Use | The real one, with your workouts | To try a change |
-| Build | `./gradlew assembleRelease` | `./gradlew assembleDebug` |
-| Install on the connected device | `./gradlew installRelease` | `./gradlew installDebug` |
+| Build | `tools/build.sh assembleRelease` | `tools/build.sh assembleDebug` |
+| Install on the connected device | `tools/build.sh installRelease` | `tools/build.sh installDebug` |
 | Signed with | The signing key | A throwaway key made by the tools |
 
 They have separate data and can both be on the phone. The APK is in `build/outputs/apk/`.
 
 ## Tests
-`./gradlew testDebugUnitTest`. They run on the computer, without a phone.
+`tools/build.sh testDebugUnitTest`. They run on the computer, without a phone.
 A change of a table raises `version` in `AppDatabase.kt`, adds a migration and a step in `UpgradeTest.kt`. The schemas in `schemas/` are committed.
 
 ## Load on the computer
-- A build takes about 3 GB of memory with the limits of `gradle.properties`, and the virtual phone 2 to 3 GB more. Do not raise the limits on 16 GB:
-  without them a build reached 5.5 GB and the system closed other programs, a flight simulation included (2026-12-29).
-- No build and no virtual phone while a flight campaign runs on the same computer: they also slow it down.
+- Always build with `tools/build.sh`: it refuses while a flight simulation runs, and stops the build above 4 GB. A build takes about 2 GB.
+  A plain `./gradlew` with larger limits reached 5.5 GB and the system closed other programs, a flight simulation included (2026-12-29).
+- The virtual phone takes up to 4 GB. Close it before a flight campaign: it also slows the campaign down.
 - To free the memory after a session: `./gradlew --stop`, and close the virtual phone.
 
 ## Virtual phone on the computer
 Shows the app in a window, to check features and layout without the real phone. It has the same Android version and screen size.
 - Create it, once: `~/Android/Sdk/cmdline-tools/latest/bin/avdmanager create avd -n mevsme -k "system-images;android-36;default;x86_64" -d medium_phone`,
   then in `~/.android/avd/mevsme.avd/config.ini`: `hw.lcd.width=1220`, `hw.lcd.height=2712`, `hw.lcd.density=440`, `hw.keyboard=yes`.
-- Start it: `~/Android/Sdk/emulator/emulator -avd mevsme`, then `./gradlew installDebug`.
+- Start it: `systemd-run --user --scope -q -p MemoryMax=4G ~/Android/Sdk/emulator/emulator -avd mevsme`, then `tools/build.sh installDebug`.
 - With the real phone plugged in too, `install` goes to both. Unplug one, or set `ANDROID_SERIAL` (names given by `~/Android/Sdk/platform-tools/adb devices`).
 - It cannot tell whether HyperOS lets the rest countdown alert with the screen off: test that on the real phone.
 

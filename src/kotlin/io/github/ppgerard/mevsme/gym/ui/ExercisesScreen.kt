@@ -1,16 +1,28 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,15 +30,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
-import io.github.ppgerard.mevsme.gym.Muscle
+import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Page
-
-val Muscle.label get() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 val ExerciseKind.label
     get() = when (this) {
@@ -35,41 +51,74 @@ val ExerciseKind.label
         ExerciseKind.TIMED -> "Time"
     }
 
-/** "Chest + front delts, triceps": the primary muscles, then the secondary ones. */
-fun muscleSummary(muscles: List<ExerciseMuscle>): String {
-    val (primary, secondary) = muscles.sortedBy { it.muscle }.partition { it.isPrimary }
-    val main = primary.joinToString(", ") { it.muscle.label }.ifEmpty { "No primary muscle" }
-    return if (secondary.isEmpty()) main else main + " + " + secondary.joinToString(", ") { it.muscle.label.lowercase() }
-}
-
 @Composable
-fun ExercisesScreen(gym: GymDao, back: () -> Unit, open: (Long) -> Unit) {
-    val exercises by remember { gym.observeExercises() }.collectAsState(emptyList())
+fun ExercisesScreen(gym: GymDao, bar: @Composable () -> Unit, open: (Long) -> Unit) {
+    val exercises by remember { gym.observeExercises() }.collectAsState(null)
     val muscles by remember { gym.observeMuscles() }.collectAsState(emptyList())
     val musclesOf = remember(muscles) { muscles.groupBy { it.exerciseId } }
     var search by rememberSaveable { mutableStateOf("") }
+    var group by rememberSaveable { mutableStateOf<MuscleGroup?>(null) }
     // Every word must be in the name or the muscles: "cable triceps" finds the overhead cable triceps extension.
-    val shown = remember(exercises, musclesOf, search) {
+    val shown = remember(exercises, musclesOf, search, group) {
         val words = search.lowercase().split(" ")
-        exercises.map { it to muscleSummary(musclesOf[it.id].orEmpty()) }
-            .filter { (exercise, summary) -> "${exercise.name} $summary".lowercase().let { text -> words.all { it in text } } }
+        exercises?.filter { exercise ->
+            val worked = musclesOf[exercise.id].orEmpty()
+            val text = "${exercise.name} ${muscleSummary(worked)}".lowercase()
+            words.all { it in text } && (group == null || worked.any { it.isPrimary && it.muscle in group!!.muscles })
+        }
     }
-    Page("Exercises", back, actions = { TextButton({ open(0) }) { Text("Add") } }) { padding ->
+    Page("Exercises", bar = bar, button = { NewButton { open(0) } }) { padding ->
         Column(Modifier.padding(padding)) {
-            OutlinedTextField(
-                search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                label = { Text("Search a name or a muscle") }, singleLine = true,
-            )
-            LazyColumn {
-                items(shown, key = { it.first.id }) { (exercise, summary) ->
-                    ListItem(
-                        supportingContent = { Text(summary) },
-                        trailingContent = { if (exercise.kind != ExerciseKind.WEIGHT) Text(exercise.kind.label) },
-                        modifier = Modifier.clickable { open(exercise.id) },
-                    ) { Text(exercise.name) }
-                    HorizontalDivider()
+            SearchField(search) { search = it }
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf(null) + MuscleGroup.entries) {
+                    FilterChip(it == group, { group = it }, { Text(it?.label ?: "All") }, leadingIcon = if (it == group) ({ Text("✓") }) else null)
                 }
             }
+            if (shown?.isEmpty() == true) {
+                Empty(R.drawable.ic_search, "Nothing found", "Change the search, or add the exercise.")
+            } else LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), // the last one clears the button
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(shown.orEmpty(), key = { it.id }) { ExerciseCard(it, musclesOf[it.id].orEmpty()) { open(it.id) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NewButton(add: () -> Unit) = ExtendedFloatingActionButton(
+    onClick = add,
+    icon = { Icon(painterResource(R.drawable.ic_add), "New exercise") }, // read aloud in place of the text
+    text = { Text("New") },
+    containerColor = MaterialTheme.colorScheme.primary,
+    contentColor = MaterialTheme.colorScheme.onPrimary,
+)
+
+@Composable
+private fun SearchField(search: String, change: (String) -> Unit) = TextField(
+    search, change, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+    placeholder = { Text("Search a name or a muscle") }, singleLine = true, shape = CircleShape,
+    leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+    trailingIcon = { if (search.isNotEmpty()) IconButton({ change("") }) { Icon(painterResource(R.drawable.ic_clear), "Clear") } },
+    colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+)
+
+@Composable
+private fun ExerciseCard(exercise: Exercise, muscles: List<ExerciseMuscle>, open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val (primary, secondary) = remember(muscles) {
+        muscles.partition { it.isPrimary }.let { (a, b) -> a.map { it.muscle }.sorted() to b.map { it.muscle } }
+    }
+    Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainer, modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open)) {
+        Row(Modifier.padding(10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            MuscleIcon(primary, secondary, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface))
+            Column(Modifier.weight(1f)) {
+                Text(exercise.name, style = MaterialTheme.typography.titleMedium)
+                Text(muscleSummary(muscles), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+            if (exercise.kind != ExerciseKind.WEIGHT) Text(exercise.kind.label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }
     }
 }

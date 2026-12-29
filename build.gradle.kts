@@ -31,6 +31,7 @@ android {
         }
         named("test") {
             kotlin.directories += "tests/kotlin"
+            resources.directories += "tests/resources"
         }
         // The upgrade test reads the schema of every past version of the database.
         named("debug") {

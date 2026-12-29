@@ -1,0 +1,13 @@
+# Interface rules
+Last verified: 2026-12-29
+
+Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowledge of them: a search gave no precise source on their layouts.
+
+- Main sections in a bar at the bottom; main action of a screen in a large button at the bottom right, within reach of the thumb.
+- White (or dark grey) cards on a neutral background, one blue accent. Light and dark follow the phone. Colours and shapes: `ui/Theme.kt`.
+- Every screen uses `Page`, and `Empty` when it has nothing to show (`ui/Screens.kt`).
+- Never colour alone. A choice has a check mark. A primary muscle is full and marked "1"; a secondary one is an outline and marked "½".
+- The body drawing (`gym/ui/BodyMap.kt`) shows muscles wherever they matter: exercise list, exercise, later the weekly sets.
+- No animation between screens.
+- The icon of a "New" button carries its label: the button hides its text from screen readers.
+- Workout screen, to come: one line per set, last time's values next to it, a large check mark to log it.
