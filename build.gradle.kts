@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.ppgerard.mevsme" // permanent: with another one, the phone sees a new, empty app
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     sourceSets {

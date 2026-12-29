@@ -90,7 +90,7 @@ fun RestBar(settings: Settings, dao: SettingsDao, write: Write) {
         Column(Modifier.navigationBarsPadding()) {
             if (running) LinearProgressIndicator({ left.toFloat() / settings.restSeconds }, Modifier.fillMaxWidth())
             if (refused) Text(
-                "Notifications are off: no alert at the end. Tap to allow them.",
+                "Notifications are off: the phone vibrates, but the time left is not shown. Tap to allow them.",
                 Modifier.fillMaxWidth().clickable { context.startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) }.padding(12.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )

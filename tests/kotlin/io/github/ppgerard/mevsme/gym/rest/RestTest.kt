@@ -1,17 +1,26 @@
 package io.github.ppgerard.mevsme.gym.rest
 
+import android.app.AlarmManager
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
-import android.content.Intent
+import android.os.VibrationAttributes
+import android.os.Vibrator
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.data.Settings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.Shadows
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowPowerManager
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class RestTest {
@@ -29,17 +38,55 @@ class RestTest {
         assertEquals(listOf("0:05", "1:35", "10:00"), listOf(5, 95, 600).map(::clock))
     }
 
-    @Test fun `the end of the rest alerts with sound and vibration`() {
-        val context = ApplicationProvider.getApplicationContext<Application>()
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val manager = context.getSystemService(NotificationManager::class.java)
+    private val alarms = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java))
+    private val vibrator = Shadows.shadowOf(context.getSystemService(Vibrator::class.java))
+    private fun shown() = manager.activeNotifications.map { it.notification.channelId }
+
+    /** Starts a rest of a minute. Returns its service. */
+    private fun startRest(): ServiceController<RestService> {
         Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
-        val manager = context.getSystemService(NotificationManager::class.java)
         RestAlarm.set(context, Instant.now().plusSeconds(60))
-        assertEquals(listOf("rest_running"), manager.activeNotifications.map { it.notification.channelId })
-        RestReceiver().onReceive(context, Intent())
-        val shown = manager.activeNotifications.single().notification
-        assertEquals("rest_over", shown.channelId)
-        val channel = manager.getNotificationChannel(shown.channelId)
-        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
-        assertTrue(channel.shouldVibrate())
+        return Robolectric.buildService(RestService::class.java, Shadows.shadowOf(context).nextStartedService).create().startCommand(0, 1)
+    }
+
+    @Test fun `the app counts the rest itself, and vibrates as an alarm`() {
+        val service = startRest()
+        val timer = Shadows.shadowOf(service.get()).lastForegroundNotification
+        assertEquals("rest_timer", timer.channelId)
+        assertEquals("On the lock screen", Notification.VISIBILITY_PUBLIC, timer.visibility)
+        assertTrue("The phone stays awake", ShadowPowerManager.getLatestWakeLock().isHeld)
+
+        ShadowLooper.idleMainLooper(58, TimeUnit.SECONDS)
+        assertFalse("Not before the end", vibrator.isVibrating)
+        ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS)
+        assertTrue(vibrator.isVibrating)
+        assertEquals(VibrationAttributes.USAGE_ALARM, (vibrator.vibrationAttributesFromLastVibration as VibrationAttributes).usage)
+        assertTrue("rest_end" in shown())
+        assertTrue("The alarm clock has nothing left to do", alarms.scheduledAlarms.isEmpty())
+
+        ShadowLooper.idleMainLooper(4, TimeUnit.SECONDS)
+        assertTrue(Shadows.shadowOf(service.get()).isStoppedBySelf)
+        service.destroy()
+        assertFalse("The phone may sleep again", ShadowPowerManager.getLatestWakeLock().isHeld)
+    }
+
+    @Test fun `without the service, the alarm clock alerts, once`() {
+        startRest().destroy()
+        @Suppress("DEPRECATION") val alarm = Shadows.shadowOf(alarms.scheduledAlarms.single().operation).savedIntent
+        RestReceiver().onReceive(context, alarm)
+        assertTrue(vibrator.isVibrating)
+        assertTrue("rest_end" in shown())
+        manager.cancelAll()
+        RestReceiver().onReceive(context, alarm)
+        assertEquals(emptyList<String>(), shown())
+    }
+
+    @Test fun `a stopped rest does not alert`() {
+        startRest()
+        RestAlarm.cancel(context)
+        assertTrue(alarms.scheduledAlarms.isEmpty())
+        assertEquals(RestService::class.java.name, Shadows.shadowOf(context).nextStoppedService.component!!.className)
     }
 }

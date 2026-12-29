@@ -2,7 +2,9 @@
 Last verified: 2026-12-29
 
 - POCO X6 5G, Android 16 (API 36), Xiaomi HyperOS 3.0.
-- The rest alert uses Android's alarm clock service, made to ring in deep sleep, so the app does not have to keep running.
-- To check on it: whether HyperOS lets the rest countdown alert with the screen off. Xiaomi phones are known for stopping background apps
-  to save battery (general knowledge, not tested here).
-  If the alert is missing: in the phone's settings, app MeVsMe, allow "Autostart" and set the battery saver to "No restrictions" (names not checked on it), then test again.
+- The rest alert of 0.2.0 failed on it: no vibration with the screen off (2026-12-29). It relied on the system's alarm clock to wake the app, and on a notification to vibrate.
+  Which of the two HyperOS blocked is not known.
+- Since 0.2.1 the app stays awake during the rest (foreground service) and vibrates by itself, as an alarm: silent mode and the settings of the notifications
+  have no effect on it. The alarm clock is kept for when the service is stopped. Checked on the virtual phone only, not yet on this one.
+- The lock screen shows the time left. Xiaomi has a switch per app for notifications on the lock screen, and others for the start in the background ("Autostart")
+  and the battery ("No restrictions"). The app's settings link to them. The names are not checked on this phone.

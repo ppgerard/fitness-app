@@ -3,6 +3,9 @@ package io.github.ppgerard.mevsme.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
+import android.provider.Settings.EXTRA_APP_PACKAGE
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +50,19 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
                 Segments(WeightUnit.entries, settings.unit, { it.name.lowercase() }) { unit -> write { db.settings().edit { it.copy(unit = unit) } } }
             }
             BackupBlock(db, settings, write)
+            RestAlertBlock()
+        }
+    }
+}
+
+/** Some phones block an app until the user allows it, in settings that only the user can change. */
+@Composable
+private fun RestAlertBlock() {
+    val context = LocalContext.current
+    Block("Rest alert", "During a rest, the lock screen shows the time left, and the phone vibrates at the end. If yours does not: allow the notifications on the lock screen, then the start in the background, and remove the battery limits.") {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
+            OutlinedButton({ context.startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) }, Modifier.weight(1f)) { Text("Notifications") }
+            OutlinedButton({ context.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }, Modifier.weight(1f)) { Text("App settings") }
         }
     }
 }
