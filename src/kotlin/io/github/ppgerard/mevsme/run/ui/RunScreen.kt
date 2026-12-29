@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.body.ui.PainLine
+import io.github.ppgerard.mevsme.body.ui.PainQuestions
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.run.Part
@@ -59,8 +62,10 @@ private val HOUR = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
 /** One run: its totals at once, then its details, read from its file. */
 @Composable
-fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit) {
+fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePain: () -> Unit, openPain: (Long) -> Unit) {
     val past by remember { db.run().observeRun(id) }.collectAsState(null)
+    val pains by remember { db.body().observePains() }.collectAsState(emptyList())
+    val questions by remember { db.body().observeQuestions(id) }.collectAsState(emptyList())
     var deleting by rememberSaveable { mutableStateOf(false) }
     var read by remember { mutableStateOf(false) }
     val track by produceState<Track?>(null, id) { value = db.track(id, ZoneId.systemDefault()); read = true }
@@ -68,9 +73,14 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit) {
     Page("Run", back) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
             Text(run.session.day.long() + track?.let { ", " + it.start.atZone(it.zone).format(HOUR) }.orEmpty(), Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+            pains.filter { it.sessionId == id }.forEach { PainLine(it) { openPain(it.id) } }
             Totals(run)
+            if (questions.isNotEmpty()) PainQuestions(questions, db.body(), write)
             track?.let { Details(it) }
-            if (read) DeleteButton("Delete this run") { deleting = true } // not before: the details would push it away from under the finger
+            if (read) { // not before: the details would push the buttons away from under the finger
+                OutlinedButton(notePain, Modifier.fillMaxWidth()) { Text("Note a pain") }
+                DeleteButton("Delete this run") { deleting = true }
+            }
         }
     }
     if (deleting) ConfirmDialog("Delete this run?", "${run.session.day.long()}, ${run.run.summary}. It can be imported again from its file.", "Delete", { deleting = false }) {

@@ -135,7 +135,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         composable("settings") { SettingsScreen(db, write, back) }
         screen("session") { id ->
             val sport by remember { gym.observeSession(id).map { it?.sport } }.collectAsState(null)
-            if (sport == Sport.RUN) RunScreen(db, id, write, back)
+            if (sport == Sport.RUN) RunScreen(db, id, write, back, notePain = { nav.navigate("new-pain/$id/0/0") }, openPain)
             else if (sport == Sport.GYM) SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
         }
         screen("replace") { id -> ReplaceScreen(gym, id, back, newExercise = { editExercise(0) }) { new -> write { gym.replaceExercise(id, new) }; back() } }

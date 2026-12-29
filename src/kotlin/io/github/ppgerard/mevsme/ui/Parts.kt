@@ -2,6 +2,7 @@ package io.github.ppgerard.mevsme.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -148,7 +149,7 @@ private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 
 /** Above the things done in a month, with what they add up to. */
 @Composable
-fun MonthTitle(month: YearMonth, total: String) = Row(Modifier.fillMaxWidth().padding(4.dp, 12.dp, 4.dp, 4.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
+fun MonthTitle(month: YearMonth, total: String) = Row(Modifier.fillMaxWidth().padding(4.dp, 12.dp, 4.dp, 4.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
     Text(month.format(MONTH), style = MaterialTheme.typography.titleLarge)
-    Text(total, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Box(Modifier.weight(1f), Alignment.CenterEnd) { OneLine(total, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 }

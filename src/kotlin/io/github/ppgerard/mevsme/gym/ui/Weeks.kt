@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,6 +41,7 @@ import io.github.ppgerard.mevsme.gym.SetCount
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.monday
 import io.github.ppgerard.mevsme.gym.setsPerMuscle
+import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Total
 import java.time.Duration
@@ -51,7 +51,7 @@ import java.util.Locale
 
 private val DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
-/** One week at a time, from the first workout to this week. */
+/** One week at a time, from the first session to this week. A sport never done has no line. */
 @Composable
 fun Weeks(gym: GymDao, past: List<PastSession>) {
     val counts by remember { gym.observeSetCounts() }.collectAsState(null)
@@ -72,15 +72,23 @@ fun Weeks(gym: GymDao, past: List<PastSession>) {
             IconButton({ ago-- }, enabled = ago > 0) { Icon(painterResource(R.drawable.ic_next), "Week after") }
         }
         val sessions = past.filter { it.session.day.monday == monday }
-        Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
-            Row(Modifier.padding(8.dp, 16.dp)) {
-                Total(if (sessions.size == 1) "Workout" else "Workouts", "${sessions.size}")
-                Total("Time", sessions.fold(Duration.ZERO) { sum, it -> sum + Duration.between(it.session.startedAt, it.session.endedAt!!) }.text(), 1.6f)
-                Total("Sets", "${sessions.sumOf { it.sets }}")
-            }
+        if (past.any { it.run != null }) {
+            val runs = sessions.mapNotNull { it.run }
+            Totals("Running", if (runs.size == 1) "Run" else "Runs", runs.size, Duration.ofSeconds(runs.sumOf { it.seconds }.toLong()), "Distance", distance(runs.sumOf { it.metres }))
         }
-        MuscleBlock(done, muscles)
+        if (past.any { it.run == null }) {
+            val workouts = sessions.filter { it.run == null }
+            val time = workouts.fold(Duration.ZERO) { sum, it -> sum + Duration.between(it.session.startedAt, it.session.endedAt!!) }
+            Totals("Gym", if (workouts.size == 1) "Workout" else "Workouts", workouts.size, time, "Sets", "${workouts.sumOf { it.sets }}")
+            MuscleBlock(done, muscles)
+        }
     }
+}
+
+/** What a week adds up to in one sport. */
+@Composable
+private fun Totals(sport: String, name: String, count: Int, time: Duration, what: String, value: String) = Block(sport, null) {
+    Row(Modifier.padding(top = 8.dp)) { Total(name, "$count"); Total("Time", time.text(), 1.6f); Total(what, value, 1.4f) }
 }
 
 /** The sets of each muscle, always in the same order, from the chest to the calves: two weeks compare at a glance, and a muscle left out shows. */

@@ -72,9 +72,9 @@ class PainScreenTest : ScreenTest() {
 
         // Not answered there: the question waits in the section Body.
         tap("Body")
-        waitFor("Came back after 1 of 1 workout")
+        waitFor("Came back after 1 of 1 session")
         tap("No")
-        waitFor("Came back after 1 of 2 workouts")
+        waitFor("Came back after 1 of 2 sessions")
         tap("Left shoulder")
         waitFor("Did not come back")
         assertEquals("Started, then twice after a workout", 3, screen.onAllNodes(hasText("after Upper", substring = true)).fetchSemanticsNodes().size)

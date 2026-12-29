@@ -147,7 +147,7 @@ class HistoryScreenTest : ScreenTest() {
         waitFor("2 weeks ago")
         shown("Chest", "3"); shown("Triceps", "1.5")
         screen.onNodeWithContentDescription("Week before").assertIsNotEnabled() // nothing before the first workout
-        tap("Workouts")
+        tap("Months")
         waitGone("2 weeks ago")
     }
 }

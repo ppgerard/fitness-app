@@ -57,7 +57,8 @@ abstract class ScreenTest {
 
     protected fun waitFor(text: String) = screen.waitUntil(5_000) { screen.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     protected fun waitGone(text: String) = screen.waitUntil(5_000) { screen.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
-    protected fun tap(text: String) { waitFor(text); screen.onNodeWithText(text).performClick() }
+    /** [rank] tells apart the same text shown several times. */
+    protected fun tap(text: String, rank: Int? = null) { waitFor(text); (if (rank == null) screen.onNodeWithText(text) else screen.onAllNodesWithText(text)[rank]).performClick() }
     /** Taps an icon, or a large button, by the label read aloud. */
     protected fun tapIcon(label: String) {
         screen.waitUntil(5_000) { screen.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty() }
