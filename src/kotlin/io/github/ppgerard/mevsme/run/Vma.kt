@@ -32,7 +32,7 @@ fun estimate(best: Best): Vma? =
 
 /**
  * The last test, unless a later run says better. Without a test, the best estimate of [efforts], the best times of the
- * last [VMA_DAYS] days. An estimate is never too high for a runner who ran less than all out: it is too low.
+ * last [VMA_DAYS] days. A run that was not all out gives an estimate that is too low.
  */
 fun vma(runs: List<PastRun>, efforts: List<Best>): Vma? {
     val test = runs.filter { it.run.isTest }.maxByOrNull { it.session.startedAt }?.let(::test)

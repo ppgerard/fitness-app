@@ -7,23 +7,43 @@ Updated: 2026-12-29
 Log and follow gym, running and swimming in one Android app that keeps all data on the phone.
 
 ## Where we are
-- Scope agreed: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0004.
-- Milestones 1a (usable at the gym) and 1b (gym complete): all the code is done, on branch `feat/usable-at-the-gym` (local, not pushed). Version 0.7.0, signed, built.
-- New in 0.7.0: records and estimated 1RM (`docs/knowledge/strength-formulas.md`), weekly sets per muscle, calendar and weekly summary, body weight, pain log.
-- Not proven: a full workout on the real phone (closes 1a); the reminder after 3 hours on the real phone; the parts of 0.7.0 with real data (checked on the virtual phone with invented workouts);
-  two weeks of use without going back to FitNotes (closes 1b).
-- On the real phone since 0.2.1: the rest alert with the screen off and the timer on the lock screen work (`docs/knowledge/test-phone.md`).
+- Scope agreed: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0005.
+- Two local branches, not pushed: `feat/usable-at-the-gym` (gym, version 0.7.0) and, on top of it, `feat/running` (running, version 0.8.0).
+- Milestones 1a and 1b (gym): all the code is done. 0.7.0 is signed and built, not yet on the real phone.
+- Milestone 2 (running): import of FIT files, one run in detail, calendar, week and pain log, progress, VMA and interval paces. 115 tests pass.
+  Built as a separate app, "MeVsMe test", which sits next to the real one with its own data (`docs/howto/build.md`).
+- Not proven:
+  - a real file of the Suunto 9 Peak Pro. Only public sample files were read, one of them from an older Suunto (`docs/knowledge/watch-data.md`);
+  - sharing a run from the Suunto app to MeVsMe;
+  - a full workout on the real phone (closes 1a), the reminder after 3 hours there, two weeks of use without FitNotes (closes 1b).
 - The real routines (3 routines, 12 workouts, 32 exercises, 24 supersets) are in `private/mevsme-routines.db`, to load with Settings > Restore.
-- Database version 7 since 0.7.0 (body weight, pains): an older version of the app cannot open it, nor a backup made with it.
+- Database version 7 in 0.7.0, 9 in 0.8.0: an older version of the app cannot open the data of a newer one, nor its backups.
 - Oldest Android supported: 8.0. The app starts with an empty history: no FitNotes import.
 
 ## Next
-1. Remarks on 0.7.0, from real workouts. This also closes 1a.
-2. Card "First release": it publishes the app on GitHub, so it waits for your word. Before it: check the history for personal data, and the right to use the picture of the icon.
-3. Milestone 2 (running): needs a real FIT file exported from the Suunto app into `private/`, and the real phone for Health Connect.
+1. A real run in MeVsMe test, compared with the Suunto app. This closes "Import a run from a FIT file".
+2. Remarks on 0.7.0 from real workouts, and on running.
+3. "Test Health Connect", with the real phone.
+4. "First release", once running is accepted and on your word. Before it: check the history for personal data, and the right to use the picture of the icon.
+5. Milestone 3 (swimming): needs a FIT file of a real pool swim in `private/fit/`.
+
+## Decided while you were away
+- MeVsMe test is a third app, signed and fast like the real one, so that running can be tried without touching your workouts.
+- The route is drawn without a map behind it. A map needs internet, which the app does not use, and sends the area of the run to a map server.
+- "Pace against heart rate" is one number, the metres run per heartbeat, on a curve.
+- Heart rate zones start at 50, 60, 70, 80 and 90 % of the highest heart rate held for 10 seconds in your runs. You can type another highest one.
+- The last 6-minute test gives the VMA, unless a later run gives a higher estimate. Estimates use the best times of the last 90 days.
+- The laps of a run show their percent of the VMA.
+- History: its first part is now called "Months" instead of "Workouts", since it holds runs too.
+- A run is stored with its original file (decision 0005): about 15 MB a year for 3 hours a week.
 
 ## Waiting for you
-- Merge the branch once the interface is accepted: `git switch main && git merge --no-ff feat/usable-at-the-gym && git push`.
+- Copy to the phone, plugged in and in File transfer mode: `private/to-phone/MeVsMe-0.7.0.apk` (update of the real app) and `private/to-phone/MeVsMe-test-0.8.0.apk` (new app).
+  To have your data in the test app: Export in MeVsMe, then Restore in MeVsMe test.
+- Export one or two runs from the Suunto app as FIT files, and put a copy in `private/fit/`.
+- Decide: a map behind the route, with internet, or not.
+- Merge the gym once accepted: `git switch main && git merge --no-ff feat/usable-at-the-gym && git push`
+- Then running once accepted: `git switch main && git merge --no-ff feat/running && git push`
 
 ## Running
 (nothing)

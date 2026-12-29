@@ -10,15 +10,16 @@ Last verified: 2026-12-29
 
 Gradle downloads itself and the libraries at the first build.
 
-## The two apps
-| | Release: MeVsMe | Debug: MeVsMe debug |
-|---|---|---|
-| Use | The real one, with your workouts | To try a change |
-| Build | `tools/build.sh assembleRelease` | `tools/build.sh assembleDebug` |
-| Install on the connected device | `tools/build.sh installRelease` | `tools/build.sh installDebug` |
-| Signed with | The signing key | A throwaway key made by the tools |
+## The three apps
+| | Release: MeVsMe | Preview: MeVsMe test | Debug: MeVsMe debug |
+|---|---|---|---|
+| Use | The real one, with your workouts | A version not accepted yet, on the real phone | To try a change while writing it |
+| Build | `tools/build.sh assembleRelease` | `tools/build.sh assemblePreview` | `tools/build.sh assembleDebug` |
+| Install on the connected device | `tools/build.sh installRelease` | `tools/build.sh installPreview` | `tools/build.sh installDebug` |
+| Signed with | The signing key | The signing key | A throwaway key made by the tools |
 
-They have separate data and can both be on the phone. The APK is in `build/outputs/apk/`.
+They have separate data and can all be on the phone. To try the preview with your data: Export in MeVsMe, then Restore in MeVsMe test.
+Not the other way round: an older version of the app cannot open the data of a newer one. The APK is in `build/outputs/apk/`.
 
 ## Tests
 `tools/build.sh testDebugUnitTest`. They run on the computer, without a phone.

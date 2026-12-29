@@ -16,7 +16,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - A pain has a body part, a side, a start date and a comment. It can be linked to a set, a workout, a run or a swim. The link says in words what it was, and stays true
   when the workout is corrected or deleted.
 - After every later session, of any sport, the app asks whether it came back, until it is marked as resolved.
-  The question is on the workout just finished; without an answer, it waits in the section Body until the next session.
+  The question is on the workout just finished, or on the run; without an answer, it waits in the section Body until the next session.
 - History by body part: when it started, when it came back, after what.
 
 ## Gym
@@ -57,12 +57,16 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Muscles are pre-filled for common exercises and editable.
 
 ## Running
-- Import of the watch's FIT files (`../knowledge/watch-data.md`).
-- One run: summary, splits per km, curves (pace, heart rate, altitude), map, intervals and laps.
-- Progress: best times by distance, weekly distance and time, pace against heart rate, time in heart rate zones.
-- VMA: from a 6-minute test, VMA in km/h = metres / 100. Estimated from best times in between, and marked as an estimate.
-  Interval paces are given as a percentage of VMA. VO2max is shown next to it, as about 3.5 x VMA.
-  Both formulas need a cited source before they are implemented.
+- Import of the watch's FIT files (`../knowledge/watch-data.md`): several at once with "Import", or one shared or opened from another app. The same run twice is stored once.
+- One run: totals, time in heart rate zones, curves (pace, heart rate, altitude), laps, splits per km, and its route.
+  The route has no map behind it for now: a map needs internet (card in "Not now").
+  Laps show their percent of the VMA. A run can be deleted, not corrected.
+- Progress: distance, time and number of runs of the last 12 weeks; best times by distance (400 m to the marathon), each with its run;
+  pace against heart rate, as metres per heartbeat; time in heart rate zones over 4 weeks. The highest heart rate comes from the runs, or is typed.
+- VMA: from a 6-minute test, VMA in km/h = metres / 100. The app finds the fastest 6 minutes of a run; you say it was a test.
+  Estimated from best times in between, and marked as an estimate. VO2max is shown next to it, as about 3.5 x VMA.
+  Interval paces are a table of times for 200 m, 400 m and 1 km, from 60 to 120 % of VMA.
+- Formulas and sources: `../knowledge/running-formulas.md`.
 - Runs are recorded, not planned.
 
 ## Swimming

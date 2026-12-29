@@ -19,9 +19,14 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
   Only a folded exercise opens its sets instead.
 - A chart (`ui/Chart.kt`) shows one series in the accent colour, with round values on one axis. The value of the last point is written above it;
   a touch writes the one under the finger instead. No number on every point.
+- Columns (weekly distance) start at 0, and this week is told until another one is touched. A pace goes up when it gets faster.
 - What concerns the body and not one sport (weight, pains) has its own section, "Body". One screen enters a value and lists the past ones: a tap on one corrects it.
 - The question about a pain has two buttons, No and Yes, and can be corrected. "It is resolved" stands apart: a pain that did not come back once is not over.
-- Calendar (`ui/Calendar.kt`): one per month, above the workouts of that month. A day with a workout is a full circle with a bold number, today an outline.
+- Calendar (`ui/Calendar.kt`): one per month, above the sessions of that month. A day with a workout or a run is a full circle with a bold number, today an outline.
+- In a list of several sports, an icon tells the sport, with its name.
+- A run (`run/ui/RunScreen.kt`): totals at once, then route, curves, laps, kilometres. The buttons come only with the details, which would push them from under the finger.
+- The route is drawn without a map behind: a map needs internet, which the app does not use. The start is a circle, the end a square, the kilometres are numbered.
+- An estimated VMA is written "≈" and "estimated", with the run it comes from: it is never read as a test.
 - The bars of the weekly sets keep one order, with the muscles at 0: two weeks compare at a glance, and a muscle left out shows. The number is at the end of the bar.
 - The history of an exercise has two parts, Workouts (first, for a workout) and Records (1RM curve, best weights).
 - "Finish" stays on the screen: it becomes the past workout, locked, with the records beaten. There is no separate summary screen.

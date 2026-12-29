@@ -79,8 +79,8 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePai
             Totals(run)
             if (questions.isNotEmpty()) PainQuestions(questions, db.body(), write)
             track?.let { Details(it, vma) { Zones(db, remember(it) { it.hearts() }, null, write) } }
-            SixMinutes(run.run) { test -> write { db.run().setTest(id, test) } }
             if (read) { // not before: the details would push the buttons away from under the finger
+                SixMinutes(run.run) { test -> write { db.run().setTest(id, test) } }
                 OutlinedButton(notePain, Modifier.fillMaxWidth()) { Text("Note a pain") }
                 DeleteButton("Delete this run") { deleting = true }
             }
