@@ -183,6 +183,22 @@ interface GymDao {
     @Query("SELECT * FROM pinned_comment WHERE exerciseId = :exerciseId ORDER BY setNumber")
     suspend fun pinned(exerciseId: Long): List<PinnedComment>
 
+    @Query("SELECT * FROM pinned_comment") fun observePinned(): Flow<List<PinnedComment>>
+    @Query("SELECT c.* FROM set_comment c JOIN session_exercise e ON e.id = c.sessionExerciseId WHERE e.sessionId = :sessionId ORDER BY c.number")
+    fun observeComments(sessionId: Long): Flow<List<SetComment>>
+
+    /** The comments of the last time this exercise was in a session before this one, even when no set was done: "too much pain". */
+    @Query(
+        """SELECT c.* FROM set_comment c WHERE c.sessionExerciseId =
+            (SELECT e.id FROM session_exercise e JOIN session s ON s.id = e.sessionId
+             WHERE e.exerciseId = :exerciseId
+               AND s.startedAt < (SELECT startedAt FROM session WHERE id = :sessionId)
+               AND (EXISTS (SELECT 1 FROM logged_set x WHERE x.sessionExerciseId = e.id) OR EXISTS (SELECT 1 FROM set_comment x WHERE x.sessionExerciseId = e.id))
+             ORDER BY s.startedAt DESC, e.block DESC, e.place DESC LIMIT 1)
+        ORDER BY c.number""",
+    )
+    suspend fun lastComments(exerciseId: Long, sessionId: Long): List<SetComment>
+
     suspend fun save(comment: SetComment) = if (comment.text.isBlank()) deleteRow(comment) else saveRow(comment)
     suspend fun save(comment: PinnedComment) = if (comment.text.isBlank()) deleteRow(comment) else saveRow(comment)
 }

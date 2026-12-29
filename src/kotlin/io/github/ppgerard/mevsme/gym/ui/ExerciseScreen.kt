@@ -38,6 +38,7 @@ import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.Muscle
+import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Segments
@@ -52,6 +53,7 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
     var unit by rememberSaveable { mutableStateOf<WeightUnit?>(null) }
     var primary by rememberSaveable { mutableStateOf(emptyList<Muscle>()) }
     var secondary by rememberSaveable { mutableStateOf(emptyList<Muscle>()) }
+    var note by rememberSaveable { mutableStateOf("") }
     var kindIsFixed by rememberSaveable { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -67,6 +69,7 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
         unit = exercise.unit
         primary = muscles.filter { it.isPrimary }.map { it.muscle }
         secondary = muscles.filter { !it.isPrimary }.map { it.muscle }
+        note = gym.pinned(id).find { it.setNumber == 0 }?.text.orEmpty()
         kindIsFixed = gym.hasHistory(id)
         loaded = true
     }
@@ -83,7 +86,8 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
             else -> null
         }
         if (problem == null) {
-            gym.save(Exercise(id, clean, kind, unit), primary.toSet(), secondary.toSet())
+            val saved = gym.save(Exercise(id, clean, kind, unit), primary.toSet(), secondary.toSet())
+            gym.save(PinnedComment(saved, text = note.trim()))
             back()
         } else {
             saving = false
@@ -114,6 +118,7 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
                     }
                 }
             }
+            OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("Pinned note: seat, grip...") }, supportingText = { Text("Shown in every workout with this exercise.") })
             Block("Measured by", if (kindIsFixed) "Fixed, because sets are logged." else null) {
                 Segments(ExerciseKind.entries, kind, { it.label }, !kindIsFixed) { kind = it }
             }

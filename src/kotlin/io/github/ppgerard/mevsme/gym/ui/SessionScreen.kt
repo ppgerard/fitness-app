@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -35,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,6 +65,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -72,8 +76,10 @@ import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.Field
 import io.github.ppgerard.mevsme.gym.LoggedSet
+import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.gym.SessionExercise
+import io.github.ppgerard.mevsme.gym.SetComment
 import io.github.ppgerard.mevsme.gym.SetInput
 import io.github.ppgerard.mevsme.gym.SetRef
 import io.github.ppgerard.mevsme.gym.entry
@@ -120,6 +126,8 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
     val session by remember { gym.observeSession(id) }.collectAsState(null)
     val rows by remember { gym.observeSessionExercises(id) }.collectAsState(null)
     val sets by remember { gym.observeSets(id) }.collectAsState(emptyList())
+    val comments by remember { gym.observeComments(id) }.collectAsState(emptyList())
+    val pinned by remember { gym.observePinned() }.collectAsState(emptyList())
     val settings by remember { db.settings().observe() }.collectAsState(null)
     val exercises = rememberExercises(gym)
     var finishing by rememberSaveable { mutableStateOf(false) }
@@ -145,8 +153,14 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
                             block.forEachIndexed { place, row -> key(row.id) {
                                 val exercise = exercises[row.exerciseId] ?: return@forEachIndexed
                                 val last by produceState(emptyList<LoggedSet>(), row.id) { value = gym.lastSets(row.exerciseId, id) }
+                                val lastComments by produceState(emptyList<SetComment>(), row.id) { value = gym.lastComments(row.exerciseId, id) }
+                                val notes = Notes(
+                                    comments.filter { it.sessionExerciseId == row.id }.associate { it.number to it.text }, lastComments.associate { it.number to it.text },
+                                    pinned.filter { it.exerciseId == row.exerciseId }.associate { it.setNumber to it.text },
+                                    { number, text -> write { gym.save(SetComment(row.id, number, text)) } }, { number, text -> write { gym.save(PinnedComment(row.exerciseId, number, text)) } },
+                                )
                                 ExerciseLog(
-                                    label(blocks.indexOf(block), place, block.size), exercise, row, exercise.unit ?: unit, sets.filter { it.sessionExerciseId == row.id }, last,
+                                    label(blocks.indexOf(block), place, block.size), exercise, row, exercise.unit ?: unit, sets.filter { it.sessionExerciseId == row.id }, last, notes,
                                     next?.takeIf { it.sessionExerciseId == row.id }?.number,
                                     log = { write { gym.logSet(it) } }, unlog = { write { gym.deleteSet(row.id, it) } }, changeSets = { write { gym.changePlannedSets(row.id, it) } },
                                     edit = { openExercise(row.exerciseId) }, remove = { removing = row },
@@ -168,7 +182,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
     if (finishing) {
         val left = all.sumOf { row -> (1..row.plannedSets).count { n -> sets.none { it.sessionExerciseId == row.id && it.number == n } } }
         when {
-            sets.isEmpty() -> ConfirmDialog("Nothing was logged", "This session will not be kept.", "Discard", { finishing = false }) { write { gym.delete(current) }; back() }
+            sets.isEmpty() && comments.isEmpty() -> ConfirmDialog("Nothing was logged", "This session will not be kept.", "Discard", { finishing = false }) { write { gym.delete(current) }; back() }
             else -> ConfirmDialog(
                 "Finish ${current.name}?", if (left == 0) "All the sets are logged." else "${count(left, "set")} not logged: they will not count.", "Finish", { finishing = false },
             ) { write { gym.finish(id, Instant.now()) }; back() }
@@ -179,12 +193,14 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
 /** One exercise of the session: a line per set. */
 @Composable
 private fun ExerciseLog(
-    label: String, exercise: Exercise, row: SessionExercise, unit: WeightUnit, sets: List<LoggedSet>, last: List<LoggedSet>, next: Int?,
+    label: String, exercise: Exercise, row: SessionExercise, unit: WeightUnit, sets: List<LoggedSet>, last: List<LoggedSet>, notes: Notes, next: Int?,
     log: (LoggedSet) -> Unit, unlog: (Int) -> Unit, changeSets: (Int) -> Unit, edit: () -> Unit, remove: () -> Unit,
 ) {
     val body = exercise.kind == ExerciseKind.BODYWEIGHT
     var menu by remember { mutableStateOf(false) }
     var chosenHelp by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var pinning by rememberSaveable { mutableStateOf(false) }
+    var commented by rememberSaveable { mutableStateOf<Int?>(null) } // the set whose comments are being written
     val assisted = body && chosenHelp ?: ((sets.lastOrNull() ?: last.firstOrNull())?.weight ?: 0.0).let { it < 0 }
     val count = maxOf(row.plannedSets, sets.maxOfOrNull { it.number } ?: 0)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -195,6 +211,7 @@ private fun ExerciseLog(
                 IconButton({ menu = true }) { Icon(painterResource(R.drawable.ic_more), "Options for $label") }
                 DropdownMenu(menu, { menu = false }) {
                     val item: @Composable (String, () -> Unit) -> Unit = { text, action -> DropdownMenuItem({ Text(text) }, { menu = false; action() }) }
+                    item(if (notes.pinned[0] == null) "Pin a note" else "Edit the pinned note") { pinning = true }
                     if (body) item(if (assisted) "The weight is added" else "The weight is a help") { chosenHelp = !assisted }
                     if (row.plannedSets > 1 && sets.none { it.number == count }) item("Remove the last set") { changeSets(-1) }
                     item("Edit the exercise", edit)
@@ -202,9 +219,11 @@ private fun ExerciseLog(
                 }
             }
         }
+        if (pinning) NoteField("Pinned note: seat, grip...", notes.pinned[0], { notes.pin(0, it) }) { pinning = false }
+        else notes.pinned[0]?.let { NoteLine("Pinned", it) { pinning = true } }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val name = unit.name.lowercase()
-            Head("Set", Modifier.width(26.dp))
+            Head("Set", Modifier.width(30.dp))
             Head("Last time", Modifier.weight(1.4f))
             Head(if (!body) name else if (assisted) "− $name" else "+ $name", Modifier.weight(1.1f))
             Head(if (exercise.kind == ExerciseKind.TIMED) "Seconds" else "Reps", Modifier.weight(0.95f))
@@ -212,10 +231,53 @@ private fun ExerciseLog(
             Head("", Modifier.width(48.dp))
         }
         for (number in 1..count) {
-            SetRow(label, SetRef(row.id, number), exercise.kind, unit, sets.find { it.number == number }, last.find { it.number == number }, assisted, number == next, log) { unlog(number) }
+            SetRow(label, SetRef(row.id, number), exercise.kind, unit, sets.find { it.number == number }, last.find { it.number == number }, assisted, number == next, log, { unlog(number) }) {
+                commented = if (commented == number) null else number
+            }
+            val edit = { commented = number }
+            if (commented == number) {
+                notes.last[number]?.let { NoteLine("Last time", it) {} }
+                NoteField("Comment, shown next time", notes.today[number], { notes.comment(number, it) }, focus = true) { commented = null }
+                NoteField("Pinned to set $number, every time", notes.pinned[number], { notes.pin(number, it) }, focus = false) { commented = null }
+            } else {
+                notes.pinned[number]?.let { NoteLine("Pinned", it, edit) }
+                notes.last[number]?.let { NoteLine("Last time", it, edit) }
+                notes.today[number]?.let { NoteLine("Today", it, edit) }
+            }
         }
+        // Last time had more sets than today: what was said about them is not lost.
+        notes.last.filterKeys { it > count }.forEach { (number, text) -> NoteLine("Last time, set $number", text) {} }
         TextButton({ changeSets(+1) }, Modifier.align(Alignment.CenterHorizontally)) { Text("+ Add a set") }
     }
+}
+
+/** The comments of an exercise by set number: today's, last time's, and the pinned ones (0 is the exercise itself). */
+private class Notes(
+    val today: Map<Int, String>, val last: Map<Int, String>, val pinned: Map<Int, String>,
+    val comment: (Int, String) -> Unit, val pin: (Int, String) -> Unit,
+)
+
+/** A comment, with where it comes from. Tap to edit. */
+@Composable
+private fun NoteLine(origin: String, text: String, edit: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surface).clickable(onClick = edit).padding(horizontal = 10.dp, vertical = 8.dp),
+    Arrangement.spacedBy(8.dp),
+) {
+    Text(origin, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(text, style = MaterialTheme.typography.bodyMedium)
+}
+
+/** Stores the comment as it is typed. Emptied, it is removed. */
+@Composable
+private fun NoteField(label: String, stored: String?, save: (String) -> Unit, focus: Boolean = true, close: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(stored.orEmpty()) }
+    val requester = remember { FocusRequester() }
+    if (focus) LaunchedEffect(Unit) { requester.requestFocus() }
+    OutlinedTextField(
+        text, { text = it; save(it) }, Modifier.fillMaxWidth().focusRequester(requester), label = { Text(label) }, maxLines = 4,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { close() },
+        trailingIcon = { IconButton(close) { Icon(painterResource(R.drawable.ic_check), "Close: $label") } },
+    )
 }
 
 @Composable
@@ -231,7 +293,7 @@ private fun LoggedSet.input() = SetInput(weight?.let { formatWeight(abs(it)) }.o
 @Composable
 private fun SetRow(
     label: String, ref: SetRef, kind: ExerciseKind, unit: WeightUnit, logged: LoggedSet?, last: LoggedSet?, assisted: Boolean, isNext: Boolean,
-    log: (LoggedSet) -> Unit, unlog: () -> Unit,
+    log: (LoggedSet) -> Unit, unlog: () -> Unit, comment: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
@@ -263,12 +325,19 @@ private fun SetRow(
             .then(if (isNext) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small) else Modifier).padding(vertical = 3.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
-        Text("${ref.number}", Modifier.width(26.dp), textAlign = TextAlign.Center, fontWeight = if (isNext) FontWeight.Black else FontWeight.Normal)
+        val name = "$label set ${ref.number}"
+        Box(
+            Modifier.width(30.dp).height(46.dp).clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Comment", onClick = comment).semantics { contentDescription = "Comment on $name" },
+            Alignment.Center,
+        ) {
+            Box(Modifier.size(26.dp).border(1.dp, colors.outline, CircleShape), Alignment.Center) {
+                Text("${ref.number}", style = MaterialTheme.typography.labelLarge, fontWeight = if (isNext) FontWeight.Black else FontWeight.Normal)
+            }
+        }
         Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(last?.short(unit) ?: "–", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
             last?.rir?.let { Text("RIR $it", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant) }
         }
-        val name = "$label set ${ref.number}"
         val sameUnit = last?.unit == unit
         NumberField(weight, hint?.weight?.takeIf { sameUnit }, "Weight, $name", 1.1f, fields.getValue(Field.WEIGHT), missing == Field.WEIGHT, KeyboardType.Decimal, null)
         NumberField(amount, hint?.amount, (if (kind == ExerciseKind.TIMED) "Seconds, " else "Reps, ") + name, 0.95f, fields.getValue(Field.AMOUNT), missing == Field.AMOUNT, KeyboardType.Number, null)

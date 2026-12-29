@@ -1,12 +1,16 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.data.WeightUnit.KG
@@ -136,5 +140,43 @@ class SessionScreenTest : ScreenTest() {
         tap("Discard")
         waitFor("Start")
         assertNull(runBlocking { gym.openSession() })
+    }
+
+    private fun write(field: String, text: String) {
+        screen.onNode(hasSetTextAction() and hasText(field)).performTextInput(text)
+        tapIcon("Close: $field")
+    }
+    private fun session(workout: Long) = runBlocking { gym.startSession(workout, Instant.now(), ZoneOffset.UTC) }
+
+    @Test fun `comments are shown next time, and pinned notes in every routine`() {
+        startSession()
+        tapIcon("Comment on A1 set 2")
+        waitFor("Comment, shown next time")
+        write("Comment, shown next time", "Pain here")
+        waitFor("Today")
+        tapIcon("Comment on A1 set 1")
+        write("Pinned to set 1, every time", "Slow")
+        waitFor("Slow")
+        tapIcon("Options for A1")
+        tap("Pin a note")
+        write("Pinned note: seat, grip...", "Seat 4")
+        waitFor("Seat 4")
+
+        // No set was logged, but the comments are worth keeping.
+        tap("Finish")
+        waitFor("4 sets not logged: they will not count.")
+        button("Finish", 1).performClick()
+        waitFor("Start")
+
+        val press = runBlocking { gym.exerciseNamed("Bench press")!!.id }
+        val other = runBlocking { gym.addWorkout(gym.addRoutine("Other"), "Other upper").also { gym.setPlan(it, listOf(listOf(Planned(press, 1)))) } }
+        session(other)
+        tap("Resume")
+        waitFor("Seat 4")
+        waitFor("Slow")
+        waitFor("60 × 8") // the last sets are older than the last comment
+        screen.onNodeWithText("Last time, set 2").assertIsDisplayed()
+        screen.onNodeWithText("Pain here").assertIsDisplayed()
+        waitGone("Today")
     }
 }
