@@ -17,6 +17,9 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - Touching a number selects it, so that typing replaces it.
 - A tap on the name of an exercise opens its page (list, routines), or its history (a workout, live or past): there, the past sets are what is looked for.
   Only a folded exercise opens its sets instead.
+- A chart (`ui/Chart.kt`) shows one series in the accent colour, with round values on one axis. The value of the last point is written above it;
+  a touch writes the one under the finger instead. No number on every point.
+- The history of an exercise has two parts, Workouts (first, for a workout) and Records (1RM curve, best weights).
 - "Finish" stays on the screen: it becomes the past workout, locked, with the records beaten. There is no separate summary screen.
 - A list keeps its place when something comes above it: do not draw one before its order is known.
 - "Same muscles first" was tried for Replace and dropped: the usual list, already filtered, is simpler.

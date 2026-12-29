@@ -183,6 +183,13 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
     val unit = settings?.unit ?: WeightUnit.KG
     val logged = all.sumOf { it.sets.size }
     val records by produceState(emptyMap<Long, List<LoggedSet>>(), all, past) { value = if (past) gym.records(id) else emptyMap() }
+    val log: (LoggedSet, Exercise) -> Unit = { set, exercise -> write {
+        gym.logSet(set)
+        if (!past && gym.records(id)[exercise.id].orEmpty().any { it.sessionExerciseId == set.sessionExerciseId && it.number == set.number }) scope.launch {
+            message.currentSnackbarData?.dismiss()
+            message.showSnackbar("★ New record: ${set.short(null, exercise.kind.load)}")
+        }
+    } }
     val removeSet: (SessionEntry, String, Int) -> Unit = { entry, label, number -> write {
         gym.removeSet(entry.row.id, number)?.let { removed ->
             touched[entry.row.id] = number
@@ -231,7 +238,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
                             // One unit for all the sets of an exercise: the one of those already logged, whatever the setting is now.
                             ExerciseLog(
                                 label, exercise, entry, entry.sets.firstNotNullOfOrNull { it.unit } ?: exercise.unit ?: unit, last, notes, touched[row.id], current.endedAt,
-                                log = { write { gym.logSet(it) } }, unlog = { write { gym.deleteSet(row.id, it) } },
+                                log = { log(it, exercise) }, unlog = { write { gym.deleteSet(row.id, it) } },
                                 addSet = { touched.remove(row.id); write { gym.addSet(row.id) } }, removeSet = { removeSet(entry, label, it) },
                                 history = { openHistory(row.exerciseId) }, edit = { editExercise(row.exerciseId) }, replace = { replace(row.id) }, remove = { removing = entry },
                             )

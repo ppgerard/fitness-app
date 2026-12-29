@@ -258,7 +258,7 @@ class GymDaoTest {
         val second = done(monday + Duration.ofDays(3), 60.0 to 9, 60.0 to 8, 65.0 to 5)
         val third = done(monday + Duration.ofDays(6), 60.0 to 9)
         assertEquals("The first time beats nothing", emptyMap<Long, Any>(), gym.records(first))
-        assertEquals(mapOf(press to listOf(60.0 to 9, 65.0 to 5)), gym.records(second).mapValues { (_, sets) -> sets.map { it.weight to it.reps } })
+        assertEquals(mapOf(press to listOf(65.0 to 5, 60.0 to 9)), gym.records(second).mapValues { (_, sets) -> sets.map { it.weight to it.reps } })
         assertEquals("The same again is not a record", emptyMap<Long, Any>(), gym.records(third))
     }
 

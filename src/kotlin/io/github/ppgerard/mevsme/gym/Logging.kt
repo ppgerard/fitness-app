@@ -47,8 +47,12 @@ fun formatWeight(weight: Double): String = String.format(Locale.ROOT, "%.2f", we
 
 /** "60 × 8", "45 s"; with bodyweight "12", "+10 × 6", "-20 × 6". The unit is told when it is not [unit]. */
 fun LoggedSet.short(unit: WeightUnit?, load: Load): String {
-    val sign = if (load == Load.BODYWEIGHT && weight != null && weight > 0) "+" else ""
-    val weight = weight?.let { sign + formatWeight(it) + if (this.unit != unit) " ${this.unit!!.name.lowercase()}" else "" }
+    val weight = weight?.let { signed(load) + if (this.unit != unit) " ${this.unit!!.name.lowercase()}" else "" }
     val amount = reps?.toString() ?: "$seconds s"
     return listOfNotNull(weight, amount).joinToString(" × ")
 }
+
+/** "60 kg"; with bodyweight "+10 kg", "-20 kg", "Bodyweight". */
+fun LoggedSet.load(load: Load): String = if (weight == null) "Bodyweight" else "${signed(load)} ${unit!!.name.lowercase()}"
+
+private fun LoggedSet.signed(load: Load) = (if (load == Load.BODYWEIGHT && weight!! > 0) "+" else "") + formatWeight(weight!!)

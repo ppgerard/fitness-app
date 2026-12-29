@@ -31,6 +31,19 @@ class RecordsTest {
         assertEquals(listOf(65), records(listOf(held(60), held(65)), listOf(held(60))).map { it.seconds })
     }
 
+    @Test fun `the best sets are the heaviest for each number of reps`() {
+        val sets = listOf(set(60.0, 8), set(70.0, 3), set(55.0, 8), set(60.0, 5), set(50.0, 12), set(70.0, 3))
+        assertEquals(listOf(70.0 to 3, 60.0 to 8, 50.0 to 12), bests(sets).map { it.weight to it.reps })
+    }
+
+    @Test fun `the 1RM is estimated with the reps left, up to 10 reps`() {
+        assertEquals(80.0, set(60.0, 10).oneRepMax()!!, 1e-9) // 60 x (1 + 10 / 30)
+        assertEquals("8 done and 2 left are 10", 80.0, set(60.0, 8).copy(rir = 2).oneRepMax()!!, 1e-9)
+        assertEquals("A single one is measured, not estimated", 100.0, set(100.0, 1).oneRepMax()!!, 1e-9)
+        listOf(set(60.0, 11), set(60.0, 9).copy(rir = 2), set(null, 8), set(-20.0, 8), held(30, 20.0)).forEach { assertEquals("$it", null, it.oneRepMax()) }
+        assertEquals(100.0, convert(convert(100.0, WeightUnit.KG, WeightUnit.LB), WeightUnit.LB, WeightUnit.KG), 1e-9)
+    }
+
     @Test fun `a session left open ended with its last set`() {
         val session = Session(1, null, "Upper", LocalDate.of(2027, 1, 4), start)
         val last = start + Duration.ofMinutes(70)

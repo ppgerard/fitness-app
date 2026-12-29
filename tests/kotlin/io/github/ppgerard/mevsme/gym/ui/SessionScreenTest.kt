@@ -99,6 +99,7 @@ class SessionScreenTest : ScreenTest() {
         waitLogged("60 × 8", "10 @1") // no reps: nothing is stored
         type("Reps, A1 set 2", "6")
         check("A1 set 2")
+        waitFor("★ New record: 62.5 kg × 6")
         type("Seconds, B set 1", "45")
         check("B set 1")
         waitLogged("60 × 8", "10 @1", "62.5 × 6", "45 s")
@@ -252,6 +253,12 @@ class SessionScreenTest : ScreenTest() {
         tap("Bench press")
         waitFor("In all your workouts · done 2 times")
         listOf("Upper 2 · B", "50 kg × 9", "Upper · A1", "60 kg × 8").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+        tap("Records")
+        waitFor("65 kg") // the last day: 50 kg, 9 reps
+        screen.onNodeWithContentDescription("Curve of 2 values, from 80 kg to 65 kg").assertExists() // the day before: 60 kg, 8 reps and 2 left
+        listOf("8 reps", "60 kg", "9 reps", "50 kg").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+        tap("Workouts")
+        waitFor("Upper · A1")
         assertEquals("Nothing to edit here", 0, screen.onAllNodesWithText("Edit").fetchSemanticsNodes().size)
         tap("Upper · A1") // the whole workout of that day
         waitFor("Pull up")

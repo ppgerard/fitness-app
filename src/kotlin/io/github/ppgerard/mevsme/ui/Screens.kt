@@ -91,7 +91,7 @@ fun Screens(db: AppDatabase, write: Write) {
         composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
         composable(Tab.EXERCISES.name) { ExercisesScreen(gym, { bar(Tab.EXERCISES) }, open = { if (it == 0L) editExercise(0) else openExercise(it) }) }
         screen("exercise") { id -> ExercisePage(gym, id, back, edit = { editExercise(id) }, history = { openHistory(id) }) }
-        screen("exercise-history") { id -> ExerciseHistoryScreen(gym, id, back, openSession = { nav.navigate("session/$it") }) }
+        screen("exercise-history") { id -> ExerciseHistoryScreen(db, id, back, openSession = { nav.navigate("session/$it") }) }
         screen("edit-exercise") { id -> ExerciseScreen(gym, id, back) }
         composable("routines") { RoutinesScreen(db, write, back, open = { nav.navigate("routine/$it") }) }
         screen("routine") { id -> RoutineScreen(gym, id, write, back, openWorkout = { nav.navigate("workout/$it") }) }

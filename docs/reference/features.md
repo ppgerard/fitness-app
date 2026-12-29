@@ -48,8 +48,9 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - The pinned machine setup belongs to the exercise, so all routines share it.
 
 ### Progress
-- Personal records: best weight for each number of reps, in any workout. A finished workout shows those it beat; the first time of an exercise beats nothing.
-- Estimated 1RM per exercise over time.
+- Personal records: best weight for each number of reps, in any workout. A beaten one is announced when the set is checked, and the finished workout shows them all;
+  the first time of an exercise beats nothing. The history of an exercise lists its records.
+- Estimated 1RM per exercise over time, from sets of 10 reps at most (`../knowledge/strength-formulas.md`). Not for bodyweight and timed exercises.
 - Weekly sets per muscle: 1 for each primary muscle of the exercise, 0.5 for each secondary one.
 - Muscles are pre-filled for common exercises and editable.
 
