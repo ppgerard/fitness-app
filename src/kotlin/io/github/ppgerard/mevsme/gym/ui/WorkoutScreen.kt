@@ -147,7 +147,7 @@ private fun BlockCard(
             Column(Modifier.weight(1f).bracket(superset), Arrangement.spacedBy(12.dp)) {
                 if (superset) Text("Superset", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 rows.forEachIndexed { i, planned ->
-                    if (edit == null) Row(Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = "History") { openExercise(planned.exerciseId) }, Arrangement.spacedBy(8.dp)) {
+                    if (edit == null) Row(Modifier.clip(MaterialTheme.shapes.small).clickable { openExercise(planned.exerciseId) }, Arrangement.spacedBy(8.dp)) {
                         Title(label(place, i, rows.size), exercises[planned.exerciseId]?.name.orEmpty(), Modifier.weight(1f))
                         Text(count(planned.sets, "set"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

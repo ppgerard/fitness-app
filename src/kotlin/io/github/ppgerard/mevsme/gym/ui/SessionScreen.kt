@@ -158,7 +158,7 @@ fun ResumeBar(session: Session, resume: () -> Unit) {
  * A finished one opens locked, and "Edit" gives the same lines to correct it.
  */
 @Composable
-fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openExercise: (Long) -> Unit, editExercise: (Long) -> Unit, replace: (Long) -> Unit) {
+fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openHistory: (Long) -> Unit, editExercise: (Long) -> Unit, replace: (Long) -> Unit) {
     val gym = db.gym()
     val session by remember { gym.observeSession(id) }.collectAsState(null)
     val entries by remember { gym.observeEntries(id) }.collectAsState(null)
@@ -220,7 +220,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
                             val row = entry.row
                             val exercise = exercises[row.exerciseId] ?: return@forEachIndexed
                             val label = label(blocks.indexOf(block), place, block.size)
-                            if (!editing) { DoneExercise(label, exercise, entry) { openExercise(row.exerciseId) }; return@forEachIndexed }
+                            if (!editing) { DoneExercise(label, exercise, entry) { openHistory(row.exerciseId) }; return@forEachIndexed }
                             val last by produceState(emptyList<LoggedSet>(), row.id) { value = gym.lastSets(row.id) }
                             val lastComments by produceState(emptyList<SetComment>(), row.id) { value = gym.lastComments(row.id) }
                             val notes = Notes(
@@ -233,7 +233,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
                                 label, exercise, entry, entry.sets.firstNotNullOfOrNull { it.unit } ?: exercise.unit ?: unit, last, notes, touched[row.id], current.endedAt,
                                 log = { write { gym.logSet(it) } }, unlog = { write { gym.deleteSet(row.id, it) } },
                                 addSet = { touched.remove(row.id); write { gym.addSet(row.id) } }, removeSet = { removeSet(entry, label, it) },
-                                history = { openExercise(row.exerciseId) }, edit = { editExercise(row.exerciseId) }, replace = { replace(row.id) }, remove = { removing = entry },
+                                history = { openHistory(row.exerciseId) }, edit = { editExercise(row.exerciseId) }, replace = { replace(row.id) }, remove = { removing = entry },
                             )
                         } }
                     }

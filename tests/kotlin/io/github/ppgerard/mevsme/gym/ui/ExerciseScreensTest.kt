@@ -66,14 +66,18 @@ class ExerciseScreensTest : ScreenTest() {
 
     @Test fun `an exercise is edited, and a muscle is never primary and secondary`() {
         tap("Bench press")
+        waitFor("Bench press")
+        listOf("Chest", "Triceps", "Weight", "Reps", "Auto").forEach { screen.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        assertEquals("Locked", 0, screen.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+        button("History").performScrollTo().performClick()
         waitFor("Not done yet")
+        tapIcon("Back")
         tap("Edit")
         waitFor("Edit exercise")
         nameField().performTextReplacement("Flat bench press")
         repeat(2) { tapMuscle("Triceps") } // secondary, none, primary
         saveAndLeave()
-        waitFor("Flat bench press") // its page
-        screen.onNodeWithText("Chest, triceps").assertIsDisplayed()
+        waitFor("Chest, Triceps") // its page
         leave()
 
         waitFor("Flat bench press")

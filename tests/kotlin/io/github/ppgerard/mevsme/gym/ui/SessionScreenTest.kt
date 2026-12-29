@@ -42,7 +42,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows
@@ -50,12 +49,12 @@ import org.robolectric.Shadows
 @RunWith(AndroidJUnit4::class)
 class SessionScreenTest : ScreenTest() {
     /** A superset of a press (2 sets) and a pull up (1 set), then a plank. The press was done before, in kg. */
-    private fun startSession(lastTime: String = "60 × 8") {
+    private fun startSession(lastTime: String = "60 × 8", routine: () -> Long = { runBlocking { gym.addRoutine("Routine") } }) {
         runBlocking {
             val press = gym.exerciseNamed("Bench press")!!.id
             val pull = gym.insert(Exercise(name = "Pull up", kind = ExerciseKind.BODYWEIGHT))
             val plank = gym.insert(Exercise(name = "Plank", kind = ExerciseKind.TIMED))
-            val workout = gym.addWorkout(gym.addRoutine("Routine"), "Upper")
+            val workout = gym.addWorkout(routine(), "Upper")
             gym.setPlan(workout, listOf(listOf(Planned(press, 2), Planned(pull, 1)), listOf(Planned(plank, 1))))
             val before = gym.startSession(workout, Instant.now().minusSeconds(7 * 86400), ZoneOffset.UTC)
             gym.logSet(LoggedSet(gym.sessionExercises(before).first().id, 1, 60.0, KG, reps = 8, rir = 2, loggedAt = Instant.now()))
@@ -237,15 +236,25 @@ class SessionScreenTest : ScreenTest() {
         waitFor("60 × 8, 60 × 7")
     }
 
-    @Test fun `the history of an exercise opens from a workout, and what was typed stays`() {
-        startSession()
+    @Test fun `the history of an exercise opens from a workout, with all the workouts, and what was typed stays`() {
+        runBlocking { // the same exercise, last in another workout
+            val (press, row) = gym.exercises().map { it.id }
+            val other = gym.addWorkout(gym.addRoutine("Other"), "Upper 2").also { gym.setPlan(it, listOf(listOf(Planned(row, 1)), listOf(Planned(press, 1)))) }
+            val session = gym.startSession(other, Instant.now().minusSeconds(3 * 86400), ZoneOffset.UTC)
+            gym.logSet(LoggedSet(gym.sessionExercises(session).last().id, 1, 50.0, KG, reps = 9, loggedAt = Instant.now()))
+            gym.finish(session, Instant.now().minusSeconds(2 * 86400))
+            val shown = gym.addRoutine("Routine")
+            db.settings().edit { it.copy(activeRoutineId = shown) }
+        }
+        startSession { runBlocking { db.settings().get().activeRoutineId!! } }
         type("Reps, A1 set 1", "9") // not logged
+        assertEquals("Last time is the one of this workout", 0, screen.onAllNodes(hasText("50 × 9")).fetchSemanticsNodes().size)
         tap("Bench press")
-        waitFor("Upper · A1")
-        screen.onNodeWithText("60 kg × 8").assertIsDisplayed()
-        screen.onNodeWithText("Chest + triceps").assertIsDisplayed()
+        waitFor("In all your workouts · done 2 times")
+        listOf("Upper 2 · B", "50 kg × 9", "Upper · A1", "60 kg × 8").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
+        assertEquals("Nothing to edit here", 0, screen.onAllNodesWithText("Edit").fetchSemanticsNodes().size)
         tap("Upper · A1") // the whole workout of that day
-        waitFor("Not done")
+        waitFor("Pull up")
         tapIcon("Back")
         waitFor("Upper · A1")
         tapIcon("Back")
@@ -253,17 +262,19 @@ class SessionScreenTest : ScreenTest() {
         assertEquals("9", text("Reps, A1 set 1"))
     }
 
-    @Test fun `an exercise is replaced, with those for the same muscles first`() {
+    @Test fun `an exercise is replaced, from the list filtered on its main muscle`() {
         runBlocking { gym.save(Exercise(name = "Zottman press"), setOf(Muscle.CHEST), emptySet()) }
         startSession()
         type("Reps, A1 set 1", "9") // not logged
         tapIcon("Options for A1")
         tap("Replace")
-        waitFor("Same muscles as Bench press")
-        screen.onNodeWithText("Same muscles as Bench press").assertIsDisplayed()
-        fun top(text: String) = screen.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
-        assertTrue("Chest first, though last by name", top("Same muscles as Bench press") < top("Zottman press") && top("Zottman press") < top("Others") && top("Others") < top("Cable row"))
-        assertEquals("Not itself", 0, screen.onAllNodesWithText("Bench press").fetchSemanticsNodes().size)
+        waitFor("Replace Bench press")
+        waitFor("Zottman press")
+        fun shown(name: String) = screen.onAllNodesWithText(name).fetchSemanticsNodes().size
+        assertEquals("Neither itself nor the back", listOf(0, 0), listOf(shown("Bench press"), shown("Cable row")))
+        tap("All")
+        waitFor("Cable row")
+        assertEquals(0, shown("Bench press"))
         tap("Zottman press")
         waitFor("Finish")
         waitFor("Zottman press")

@@ -26,14 +26,15 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   Exercises and sets can be done and logged in any order: the app does not point at the next one.
   They are shown by a bracket and labels (A1, A2), never by colour alone.
 - A routine sets the number of sets of each exercise; the same exercise can have another number in another workout.
-  During a workout, sets can be added and removed, and an exercise replaced (those for the same muscles come first), without changing the routine.
+  During a workout, sets can be added and removed, and an exercise replaced (the list opens filtered on its main muscle), without changing the routine.
 - In a live workout, an exercise folds once all its sets are checked. A tap opens it again.
 - A workout still open after 3 hours: a notification asks if it is finished. It then ends at the last set logged.
 - A routine opens locked: it changes only after "Edit" is pressed.
 - Last time's sets and comments are shown while logging. They come from the same workout only: an exercise done first in one workout and last in
   another does not compare. A free workout has no last time. No target, no suggestion.
 - Past workouts are listed. One opens locked; "Edit" lets you correct its sets and comments, add or remove sets and exercises, or delete it.
-- One history per exercise, shared by all routines: an exercise opens on it, from the list, a routine or a live workout. It tells the workout and the place in it.
+- One history per exercise, shared by all routines. It tells the workout and the place in it. A workout opens it; the list and the routines open the page of the
+  exercise, locked, with "Edit" and "History".
 - Every logged set counts: warm-up sets are not logged. A set that was never filled in is not a logged set.
 
 ### Rest
