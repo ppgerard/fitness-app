@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.body.BodyWeight
+import io.github.ppgerard.mevsme.body.label
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.WeightUnit
 import io.github.ppgerard.mevsme.gym.convert
@@ -21,16 +23,36 @@ import io.github.ppgerard.mevsme.gym.roughWeight
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.LineChart
 import io.github.ppgerard.mevsme.ui.Page
+import io.github.ppgerard.mevsme.ui.Write
+import kotlinx.coroutines.flow.flowOf
 
-/** What concerns the body and not one sport: its weight. */
+/** What concerns the body and not one sport: its weight, and its pains by body part. */
 @Composable
-fun BodyScreen(db: AppDatabase, bar: @Composable () -> Unit, enterWeight: () -> Unit) {
-    val weights by remember { db.body().observeWeights() }.collectAsState(null)
+fun BodyScreen(db: AppDatabase, write: Write, bar: @Composable () -> Unit, enterWeight: () -> Unit, notePain: () -> Unit, openPain: (Long) -> Unit) {
+    val body = db.body()
+    val weights by remember { body.observeWeights() }.collectAsState(null)
     val settings by remember { db.settings().observe() }.collectAsState(null)
+    val pains by remember { body.observePains() }.collectAsState(null)
+    val answers by remember { body.observeAnswers() }.collectAsState(emptyList())
+    val last by remember { db.gym().observeLastFinished() }.collectAsState(null)
+    val questions by remember(last) { last?.let { body.observeQuestions(it) } ?: flowOf(emptyList()) }.collectAsState(emptyList())
     Page("Body", bar = bar) { padding ->
         val all = weights ?: return@Page
+        val noted = pains ?: return@Page
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { WeightBlock(all, settings?.unit ?: WeightUnit.KG, enterWeight) }
+            item {
+                Block("Pain and injuries", if (noted.isEmpty()) "After each workout, the app asks if a pain noted here came back, until it is resolved." else null) {
+                    Button(notePain, Modifier.padding(top = 12.dp)) { Text("Note a pain") }
+                }
+            }
+            // The body parts that hurt now come first, then the last ones that did.
+            noted.groupBy { it.part }.entries.sortedWith(compareBy({ (_, same) -> same.all { it.resolvedOn != null } }, { (_, same) -> -same.maxOf { it.start }.toEpochDay() })).forEach { (part, same) ->
+                item(part.name) { Text(part.label, Modifier.padding(4.dp, 12.dp, 4.dp, 0.dp), style = MaterialTheme.typography.titleLarge) }
+                items(same.sortedBy { it.resolvedOn != null }, key = { it.id }) { pain ->
+                    PainCard(pain, answers.filter { it.painId == pain.id }, questions.find { it.pain.id == pain.id && pain.resolvedOn == null }, body, write) { openPain(pain.id) }
+                }
+            }
         }
     }
 }

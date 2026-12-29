@@ -137,6 +137,7 @@ interface GymDao {
 
     // Sessions
     @Insert suspend fun insert(session: Session): Long
+    @Query("SELECT id FROM session WHERE endedAt IS NOT NULL ORDER BY startedAt DESC LIMIT 1") fun observeLastFinished(): Flow<Long?>
     @Query("SELECT COUNT(*) FROM session") suspend fun sessionCount(): Int
     @Query("SELECT MAX(day) FROM session") suspend fun lastDay(): LocalDate?
     @Update suspend fun update(session: Session)

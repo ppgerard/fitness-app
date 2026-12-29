@@ -9,7 +9,12 @@ import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ppgerard.mevsme.body.BodyPart
 import io.github.ppgerard.mevsme.body.BodyWeight
+import io.github.ppgerard.mevsme.body.Pain
+import io.github.ppgerard.mevsme.body.PainAnswer
+import io.github.ppgerard.mevsme.body.PastAnswer
+import io.github.ppgerard.mevsme.body.Side
 import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
@@ -62,6 +67,7 @@ class UpgradeTest {
         helper.runMigrationsAndValidate(4).close()
         helper.runMigrationsAndValidate(5).close()
         helper.runMigrationsAndValidate(6).close()
+        helper.runMigrationsAndValidate(7).close()
 
         val db = current()
         val gym = db.gym()
@@ -78,6 +84,11 @@ class UpgradeTest {
         val weight = BodyWeight(LocalDate.of(2027, 1, 4), 160.5, WeightUnit.LB)
         db.body().save(weight)
         assertEquals(listOf(weight), db.body().observeWeights().first())
+        val pain = Pain(1, BodyPart.KNEE, Side.LEFT, weight.day, "Sharp", "Upper", 1, Instant.ofEpochMilli(1500))
+        db.body().save(pain)
+        db.body().save(PainAnswer(1, 1, true))
+        assertEquals(listOf(pain), db.body().observePains().first())
+        assertEquals(listOf(PastAnswer(1, 1, true, "Upper", weight.day)), db.body().observeAnswers().first())
         db.close()
     }
 

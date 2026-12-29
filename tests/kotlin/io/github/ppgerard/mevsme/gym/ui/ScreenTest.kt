@@ -1,6 +1,7 @@
 package io.github.ppgerard.mevsme.gym.ui
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -57,5 +58,7 @@ abstract class ScreenTest {
     }
     /** The button with this text; [rank] tells apart the one of a dialog, drawn last, from the one behind it. */
     protected fun button(text: String, rank: Int = 0) = screen.onAllNodes(hasText(text) and hasClickAction())[rank]
+    /** What is typed in a field. */
+    protected fun text(field: String) = screen.onNodeWithContentDescription(field).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
     protected fun nameField() = screen.onNode(hasSetTextAction() and hasText("Name"))
 }

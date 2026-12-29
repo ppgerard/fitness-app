@@ -31,6 +31,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.body.ui.BodyScreen
+import io.github.ppgerard.mevsme.body.ui.PainForm
+import io.github.ppgerard.mevsme.body.ui.PainScreen
 import io.github.ppgerard.mevsme.body.ui.WeightScreen
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.added
@@ -66,6 +68,7 @@ fun Screens(db: AppDatabase, write: Write) {
     val resume: (Long) -> Unit = { nav.navigate("session/$it") { launchSingleTop = true } }
     val openExercise: (Long) -> Unit = { nav.navigate("exercise/$it") }
     val openHistory: (Long) -> Unit = { nav.navigate("exercise-history/$it") }
+    val openPain: (Long) -> Unit = { nav.navigate("pain/$it") }
     val editExercise: (Long) -> Unit = { nav.navigate("edit-exercise/$it") } // 0 for a new one
     val bar: @Composable (Tab) -> Unit = { current -> Column {
         openSession?.let { ResumeBar(it) { resume(it.id) } }
@@ -92,7 +95,13 @@ fun Screens(db: AppDatabase, write: Write) {
             WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
         composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
-        composable(Tab.BODY.name) { BodyScreen(db, { bar(Tab.BODY) }, enterWeight = { nav.navigate("weight") }) }
+        composable(Tab.BODY.name) { BodyScreen(db, write, { bar(Tab.BODY) }, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
+        screen("pain") { id -> PainScreen(db, id, write, back, edit = { nav.navigate("edit-pain/$id") }, openSession = { nav.navigate("session/$it") }) }
+        screen("edit-pain") { id -> PainForm(db, id, write, back, deleted = { nav.popBackStack("pain/{id}", inclusive = true) }) }
+        composable("new-pain/{session}/{entry}/{set}", listOf("session", "entry", "set").map { navArgument(it) { type = NavType.LongType } }) {
+            val from = it.arguments!!
+            PainForm(db, 0, write, back, sessionId = from.getLong("session"), entryId = from.getLong("entry"), set = from.getLong("set").toInt())
+        }
         composable("weight") { WeightScreen(db, write, back) }
         composable(Tab.EXERCISES.name) { ExercisesScreen(gym, { bar(Tab.EXERCISES) }, open = { if (it == 0L) editExercise(0) else openExercise(it) }) }
         screen("exercise") { id -> ExercisePage(gym, id, back, edit = { editExercise(id) }, history = { openHistory(id) }) }
@@ -105,7 +114,7 @@ fun Screens(db: AppDatabase, write: Write) {
         }
         composable("settings") { SettingsScreen(db, write, back) }
         screen("session") { id ->
-            SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") })
+            SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
         }
         screen("replace") { id -> ReplaceScreen(gym, id, back, newExercise = { editExercise(0) }) { new -> write { gym.replaceExercise(id, new) }; back() } }
         screen("pick-for-session") { id ->

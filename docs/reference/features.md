@@ -13,8 +13,10 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Backup: manual export to a file, and restore from it. The home screen shows the age of the last export.
 
 ### Pain and injury log
-- A pain has a body part, a start date and a comment. It can be linked to a set, a workout, a run or a swim.
+- A pain has a body part, a side, a start date and a comment. It can be linked to a set, a workout, a run or a swim. The link says in words what it was, and stays true
+  when the workout is corrected or deleted.
 - After every later session, of any sport, the app asks whether it came back, until it is marked as resolved.
+  The question is on the workout just finished; without an answer, it waits in the section Body until the next session.
 - History by body part: when it started, when it came back, after what.
 
 ## Gym

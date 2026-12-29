@@ -163,7 +163,6 @@ class SessionScreenTest : ScreenTest() {
         assertNull(runBlocking { gym.openSession() })
     }
 
-    private fun text(field: String) = screen.onNodeWithContentDescription(field).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
     private fun sets() = runBlocking { gym.sessionExercises(gym.openSession()!!.id) }.map { it.plannedSets }
 
     @Test fun `a set is slid away, in the session only, and put back`() {

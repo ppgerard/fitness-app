@@ -11,6 +11,8 @@ import androidx.room3.withWriteTransaction
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import io.github.ppgerard.mevsme.body.BodyDao
 import io.github.ppgerard.mevsme.body.BodyWeight
+import io.github.ppgerard.mevsme.body.Pain
+import io.github.ppgerard.mevsme.body.PainAnswer
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
@@ -35,7 +37,7 @@ import java.time.LocalDate
         Routine::class, RoutineWorkout::class, RoutineExercise::class,
         Session::class, SessionExercise::class, LoggedSet::class,
         SetComment::class, PinnedComment::class,
-        BodyWeight::class,
+        BodyWeight::class, Pain::class, PainAnswer::class,
     ],
     autoMigrations = [
         AutoMigration(1, 2), // adds the comments
@@ -43,6 +45,7 @@ import java.time.LocalDate
         AutoMigration(3, 4), // adds the theme to the settings
         AutoMigration(4, 5), // no change of the tables: a kind of exercise, WEIGHT_TIMED, that older versions of the app cannot read
         AutoMigration(5, 6), // adds the body weight
+        AutoMigration(6, 7), // adds the pains
     ],
 )
 @ColumnTypeConverters(Converters::class)
@@ -52,7 +55,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun body(): BodyDao
 
     companion object {
-        const val VERSION = 6
+        const val VERSION = 7
         const val FILE = "mevsme.db"
 
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */

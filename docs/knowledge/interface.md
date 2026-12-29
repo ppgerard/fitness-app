@@ -20,6 +20,7 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - A chart (`ui/Chart.kt`) shows one series in the accent colour, with round values on one axis. The value of the last point is written above it;
   a touch writes the one under the finger instead. No number on every point.
 - What concerns the body and not one sport (weight, pains) has its own section, "Body". One screen enters a value and lists the past ones: a tap on one corrects it.
+- The question about a pain has two buttons, No and Yes, and can be corrected. "It is resolved" stands apart: a pain that did not come back once is not over.
 - Calendar (`ui/Calendar.kt`): one per month, above the workouts of that month. A day with a workout is a full circle with a bold number, today an outline.
 - The bars of the weekly sets keep one order, with the muscles at 0: two weeks compare at a glance, and a muscle left out shows. The number is at the end of the bar.
 - The history of an exercise has two parts, Workouts (first, for a workout) and Records (1RM curve, best weights).

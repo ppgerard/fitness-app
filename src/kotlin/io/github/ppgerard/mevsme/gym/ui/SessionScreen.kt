@@ -96,6 +96,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.body.ui.PainLine
+import io.github.ppgerard.mevsme.body.ui.PainQuestions
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.data.WeightUnit
@@ -158,13 +160,15 @@ fun ResumeBar(session: Session, resume: () -> Unit) {
  * A finished one opens locked, and "Edit" gives the same lines to correct it.
  */
 @Composable
-fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openHistory: (Long) -> Unit, editExercise: (Long) -> Unit, replace: (Long) -> Unit) {
+fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openHistory: (Long) -> Unit, editExercise: (Long) -> Unit, replace: (Long) -> Unit, notePain: (entry: Long, set: Int) -> Unit, openPain: (Long) -> Unit) {
     val gym = db.gym()
     val session by remember { gym.observeSession(id) }.collectAsState(null)
     val entries by remember { gym.observeEntries(id) }.collectAsState(null)
     val pinned by remember { gym.observePinned() }.collectAsState(emptyList())
     val settings by remember { db.settings().observe() }.collectAsState(null)
     val exercises = rememberExercises(gym)
+    val questions by remember { db.body().observeQuestions(id) }.collectAsState(emptyList())
+    val pains by remember { db.body().observePains() }.collectAsState(emptyList())
     var finishing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<SessionEntry?>(null) }
@@ -217,7 +221,9 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
                 val text = if (past) current.summary(logged) else minutes(current.startedAt) + if (all.isEmpty()) "" else " · $logged of ${count(all.sumOf { it.count }, "set")}"
                 Text(text, Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            items(pains.filter { it.sessionId == id }, key = { "pain ${it.id}" }) { pain -> PainLine(pain) { openPain(pain.id) } }
             if (records.isNotEmpty() && !editing) item { RecordsCard(records, exercises) }
+            if (questions.isNotEmpty() && !editing) item { PainQuestions(questions, db.body(), write) }
             if (all.isEmpty()) item { Empty(R.drawable.ic_exercises, "No exercise yet", "Add the exercises as you do them.") }
             val blocks = all.groupBy { it.row.block }.toSortedMap().values.toList()
             items(blocks, key = { it.first().row.id }) { block ->
@@ -240,13 +246,14 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
                                 label, exercise, entry, entry.sets.firstNotNullOfOrNull { it.unit } ?: exercise.unit ?: unit, last, notes, touched[row.id], current.endedAt,
                                 log = { log(it, exercise) }, unlog = { write { gym.deleteSet(row.id, it) } },
                                 addSet = { touched.remove(row.id); write { gym.addSet(row.id) } }, removeSet = { removeSet(entry, label, it) },
-                                history = { openHistory(row.exerciseId) }, edit = { editExercise(row.exerciseId) }, replace = { replace(row.id) }, remove = { removing = entry },
+                                history = { openHistory(row.exerciseId) }, edit = { editExercise(row.exerciseId) }, replace = { replace(row.id) }, remove = { removing = entry }, pain = { notePain(row.id, it) },
                             )
                         } }
                     }
                 }
             }
             if (editing) item { OutlinedButton(addExercises, Modifier.fillMaxWidth()) { Text("Add exercises to this session") } }
+            item { OutlinedButton({ notePain(0, 0) }, Modifier.fillMaxWidth()) { Text("Note a pain") } }
             if (past && editing) item { DeleteButton("Delete this workout") { deleting = true } }
         }
     }
@@ -332,7 +339,7 @@ fun DoneSets(entry: SessionEntry, load: Load) {
 private fun ExerciseLog(
     label: String, exercise: Exercise, entry: SessionEntry, unit: WeightUnit, last: List<LoggedSet>, notes: Notes, touched: Int?, endedAt: Instant?,
     log: (LoggedSet) -> Unit, unlog: (Int) -> Unit, addSet: () -> Unit, removeSet: (Int) -> Unit,
-    history: () -> Unit, edit: () -> Unit, replace: () -> Unit, remove: () -> Unit,
+    history: () -> Unit, edit: () -> Unit, replace: () -> Unit, remove: () -> Unit, pain: (Int) -> Unit,
 ) {
     val body = exercise.kind.load == Load.BODYWEIGHT
     var menu by remember { mutableStateOf(false) }
@@ -365,6 +372,7 @@ private fun ExerciseLog(
                     item(if (notes.pinned[0] == null) "Pin a note" else "Edit the pinned note") { pinning = true }
                     if (body) item(if (assisted) "The weight is added" else "The weight is a help") { chosenHelp = !assisted }
                     if (count > 1) item("Remove the last set") { takeOut(count) }
+                    item("Note a pain") { pain(0) }
                     item("Replace", replace)
                     item("Edit the exercise", edit)
                     item("Remove from this session", remove)
@@ -394,6 +402,7 @@ private fun ExerciseLog(
                 notes.last[number]?.let { NoteLine("Last time", it, null) }
                 NoteField("Comment, shown next time", notes.today[number], { notes.comment(number, it) }, focus = true) { commented = null }
                 NoteField("Pinned to set $number, every time", notes.pinned[number], { notes.pin(number, it) }, focus = false) { commented = null }
+                TextButton({ pain(number) }) { Text("Note a pain with this set") }
             } else {
                 notes.pinned[number]?.let { NoteLine("Pinned", it, edit) }
                 notes.last[number]?.let { NoteLine("Last time", it, edit) }
