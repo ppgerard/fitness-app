@@ -108,6 +108,10 @@ fun WorkoutsScreen(
             items(mine, key = { it.id }) { workout ->
                 WorkoutCard(gym, workout, lastDone.find { it.workoutId == workout.id }?.day, { openWorkout(workout.id) }, { start(workout.id) }.takeIf { open == null })
             }
+            item {
+                val last = settings?.lastExportAt?.atZone(ZoneId.systemDefault())?.toLocalDate()
+                TextButton(openSettings, Modifier.fillMaxWidth()) { Text(if (last == null) "No backup yet: export your data" else "Last backup: ${ago(last).lowercase()}") }
+            }
         }
     }
     if (naming) NewRoutineDialog(db, write, { naming = false }, openRoutine)

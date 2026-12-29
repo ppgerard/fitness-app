@@ -24,9 +24,9 @@ import io.github.ppgerard.mevsme.gym.SetComment
 import java.time.Instant
 import java.time.LocalDate
 
-/** Every change of a table raises [version] and needs a migration, covered by UpgradeTest. */
+/** Every change of a table raises [AppDatabase.VERSION] and needs a migration, covered by UpgradeTest. */
 @Database(
-    version = 3,
+    version = AppDatabase.VERSION,
     entities = [
         Settings::class,
         Exercise::class, ExerciseMuscle::class,
@@ -45,9 +45,12 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun gym(): GymDao
 
     companion object {
+        const val VERSION = 3
+        const val FILE = "mevsme.db"
+
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */
-        fun open(context: Context): AppDatabase =
-            Room.databaseBuilder<AppDatabase>(context, "mevsme.db").setDriver(AndroidSQLiteDriver()).build()
+        fun open(context: Context, name: String = FILE): AppDatabase =
+            Room.databaseBuilder<AppDatabase>(context, name).setDriver(AndroidSQLiteDriver()).build()
     }
 }
 

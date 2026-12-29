@@ -113,6 +113,8 @@ interface GymDao {
 
     // Sessions
     @Insert suspend fun insert(session: Session): Long
+    @Query("SELECT COUNT(*) FROM session") suspend fun sessionCount(): Int
+    @Query("SELECT MAX(day) FROM session") suspend fun lastDay(): LocalDate?
     @Update suspend fun update(session: Session)
     @Delete suspend fun delete(session: Session)
     @Query("SELECT * FROM session WHERE id = :id") suspend fun session(id: Long): Session?
