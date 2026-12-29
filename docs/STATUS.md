@@ -9,7 +9,9 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 ## Where we are
 - Scope agreed: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0003.
 - No code yet. Java 21 is installed on the computer; the Android build tools are not.
-- Current milestone: 1a, usable at the gym.
+- Current milestone: 1a, usable at the gym, on branch `feat/usable-at-the-gym`.
+- Test phone: Android 16, HyperOS 3 (`docs/knowledge/test-phone.md`).
+- The FitNotes export is in `private/`, its format in `docs/knowledge/fitnotes-csv.md`.
 
 ## Next
 1. Install the Android build tools, build an empty signed app and open it on the phone.
@@ -17,8 +19,7 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 3. Exercise library with primary and secondary muscles.
 
 ## Waiting for you
-- The phone's model and Android version (Settings > About phone): sets the oldest Android version to support.
-- The FitNotes CSV export, in `private/` (ignored by git). Needed for milestone 1b only.
+- Check `docs/reference/features.md`; weights are now in lb or kg.
 - On the board, once: view name > Layout > Board, grouped by Status.
 
 ## Running

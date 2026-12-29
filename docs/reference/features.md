@@ -3,7 +3,8 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 
 ## All sports
 - One app, one section per sport. The workout screen shows only gym functions.
-- English; kg, km, min/km.
+- English; km, min/km. Weights in lb or kg: one setting for the app, which an exercise can override.
+  A set keeps the unit it was entered in.
 - No chart or screen relies on hue alone: line style, marker, label or position as well.
 - The app starts empty and works for anybody: nothing in it is specific to one user.
 - Calendar of all sports, and a summary of the week (sessions, time, distance).
@@ -22,7 +23,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Supersets: exercises done in alternation.
 - Last time's sets are shown while logging. No target, no suggestion.
 - One history per exercise, shared by all routines.
-- Every logged set counts: warm-up sets are not logged.
+- Every logged set counts: warm-up sets are not logged. A set that was never filled in is not a logged set.
 
 ### Rest
 - Logging a set starts a countdown. In a superset it starts after the group.
@@ -41,7 +42,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Muscles are pre-filled for common exercises and editable.
 
 ### Import
-- FitNotes CSV, once, optional.
+- FitNotes CSV, once, optional (`../knowledge/fitnotes-csv.md`). Empty sets (0 weight, 0 reps) are shown before the import and skipped by default.
 
 ## Running
 - Import of the watch's FIT files (`../knowledge/watch-data.md`).
