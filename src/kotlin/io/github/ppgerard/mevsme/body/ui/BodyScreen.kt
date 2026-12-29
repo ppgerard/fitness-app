@@ -42,7 +42,7 @@ fun BodyScreen(db: AppDatabase, write: Write, bar: @Composable () -> Unit, enter
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { WeightBlock(all, settings?.unit ?: WeightUnit.KG, enterWeight) }
             item {
-                Block("Pain and injuries", if (noted.isEmpty()) "After each workout, the app asks if a pain noted here came back, until it is resolved." else null) {
+                Block("Pain and injuries", if (noted.isEmpty()) "After each workout and each run, the app asks if a pain noted here came back, until it is resolved." else null) {
                     Button(notePain, Modifier.padding(top = 12.dp)) { Text("Note a pain") }
                 }
             }

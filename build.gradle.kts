@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.ppgerard.mevsme" // permanent: with another one, the phone sees a new, empty app
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.7.0"
+        versionCode = 11
+        versionName = "0.8.0"
     }
 
     sourceSets {
@@ -59,6 +59,13 @@ android {
             signingConfig = signingConfigs.findByName("release")
             resValue("string", "app_name", "MeVsMe")
         }
+        // A version not accepted yet, as fast as the real one, next to it on the phone and with its own data.
+        create("preview") {
+            signingConfig = signingConfigs.findByName("release")
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-test"
+            resValue("string", "app_name", "MeVsMe test")
+        }
     }
 
     buildFeatures {
@@ -79,7 +86,7 @@ room3 {
 tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn("copyRoomSchemas") }
 
 // An unsigned release APK cannot be installed: stop with the reason instead of building one.
-tasks.matching { it.name == "packageRelease" }.configureEach {
+tasks.matching { it.name in setOf("packageRelease", "packagePreview") }.configureEach {
     val signingReady = signingFile.exists()
     doFirst { check(signingReady) { "No keystore.properties: see docs/howto/build.md" } }
 }

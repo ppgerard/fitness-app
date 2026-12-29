@@ -61,11 +61,15 @@ interface RunDao {
 }
 
 const val RUN_NAME = "Run"
+/** Android reads the rows of a database through a window of 2 MB. The file of a Suunto takes about 1.5 KB per minute of run, once compressed. */
+private const val LARGEST = 1_900_000
 
 /** Reads the file of a watch and stores its run. Fails with [UnreadableFile] when it holds none. */
 suspend fun AppDatabase.importRun(bytes: ByteArray, phone: ZoneId): Imported = withContext(Dispatchers.Default) {
+    val track = readRun(bytes, phone)
     val packed = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(bytes) } }.toByteArray()
-    run().add(readRun(bytes, phone), packed)
+    if (packed.size > LARGEST) throw UnreadableFile("it is too large")
+    run().add(track, packed)
 }
 
 /** The details of a run, read again from its file. */

@@ -39,7 +39,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) shared.value = intent.files() // else already read before the screen turned
+        // Else already read: the screen only turned, or the app is opened again from the list of recent apps.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) shared.value = intent.files()
         val app = application as MeVsMeApp
         setContent {
             // Nothing is drawn until the theme is known, so that the other one never flashes.
