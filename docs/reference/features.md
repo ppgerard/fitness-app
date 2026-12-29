@@ -29,9 +29,9 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Every logged set counts: warm-up sets are not logged. A set that was never filled in is not a logged set.
 
 ### Rest
-- Logging a set starts the countdown of its exercise, in a superset too. A length of 0 means no countdown (straight to the next exercise).
-- The length is set per exercise in the routine, with +/- during the rest.
-- It alerts with the screen off. The rest taken is not recorded.
+- One countdown on the workout screen, started by hand. Logging a set never starts it.
+- Its time is editable, with +10 s and -10 s buttons, before and during the countdown. It keeps the last time used.
+- It alerts at the end, with the screen off too. The rest taken is not recorded.
 
 ### Comments
 - On a set of a workout ("pain here", "stopped because..."): shown at the next workout.
