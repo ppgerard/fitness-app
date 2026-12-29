@@ -14,3 +14,4 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
   a check without typing logs them. The set to do next has a frame. RIR is never proposed.
 - Every change is saved at once; only the exercise form has a Save button.
 - What cannot be undone asks first, and the button says what it does ("Replace", "Delete").
+- The icon comes from `tools/logo.jpg`, by `tools/make-icon.py`. It reads at 1 cm and in greyscale. A closer crop on the heads was tried: it loses the muscles.
