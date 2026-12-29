@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,7 +43,7 @@ import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.monday
 import io.github.ppgerard.mevsme.gym.setsPerMuscle
 import io.github.ppgerard.mevsme.ui.Block
-import io.github.ppgerard.mevsme.ui.OneLine
+import io.github.ppgerard.mevsme.ui.Total
 import java.time.Duration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -82,13 +81,6 @@ fun Weeks(gym: GymDao, past: List<PastSession>) {
         }
         MuscleBlock(done, muscles)
     }
-}
-
-/** A number of the week, large, and what it counts. */
-@Composable
-private fun RowScope.Total(label: String, value: String, weight: Float = 1f) = Column(Modifier.weight(weight).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-    OneLine(value, style = MaterialTheme.typography.headlineSmall)
-    OneLine(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The sets of each muscle, always in the same order, from the chest to the calves: two weeks compare at a glance, and a muscle left out shows. */

@@ -17,6 +17,9 @@ class Point(val second: Int, val metres: Double, val heart: Int?, val altitude: 
 /** A part of a run, between two times: a kilometre, a lap. [seconds] leaves out the pauses. */
 class Part(val from: Double, val to: Double, val metres: Double, val seconds: Double, val heart: Int?)
 
+/** What the curves show at a distance. [pace] is in seconds per km. */
+class Moment(val metres: Double, val pace: Double, val heart: Int?, val altitude: Double?)
+
 /**
  * A run, second by second. Two clocks: [seconds] since the start, on which the best times are taken (a pause counts), and
  * the time in motion, without the [pauses], which gives the pace.
@@ -48,7 +51,11 @@ class Track(
     /** Seconds in motion at each heart rate. The time until the next point has the heart rate of the point. */
     fun hearts(from: Double = 0.0, to: Double = seconds.toDouble()): Map<Int, Double> {
         val sums = TreeMap<Int, Double>()
-        for ((a, b) in points.zipWithNext()) {
+        val first = points.binarySearch { if (it.second <= from) -1 else 1 }.let { -it - 2 }.coerceAtLeast(0)
+        for (i in first until points.lastIndex) {
+            val a = points[i]
+            val b = points[i + 1]
+            if (a.second >= to) break
             val time = movingAt(minOf(b.second.toDouble(), to)) - movingAt(maxOf(a.second.toDouble(), from))
             if (a.heart != null && time > 0) sums.merge(a.heart, time, Double::plus)
         }
@@ -68,6 +75,22 @@ class Track(
     fun laps(): List<Part> {
         val ends = laps.filter { it > 0 && it < seconds - 5 } + seconds.toDouble()
         return if (ends.size < 2) emptyList() else (listOf(0.0) + ends).zipWithNext { a, b -> part(a, b) }
+    }
+
+    /** The run in about [count] steps of the same length, for the curves. The pace is measured on 100 m at least: on less, it shows the errors of the GPS. */
+    fun moments(count: Int = 150): List<Moment> {
+        val total = points.last().metres
+        if (total < 200) return emptyList()
+        val heights = points.filter { it.altitude != null }
+        return (0..count).map { step ->
+            val metres = total * step / count
+            val half = maxOf(50.0, total / count)
+            val from = secondAt(maxOf(0.0, metres - half))
+            val to = secondAt(minOf(total, metres + half))
+            val part = part(from, to)
+            val height = if (heights.isEmpty()) null else heights[heights.binarySearch { if (it.metres < metres) -1 else 1 }.let { -it - 1 }.coerceAtMost(heights.lastIndex)].altitude
+            Moment(metres, part.seconds / part.metres * 1000, part.heart, height)
+        }
     }
 
     /** The shortest time over a distance, in the middle of the run or not. Pauses count: a rest makes no record. */

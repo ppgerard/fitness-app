@@ -21,7 +21,7 @@ import io.github.ppgerard.mevsme.data.WeightUnit
 import io.github.ppgerard.mevsme.gym.convert
 import io.github.ppgerard.mevsme.gym.roughWeight
 import io.github.ppgerard.mevsme.ui.Block
-import io.github.ppgerard.mevsme.ui.LineChart
+import io.github.ppgerard.mevsme.ui.DayChart
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
 import kotlinx.coroutines.flow.flowOf
@@ -60,6 +60,6 @@ fun BodyScreen(db: AppDatabase, write: Write, bar: @Composable () -> Unit, enter
 @Composable
 private fun WeightBlock(weights: List<BodyWeight>, unit: WeightUnit, enter: () -> Unit) = Block("Body weight", null) {
     if (weights.isEmpty()) Text("Enter it now and then: its curve will show here.", Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-    else LineChart(remember(weights, unit) { weights.asReversed().map { it.day to convert(it.weight, it.unit, unit) } }, { roughWeight(it, unit) }, Modifier.padding(top = 8.dp))
+    else DayChart(remember(weights, unit) { weights.asReversed().map { it.day to convert(it.weight, it.unit, unit) } }, { roughWeight(it, unit) }, Modifier.padding(top = 8.dp))
     Button(enter, Modifier.padding(top = 12.dp)) { Text("Enter weight") }
 }

@@ -1,6 +1,8 @@
 package io.github.ppgerard.mevsme
 
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -10,23 +12,42 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.core.content.IntentCompat
 import io.github.ppgerard.mevsme.data.Theme
 import io.github.ppgerard.mevsme.ui.MeVsMeTheme
 import io.github.ppgerard.mevsme.ui.Screens
 import io.github.ppgerard.mevsme.ui.isDark
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 class MainActivity : ComponentActivity() {
+    /** The files another app has just shared or opened with this one. */
+    private val shared = MutableStateFlow<List<Uri>>(emptyList())
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        shared.value = intent.files()
+    }
+
+    private fun Intent.files(): List<Uri> = when (action) {
+        Intent.ACTION_VIEW -> listOfNotNull(data)
+        Intent.ACTION_SEND -> listOfNotNull(IntentCompat.getParcelableExtra(this, Intent.EXTRA_STREAM, Uri::class.java))
+        Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(this, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+        else -> emptyList()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) shared.value = intent.files() // else already read before the screen turned
         val app = application as MeVsMeApp
         setContent {
             // Nothing is drawn until the theme is known, so that the other one never flashes.
             val theme by remember { app.db.settings().observe().map { it?.theme ?: Theme.PHONE } }.collectAsState(null)
             val dark = theme?.isDark() ?: return@setContent
             LaunchedEffect(dark) { bars(dark) }
-            MeVsMeTheme(dark) { Screens(app.db, app::write) }
+            val files by shared.collectAsState()
+            MeVsMeTheme(dark) { Screens(app.db, app::write, files) { shared.value = emptyList() } }
         }
     }
 

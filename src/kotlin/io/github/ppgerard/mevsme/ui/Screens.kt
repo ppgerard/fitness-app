@@ -1,5 +1,6 @@
 package io.github.ppgerard.mevsme.ui
 
+import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -15,11 +17,14 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -35,6 +40,7 @@ import io.github.ppgerard.mevsme.body.ui.PainForm
 import io.github.ppgerard.mevsme.body.ui.PainScreen
 import io.github.ppgerard.mevsme.body.ui.WeightScreen
 import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.gym.Sport
 import io.github.ppgerard.mevsme.gym.added
 import io.github.ppgerard.mevsme.gym.ui.ExerciseHistoryScreen
 import io.github.ppgerard.mevsme.gym.ui.ExercisePage
@@ -49,21 +55,34 @@ import io.github.ppgerard.mevsme.gym.ui.RoutinesScreen
 import io.github.ppgerard.mevsme.gym.ui.SessionScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutsScreen
+import io.github.ppgerard.mevsme.run.RunImport
+import io.github.ppgerard.mevsme.run.ui.RunScreen
+import io.github.ppgerard.mevsme.run.ui.RunsScreen
+import kotlinx.coroutines.flow.map
 
 /** The main sections, in the bar at the bottom. */
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     WORKOUT("Workout", R.drawable.ic_workout),
+    RUNNING("Running", R.drawable.ic_run),
     HISTORY("History", R.drawable.ic_history),
     BODY("Body", R.drawable.ic_body),
     EXERCISES("Exercises", R.drawable.ic_exercises),
 }
 
-/** All the screens of the app, and how one leads to another. */
+/** All the screens of the app, and how one leads to another. [shared] are the files given by another app, to read once. */
 @Composable
-fun Screens(db: AppDatabase, write: Write) {
+fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), sharedRead: () -> Unit = {}) {
     val gym = db.gym()
     val nav = rememberNavController()
     val back: () -> Unit = { nav.popBackStack() }
+    val files = LocalContext.current.contentResolver
+    val import = remember { RunImport(db, files, write) }
+    LaunchedEffect(shared) { if (shared.isNotEmpty()) { import.read(shared); sharedRead() } }
+    import.report?.let { report ->
+        val single = report.single
+        if (single != null) LaunchedEffect(report) { import.report = null; nav.navigate("session/$single") }
+        else AlertDialog({ import.report = null }, { TextButton({ import.report = null }) { Text("OK") } }, title = { Text("Import") }, text = { Text(report.text) })
+    }
     val openSession by remember { gym.observeOpenSession() }.collectAsState(null)
     val resume: (Long) -> Unit = { nav.navigate("session/$it") { launchSingleTop = true } }
     val openExercise: (Long) -> Unit = { nav.navigate("exercise/$it") }
@@ -84,7 +103,7 @@ fun Screens(db: AppDatabase, write: Write) {
                         }
                     },
                     icon = { Icon(painterResource(tab.icon), null) },
-                    label = { Text(tab.label) },
+                    label = { OneLine(tab.label, style = MaterialTheme.typography.labelMedium) },
                 )
             }
         }
@@ -94,6 +113,7 @@ fun Screens(db: AppDatabase, write: Write) {
         composable(Tab.WORKOUT.name) {
             WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
+        composable(Tab.RUNNING.name) { RunsScreen(db, import, { bar(Tab.RUNNING) }, open = { nav.navigate("session/$it") }) }
         composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
         composable(Tab.BODY.name) { BodyScreen(db, write, { bar(Tab.BODY) }, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
         screen("pain") { id -> PainScreen(db, id, write, back, edit = { nav.navigate("edit-pain/$id") }, openSession = { nav.navigate("session/$it") }) }
@@ -114,7 +134,9 @@ fun Screens(db: AppDatabase, write: Write) {
         }
         composable("settings") { SettingsScreen(db, write, back) }
         screen("session") { id ->
-            SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
+            val sport by remember { gym.observeSession(id).map { it?.sport } }.collectAsState(null)
+            if (sport == Sport.RUN) RunScreen(db, id, write, back)
+            else if (sport == Sport.GYM) SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
         }
         screen("replace") { id -> ReplaceScreen(gym, id, back, newExercise = { editExercise(0) }) { new -> write { gym.replaceExercise(id, new) }; back() } }
         screen("pick-for-session") { id ->

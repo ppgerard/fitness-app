@@ -9,6 +9,7 @@ class ChartTest {
     @Test fun `the scale of a chart is round and frames the values`() {
         assertEquals(listOf(60.0, 65.0, 70.0, 75.0), ticks(61.0, 74.0))
         assertEquals("A flat curve too", listOf(76.0, 78.0, 80.0), ticks(77.0, 77.0))
+        assertEquals("Paces", listOf(270.0, 300.0, 330.0, 360.0), ticks(280.0, 355.0, ROUND_TIMES))
         val random = Random(1)
         repeat(2_000) {
             val a = random.nextDouble(0.0, 300.0)

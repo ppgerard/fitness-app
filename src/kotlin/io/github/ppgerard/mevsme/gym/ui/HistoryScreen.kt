@@ -33,6 +33,7 @@ import io.github.ppgerard.mevsme.gym.PastSession
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.MonthCalendar
+import io.github.ppgerard.mevsme.ui.MonthTitle
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Segments
 import java.time.Duration
@@ -42,7 +43,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
 /** "Tue 29 Dec": the year is in the title of the month. */
@@ -74,12 +74,7 @@ fun HistoryScreen(gym: GymDao, bar: @Composable () -> Unit, open: (Long) -> Unit
 private fun Months(all: List<PastSession>, open: (Long) -> Unit) =
     LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         all.groupBy { YearMonth.from(it.session.day) }.forEach { (month, sessions) ->
-            item("$month") {
-                Row(Modifier.fillMaxWidth().padding(4.dp, 12.dp, 4.dp, 4.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
-                    Text(month.format(MONTH), style = MaterialTheme.typography.titleLarge)
-                    Text(count(sessions.size, "workout"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+            item("$month") { MonthTitle(month, count(sessions.size, "workout")) }
             item("$month calendar") {
                 val days = sessions.asReversed().groupBy { it.session.day } // two on one day: the first one opens
                 MonthCalendar(month, days.mapValues { (_, same) -> same.joinToString(", ") { it.session.name } }, LocalDate.now()) { open(days.getValue(it).first().session.id) }

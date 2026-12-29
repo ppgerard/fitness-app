@@ -39,6 +39,7 @@ class PainScreenTest : ScreenTest() {
     @Test fun `a pain noted on a set is asked about after the next workouts, until it is resolved`() {
         runBlocking { gym.setPlan(gym.addWorkout(gym.addRoutine("Routine"), "Upper"), listOf(listOf(Planned(gym.exerciseNamed("Bench press")!!.id, 1)))) }
         tap("Start")
+        waitFor("Finish")
         type("Weight, A set 1", "60") // typed, not logged: it stays while the pain is noted
         tapIcon("Comment on A set 1")
         tap("Note a pain with this set")

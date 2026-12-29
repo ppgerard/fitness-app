@@ -1,6 +1,10 @@
 package io.github.ppgerard.mevsme.gym.ui
 
 import android.content.Context
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -36,6 +40,9 @@ abstract class ScreenTest {
         }
         override fun after() = db.close()
     }
+    /** The files another app shares with this one. */
+    protected var shared by mutableStateOf(emptyList<Uri>())
+
     /** The database closes last, once no screen reads it. */
     @get:Rule val rules: RuleChain = RuleChain.outerRule(database).around(screen)
 
@@ -44,7 +51,7 @@ abstract class ScreenTest {
             gym.save(Exercise(name = "Bench press"), setOf(Muscle.CHEST), setOf(Muscle.TRICEPS))
             gym.save(Exercise(name = "Cable row"), setOf(Muscle.LATS), emptySet())
         }
-        screen.setContent { Screens(db) { change -> runBlocking { change() } } }
+        screen.setContent { Screens(db, { change -> runBlocking { change() } }, shared) { shared = emptyList() } }
         waitFor("No routine yet")
     }
 

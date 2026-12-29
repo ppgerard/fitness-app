@@ -14,7 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -37,45 +37,54 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlin.math.log10
 import kotlin.math.pow
 
 private val DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 
+/** The steps between round numbers, and between round times. */
+val ROUND = (-2..5).flatMap { power -> listOf(1.0, 2.0, 5.0).map { it * 10.0.pow(power) } }
+val ROUND_TIMES = listOf(1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0, 3600.0)
+
 /** Round values that frame [min] and [max], three to six of them. */
-fun ticks(min: Double, max: Double): List<Double> {
+fun ticks(min: Double, max: Double, steps: List<Double> = ROUND): List<Double> {
     val span = (max - min).takeIf { it > 0 } ?: (abs(max) * 0.1).coerceAtLeast(1.0)
-    val power = 10.0.pow(floor(log10(span / 3)))
-    val step = listOf(1.0, 2.0, 5.0, 10.0).map { it * power }.first { span / it <= 4 }
+    val step = steps.firstOrNull { span / it <= 4 } ?: steps.last()
     val first = floor(min / step).toLong()
     val last = ceil(max / step).toLong().coerceAtLeast(first + 2)
     return (first..last).map { it * step }
 }
 
+/** One value over time, oldest first. Until it is touched, the last point is told. */
+@Composable
+fun DayChart(points: List<Pair<LocalDate, Double>>, text: (Double) -> String, modifier: Modifier = Modifier) =
+    LineChart(points.map { (day, value) -> day.toEpochDay().toDouble() to value }, text, { LocalDate.ofEpochDay(it.toLong()).format(DAY) }, modifier)
+
 /**
- * One value over time, oldest first. The line above the chart tells the last point, or the one under the finger. A single
- * series: its name is the title of the block around it.
+ * A line. Above it, the value under the finger, with its [place]; before, [idle], or the last point when it is null. A single
+ * series: its name is the title of the block around it. [down] puts the small values at the top: a pace.
  */
 @Composable
-fun LineChart(points: List<Pair<LocalDate, Double>>, text: (Double) -> String, modifier: Modifier = Modifier) {
+fun LineChart(
+    points: List<Pair<Double, Double>>, text: (Double) -> String, place: (Double) -> String, modifier: Modifier = Modifier,
+    idle: String? = null, scale: List<Double> = ticks(points.minOf { it.second }, points.maxOf { it.second }), down: Boolean = false,
+) {
     if (points.isEmpty()) return
     val colors = MaterialTheme.colorScheme
     val small = MaterialTheme.typography.labelMedium.copy(color = colors.onSurfaceVariant)
     val measurer = rememberTextMeasurer()
-    val scale = remember(points) { ticks(points.minOf { it.second }, points.maxOf { it.second }) }
-    var chosen by remember(points) { mutableIntStateOf(points.lastIndex) }
+    var touched by remember(points) { mutableStateOf<Int?>(null) }
+    val chosen = touched ?: if (idle == null) points.lastIndex else null
     var left by remember { mutableFloatStateOf(0f) }
     var right by remember { mutableFloatStateOf(1f) }
-    val first = points.first().first.toEpochDay()
-    val days = (points.last().first.toEpochDay() - first).coerceAtLeast(1)
-    val x = { i: Int -> if (points.size == 1) (left + right) / 2 else left + (right - left) * (points[i].first.toEpochDay() - first) / days }
-    val choose by rememberUpdatedState { at: Float -> chosen = points.indices.minBy { abs(x(it) - at) } }
+    val first = points.first().first
+    val length = (points.last().first - first).takeIf { it > 0 } ?: 1.0
+    val x = { i: Int -> if (points.size == 1) (left + right) / 2 else (left + (right - left) * (points[i].first - first) / length).toFloat() }
+    val choose by rememberUpdatedState { at: Float -> touched = points.indices.minBy { abs(x(it) - at) } }
 
     Column(modifier) {
-        val (day, value) = points[chosen]
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text(value), style = MaterialTheme.typography.headlineSmall)
-            Text(day.format(DAY), color = colors.onSurfaceVariant)
+            Text(chosen?.let { text(points[it].second) } ?: idle!!, style = MaterialTheme.typography.headlineSmall)
+            if (chosen != null) Text(place(points[chosen].first), color = colors.onSurfaceVariant)
         }
         Canvas(
             Modifier.fillMaxWidth().height(170.dp).padding(top = 8.dp)
@@ -89,15 +98,18 @@ fun LineChart(points: List<Pair<LocalDate, Double>>, text: (Double) -> String, m
             right = size.width - 2 * dot
             val top = names.first().size.height / 2f
             val bottom = size.height - names.first().size.height * 1.8f
-            val y = { v: Double -> (bottom - (bottom - top) * (v - scale.first()) / (scale.last() - scale.first())).toFloat() }
+            val y = { v: Double ->
+                val part = (v.coerceIn(scale.first(), scale.last()) - scale.first()) / (scale.last() - scale.first())
+                (bottom - (bottom - top) * if (down) 1 - part else part).toFloat()
+            }
             scale.forEachIndexed { i, v ->
                 drawLine(colors.outlineVariant, Offset(left - dot, y(v)), Offset(size.width, y(v)), 1.dp.toPx())
                 drawText(names[i], topLeft = Offset(0f, y(v) - names[i].size.height / 2f))
             }
-            val ends = if (points.size == 1) emptyList() else listOf(points.first().first, points.last().first).map { measurer.measure(it.format(DAY), small) }
+            val ends = if (points.size == 1) emptyList() else listOf(points.first().first, points.last().first).map { measurer.measure(place(it), small) }
             ends.forEachIndexed { i, name -> drawText(name, topLeft = Offset(if (i == 0) left - dot else size.width - name.size.width, size.height - name.size.height)) }
 
-            if (chosen != points.lastIndex) drawLine(colors.outline, Offset(x(chosen), top), Offset(x(chosen), bottom), 1.dp.toPx())
+            if (touched != null) drawLine(colors.outline, Offset(x(touched!!), top), Offset(x(touched!!), bottom), 1.dp.toPx())
             val line = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(x(i), y(p.second)) else lineTo(x(i), y(p.second)) } }
             drawPath(line, colors.primary, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             // Too many points would hide the line: then only the chosen one is marked.

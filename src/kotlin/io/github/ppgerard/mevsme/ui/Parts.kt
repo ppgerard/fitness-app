@@ -4,6 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,6 +40,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -46,6 +49,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.takeOrElse
 import io.github.ppgerard.mevsme.R
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Runs a change of the data to its end, in order, even when the screen that asked for it closes. */
 typealias Write = (suspend () -> Unit) -> Unit
@@ -129,4 +135,20 @@ fun <T> Segments(options: List<T>, chosen: T, label: (T) -> String, enabled: Boo
             }
         }
     }
+}
+
+/** A number, large, and what it counts. Several stand side by side. */
+@Composable
+fun RowScope.Total(label: String, value: String, weight: Float = 1f) = Column(Modifier.weight(weight).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+    OneLine(value, style = MaterialTheme.typography.headlineSmall)
+    OneLine(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+
+/** Above the things done in a month, with what they add up to. */
+@Composable
+fun MonthTitle(month: YearMonth, total: String) = Row(Modifier.fillMaxWidth().padding(4.dp, 12.dp, 4.dp, 4.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
+    Text(month.format(MONTH), style = MaterialTheme.typography.titleLarge)
+    Text(total, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
