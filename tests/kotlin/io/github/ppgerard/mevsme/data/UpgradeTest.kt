@@ -23,8 +23,13 @@ import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.gym.Planned
+import io.github.ppgerard.mevsme.gym.Sport
+import io.github.ppgerard.mevsme.run.importRun
+import io.github.ppgerard.mevsme.run.runFile
+import io.github.ppgerard.mevsme.run.steady
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -68,6 +73,7 @@ class UpgradeTest {
         helper.runMigrationsAndValidate(5).close()
         helper.runMigrationsAndValidate(6).close()
         helper.runMigrationsAndValidate(7).close()
+        helper.runMigrationsAndValidate(8).close()
 
         val db = current()
         val gym = db.gym()
@@ -89,6 +95,9 @@ class UpgradeTest {
         db.body().save(PainAnswer(1, 1, true))
         assertEquals(listOf(pain), db.body().observePains().first())
         assertEquals(listOf(PastAnswer(1, 1, true, "Upper", weight.day)), db.body().observeAnswers().first())
+        assertEquals("The old sessions are workouts", Sport.GYM, gym.session(1)!!.sport)
+        val run = db.importRun(runFile(Instant.parse("2027-01-05T17:00:00Z"), steady(600, 3.0)), ZoneOffset.UTC)
+        assertEquals(1800.0, db.run().observeRun(run.id).first()!!.run.metres, 1e-6)
         db.close()
     }
 

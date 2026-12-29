@@ -1,0 +1,92 @@
+package io.github.ppgerard.mevsme.run
+
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TrackTest {
+    private val start = Instant.parse("2027-01-04T17:00:00Z")
+    private val paris = ZoneId.of("Europe/Paris")
+    private fun problem(bytes: ByteArray) = (runCatching { readRun(bytes, paris) }.exceptionOrNull() as UnreadableFile).message
+
+    @Test fun `an even run gives its distance, time, heart rate and kilometres`() {
+        val run = readRun(runFile(start, steady(1000, 2.5), ascent = 12, utcOffset = 3600), ZoneOffset.UTC)
+        assertEquals(start, run.start)
+        assertEquals("The clock of the watch, not the one of the phone", ZoneOffset.ofHours(1), run.zone)
+        assertEquals(listOf<Any?>(2500.0, 1000, 150, 150, 12), listOf(run.metres, run.moving, run.heart, run.maxHeart, run.ascent))
+        val parts = run.kilometres()
+        assertEquals(listOf(1000.0 to 400.0, 1000.0 to 400.0, 500.0 to 200.0), parts.map { it.metres to it.seconds })
+        assertEquals(emptyList<Any>(), run.laps())
+        assertEquals("Without the clock of the watch", paris, readRun(runFile(start, steady(10, 3.0), utcOffset = null), paris).zone)
+    }
+
+    @Test fun `a pause does not count in the pace, but counts in a best time`() {
+        val first = steady(400, 2.5) // 1 km, then 2 minutes of rest, then 1 km
+        val samples = first + steady(400, 2.5, from = Sample(520, 1000.0))
+        listOf(
+            "told by the watch" to runFile(start, samples, stops = listOf(400..520)),
+            "a silence of the watch" to runFile(start, samples),
+        ).forEach { (how, file) ->
+            val run = readRun(file, paris)
+            assertEquals(how, 800, run.moving)
+            assertEquals(how, 920, run.seconds)
+            assertEquals(how, listOf(400.0, 400.0), run.kilometres().map { it.seconds })
+            assertEquals(how, 400.0, run.best(1000.0)!!, 1e-6)
+            assertEquals("$how: the rest is in it", 920.0, run.best(2000.0)!!, 1e-6)
+            assertEquals(how, 800.0, run.hearts().values.sum(), 1e-6)
+        }
+    }
+
+    @Test fun `the best time is found in the middle, between two points`() {
+        // 3 m/s, then 5 m/s for 1000 m, then 3 m/s; one point every 7 seconds
+        val metres = { t: Int -> if (t <= 100) 3.0 * t else if (t <= 300) 300 + 5.0 * (t - 100) else 1300 + 3.0 * (t - 300) }
+        val run = readRun(runFile(start, (0..600 step 7).map { Sample(it, metres(it)) }), paris)
+        assertEquals(200.0, run.best(1000.0)!!, 2.0)
+        assertEquals("200 s at 5 m/s and 160 s at 3 m/s", 1480.0, run.farthest(360)!!, 10.0)
+        assertNull(run.best(5000.0))
+        assertNull(run.farthest(3600))
+    }
+
+    @Test fun `standing still before the start is not in a best time`() {
+        val still = (0..60).map { Sample(it, 0.0, 90) }
+        val run = readRun(runFile(start, still + steady(300, 4.0, from = Sample(61, 0.0))), paris)
+        assertEquals(250.0, run.best(1000.0)!!, 1.01)
+    }
+
+    @Test fun `laps come from the watch, with the end when it forgot it`() {
+        val run = readRun(runFile(start, steady(900, 3.0), laps = listOf(300, 600)), paris)
+        assertEquals(listOf(900.0 to 300.0, 900.0 to 300.0, 900.0 to 300.0), run.laps().map { it.metres to it.seconds })
+        assertEquals("One lap is the whole run", emptyList<Any>(), readRun(runFile(start, steady(900, 3.0), laps = listOf(900)), paris).laps())
+    }
+
+    @Test fun `the totals of the watch are kept only when the points agree`() {
+        val near = readRun(runFile(start, steady(1000, 3.0), totalMetres = 3010.0, totalSeconds = 1003.2, heart = 152), paris)
+        assertEquals(listOf<Any?>(3010.0, 1003, 152), listOf(near.metres, near.moving, near.heart))
+        val wrong = readRun(runFile(start, steady(1000, 3.0), totalMetres = 2000.0, totalSeconds = 700.0, heart = 120), paris)
+        assertEquals(listOf<Any?>(3000.0, 1000, 150), listOf(wrong.metres, wrong.moving, wrong.heart))
+    }
+
+    @Test fun `values spread over several messages of a second come together, and missing distances are filled in`() {
+        val run = readRun(runFile(start, listOf(Sample(0, 0.0, 100), Sample(0, lat = 45.0, lon = 5.0), Sample(4, heart = 120), Sample(8, 20.0, 130, 251.4, cadence = 85), Sample(9))), paris)
+        assertEquals(listOf(0.0, 10.0, 20.0, 20.0), run.points.map { it.metres })
+        assertEquals(45.0, run.points.first().lat!!, 1e-6)
+        assertEquals(100, run.points.first().heart)
+        assertEquals(251.4, run.points[2].altitude!!, 0.01)
+        assertEquals("Steps of both legs", 170, run.cadence)
+    }
+
+    @Test fun `without distance, the positions give it`() {
+        val run = readRun(runFile(start, (0..100).map { Sample(it, lat = 45.0 + it * 0.00003, lon = 5.0) }), paris) // 0.003 degree of latitude
+        assertEquals(333.6, run.metres, 0.5)
+        assertNull(run.heart)
+    }
+
+    @Test fun `what is not a run is refused`() {
+        assertEquals("it is not a run", problem(runFile(start, steady(100, 3.0), sport = 5)))
+        assertEquals("it holds no activity", problem(FitWriter().message(0, Triple(0, FitWriter.Type.ENUM, 4)).bytes()))
+        assertEquals("it holds no measure", problem(runFile(start, listOf(Sample(0, 0.0)))))
+    }
+}

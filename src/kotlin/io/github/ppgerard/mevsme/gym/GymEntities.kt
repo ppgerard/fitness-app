@@ -84,7 +84,12 @@ data class RoutineExercise(
     val sets: Int,
 )
 
-/** [name] is a copy: the session keeps it when the routine changes or is deleted. */
+enum class Sport { GYM, RUN }
+
+/**
+ * Something done on a day, of any sport: the calendar, the week and the pains know only this. What belongs to one sport is in its own tables.
+ * [name] is a copy: the session keeps it when the routine changes or is deleted.
+ */
 @Entity(
     tableName = "session",
     foreignKeys = [ForeignKey(RoutineWorkout::class, ["id"], ["workoutId"], onDelete = ForeignKey.SET_NULL)],
@@ -96,8 +101,9 @@ data class Session(
     /** The day where you were, whatever the time zone of the phone later. */
     val day: LocalDate,
     val startedAt: Instant,
-    /** Null while the session is open. */
+    /** Null while the session is open. Only a workout can be. */
     val endedAt: Instant? = null,
+    @ColumnInfo(defaultValue = "GYM") val sport: Sport = Sport.GYM,
 )
 
 /** An exercise of a session, copied from the routine at the start. [plannedSets] says nothing about what was done. */
