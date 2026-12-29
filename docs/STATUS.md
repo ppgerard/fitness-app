@@ -16,9 +16,10 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
   They are loaded into the app through its restore file, not typed in.
 
 ## Next
-0. Board not up to date (GitHub request limit, 29 Dec): `board move "1b: Import the FitNotes history" "Not now"`;
-   the card "1a: Rest countdown" becomes "Done when: a countdown started by hand, with an editable time and +10/-10 s, alerts with the
-   screen off." Then delete this item.
+0. Board not up to date (GitHub request limit, 29 Dec). Run, then delete this item:
+   - `board move "1b: Import the FitNotes history" "Not now"`
+   - `ID=$(gh project item-list 2 --owner ppgerard --format json -L 100 --jq '.items[] | select(.title=="1a: Rest countdown") | .content.id')`
+   - `gh project item-edit --id "$ID" --title "1a: Rest countdown" --body "Done when: a countdown started by hand, with an editable time and +10/-10 s, alerts with the screen off."`
 1. Card "Build tools and an empty app on the phone": install the tools, choose the oldest Android version supported, create the signing key,
    build with one command, open the app on the phone.
 2. Card "Store the gym data": sets keep their unit (lb or kg); a set not filled in is distinct from a logged one.
