@@ -20,7 +20,8 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Several routines are stored, of 2 to 5 workouts each. One is active; switching keeps everything.
 - You pick the workout; the list shows when each was last done.
 - A set records weight, reps and RIR. Also bodyweight sets (added or assisted weight) and timed sets.
-- Supersets: exercises done in alternation. Their numbers of sets may differ (3 and 2): the longer one finishes alone.
+- Supersets: exercises done in alternation, usually with a short rest between them. Their numbers of sets may differ (3 and 2).
+  The app proposes the other exercise after each set, but sets can be logged in any order.
   They are shown by a bracket and labels (A1, A2), never by colour alone.
 - A routine sets the number of sets of each exercise; the same exercise can have another number in another workout.
 - Last time's sets are shown while logging. No target, no suggestion.
@@ -28,7 +29,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Every logged set counts: warm-up sets are not logged. A set that was never filled in is not a logged set.
 
 ### Rest
-- Logging a set starts a countdown. In a superset it starts after the group.
+- Logging a set starts the countdown of its exercise, in a superset too. A length of 0 means no countdown (straight to the next exercise).
 - The length is set per exercise in the routine, with +/- during the rest.
 - It alerts with the screen off. The rest taken is not recorded.
 
