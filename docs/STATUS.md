@@ -17,9 +17,7 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
   They are loaded into the app through its restore file, not typed in.
 
 ## Next
-0. Card "1a: Rest countdown" still has its old text on the board (GitHub request limit, 29 Dec). Run, then delete this item:
-   - `ID=$(gh project item-list 2 --owner ppgerard --format json -L 100 --jq '.items[] | select(.title=="1a: Rest countdown") | .content.id')`
-   - `gh project item-edit --id "$ID" --title "1a: Rest countdown" --body "Done when: a countdown started by hand, with an editable time and +10/-10 s, alerts with the screen off."`
+0. The board misses three changes (GitHub request limit, 29 Dec): run `private/pending-board.sh`, then delete it and this item.
 1. Card "Build tools and an empty app on the phone", in progress. Left: create the key (see below), `./gradlew assembleRelease`, open the app on the phone.
 2. Card "Store the gym data": sets keep their unit (lb or kg); a set not filled in is distinct from a logged one.
 3. Card "Exercise library": primary and secondary muscles; it must contain the 32 exercises of `private/routines.txt`, same names.
