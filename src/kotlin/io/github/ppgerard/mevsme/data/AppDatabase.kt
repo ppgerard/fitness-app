@@ -1,0 +1,49 @@
+package io.github.ppgerard.mevsme.data
+
+import android.content.Context
+import androidx.room3.ColumnTypeConverter
+import androidx.room3.ColumnTypeConverters
+import androidx.room3.Database
+import androidx.room3.Room
+import androidx.room3.RoomDatabase
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import io.github.ppgerard.mevsme.gym.Exercise
+import io.github.ppgerard.mevsme.gym.ExerciseMuscle
+import io.github.ppgerard.mevsme.gym.GymDao
+import io.github.ppgerard.mevsme.gym.LoggedSet
+import io.github.ppgerard.mevsme.gym.Routine
+import io.github.ppgerard.mevsme.gym.RoutineExercise
+import io.github.ppgerard.mevsme.gym.RoutineWorkout
+import io.github.ppgerard.mevsme.gym.Session
+import io.github.ppgerard.mevsme.gym.SessionExercise
+import java.time.Instant
+import java.time.LocalDate
+
+/** Every change of a table raises [version] and needs a migration, covered by UpgradeTest. */
+@Database(
+    version = 1,
+    entities = [
+        Settings::class,
+        Exercise::class, ExerciseMuscle::class,
+        Routine::class, RoutineWorkout::class, RoutineExercise::class,
+        Session::class, SessionExercise::class, LoggedSet::class,
+    ],
+)
+@ColumnTypeConverters(Converters::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun settings(): SettingsDao
+    abstract fun gym(): GymDao
+
+    companion object {
+        /** A missing migration makes the app stop, never wipe: no destructive fallback here. */
+        fun open(context: Context): AppDatabase =
+            Room.databaseBuilder<AppDatabase>(context, "mevsme.db").setDriver(AndroidSQLiteDriver()).build()
+    }
+}
+
+class Converters {
+    @ColumnTypeConverter fun toMillis(instant: Instant?): Long? = instant?.toEpochMilli()
+    @ColumnTypeConverter fun toInstant(millis: Long?): Instant? = millis?.let(Instant::ofEpochMilli)
+    @ColumnTypeConverter fun toText(day: LocalDate?): String? = day?.toString()
+    @ColumnTypeConverter fun toDay(text: String?): LocalDate? = text?.let(LocalDate::parse)
+}

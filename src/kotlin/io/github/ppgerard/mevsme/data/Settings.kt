@@ -1,0 +1,40 @@
+package io.github.ppgerard.mevsme.data
+
+import androidx.room3.ColumnInfo
+import androidx.room3.Dao
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.PrimaryKey
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Upsert
+import io.github.ppgerard.mevsme.gym.Routine
+
+enum class WeightUnit { KG, LB }
+
+/** The settings of the app: a single row, [id] is always 1. */
+@Entity(
+    tableName = "settings",
+    foreignKeys = [
+        ForeignKey(Routine::class, ["id"], ["activeRoutineId"], onDelete = ForeignKey.SET_NULL),
+    ],
+)
+data class Settings(
+    @PrimaryKey val id: Int = 1,
+    val unit: WeightUnit = WeightUnit.KG,
+    @ColumnInfo(index = true) val activeRoutineId: Long? = null,
+)
+
+@Dao
+interface SettingsDao {
+    @Query("SELECT * FROM settings WHERE id = 1")
+    suspend fun stored(): Settings?
+
+    @Upsert
+    suspend fun save(settings: Settings)
+
+    suspend fun get(): Settings = stored() ?: Settings()
+
+    @Transaction
+    suspend fun edit(change: (Settings) -> Settings) = save(change(get()))
+}

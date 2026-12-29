@@ -3,6 +3,8 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android)
     alias(libs.plugins.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 // Written by tools/create-signing-key.sh, never in the repo. Without it only the debug app can be built.
@@ -28,6 +30,10 @@ android {
         }
         named("test") {
             kotlin.directories += "tests/kotlin"
+        }
+        // The upgrade test reads the schema of every past version of the database.
+        named("debug") {
+            assets.directories += "schemas"
         }
     }
 
@@ -61,6 +67,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    testOptions.unitTests.isIncludeAndroidResources = true
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
 }
 
 // An unsigned release APK cannot be installed: stop with the reason instead of building one.
@@ -73,4 +84,13 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.room.runtime)
+    implementation(libs.sqlite.framework)
+    ksp(libs.room.compiler)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.junit)
+    testImplementation(libs.room.testing)
 }

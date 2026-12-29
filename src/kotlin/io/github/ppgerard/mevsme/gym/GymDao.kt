@@ -1,0 +1,127 @@
+package io.github.ppgerard.mevsme.gym
+
+import androidx.room3.Dao
+import androidx.room3.Delete
+import androidx.room3.Insert
+import androidx.room3.Query
+import androidx.room3.Transaction
+import androidx.room3.Update
+import androidx.room3.Upsert
+import java.time.Instant
+import java.time.ZoneId
+
+/** An exercise and its number of sets, as planned in a workout. */
+data class Planned(val exerciseId: Long, val sets: Int)
+
+data class LastDone(val workoutId: Long, val startedAt: Instant)
+
+@Dao
+interface GymDao {
+    // Exercises
+    @Insert suspend fun insert(exercise: Exercise): Long
+    @Update suspend fun updateRow(exercise: Exercise)
+    /** Fails when the exercise is in a routine or in the history. */
+    @Delete suspend fun delete(exercise: Exercise)
+    @Query("SELECT * FROM exercise WHERE id = :id") suspend fun exercise(id: Long): Exercise?
+    @Query("SELECT * FROM exercise ORDER BY name") suspend fun exercises(): List<Exercise>
+    @Query("SELECT * FROM exercise_muscle WHERE exerciseId = :exerciseId") suspend fun muscles(exerciseId: Long): List<ExerciseMuscle>
+    @Query("DELETE FROM exercise_muscle WHERE exerciseId = :exerciseId") suspend fun clearMuscles(exerciseId: Long)
+    @Insert suspend fun insertMuscles(muscles: List<ExerciseMuscle>)
+    @Query("SELECT EXISTS (SELECT 1 FROM logged_set s JOIN session_exercise e ON e.id = s.sessionExerciseId WHERE e.exerciseId = :exerciseId)")
+    suspend fun hasHistory(exerciseId: Long): Boolean
+
+    /** The kind is fixed once sets are logged: they would no longer have a meaning. */
+    @Transaction
+    suspend fun update(exercise: Exercise) {
+        val before = requireNotNull(exercise(exercise.id)) { "No such exercise" }
+        require(before.kind == exercise.kind || !hasHistory(exercise.id)) { "The kind cannot change: sets are logged" }
+        updateRow(exercise)
+    }
+
+    @Transaction
+    suspend fun setMuscles(exerciseId: Long, primary: Set<Muscle>, secondary: Set<Muscle>) {
+        clearMuscles(exerciseId)
+        insertMuscles(primary.map { ExerciseMuscle(exerciseId, it, true) } + (secondary - primary).map { ExerciseMuscle(exerciseId, it, false) })
+    }
+
+    // Routines
+    @Insert suspend fun insert(routine: Routine): Long
+    @Update suspend fun update(routine: Routine)
+    @Delete suspend fun delete(routine: Routine)
+    @Query("SELECT * FROM routine ORDER BY position, id") suspend fun routines(): List<Routine>
+    @Insert suspend fun insert(workout: RoutineWorkout): Long
+    @Update suspend fun update(workout: RoutineWorkout)
+    @Delete suspend fun delete(workout: RoutineWorkout)
+    @Query("SELECT * FROM routine_workout WHERE id = :id") suspend fun workout(id: Long): RoutineWorkout?
+    @Query("SELECT * FROM routine_workout WHERE routineId = :routineId ORDER BY position, id") suspend fun workouts(routineId: Long): List<RoutineWorkout>
+    @Query("SELECT * FROM routine_exercise WHERE workoutId = :workoutId ORDER BY block, place") suspend fun plannedRows(workoutId: Long): List<RoutineExercise>
+    @Query("DELETE FROM routine_exercise WHERE workoutId = :workoutId") suspend fun clearPlan(workoutId: Long)
+    @Insert suspend fun insertPlan(rows: List<RoutineExercise>)
+
+    /** The blocks of a workout, in order. A block of several exercises is a superset. */
+    suspend fun plan(workoutId: Long): List<List<Planned>> =
+        plannedRows(workoutId).groupBy { it.block }.values.map { rows -> rows.map { Planned(it.exerciseId, it.sets) } }
+
+    @Transaction
+    suspend fun setPlan(workoutId: Long, blocks: List<List<Planned>>) {
+        require(blocks.all { block -> block.isNotEmpty() && block.all { it.sets >= 1 } }) { "Empty block or no set" }
+        clearPlan(workoutId)
+        insertPlan(blocks.flatMapIndexed { b, block -> block.mapIndexed { p, it -> RoutineExercise(workoutId, b, p, it.exerciseId, it.sets) } })
+    }
+
+    /** When each workout of a routine was last done. A session without any logged set does not count. */
+    @Query(
+        """SELECT s.workoutId, MAX(s.startedAt) AS startedAt FROM session s JOIN routine_workout w ON w.id = s.workoutId
+        WHERE w.routineId = :routineId AND EXISTS
+            (SELECT 1 FROM logged_set l JOIN session_exercise e ON e.id = l.sessionExerciseId WHERE e.sessionId = s.id)
+        GROUP BY s.workoutId""",
+    )
+    suspend fun lastDone(routineId: Long): List<LastDone>
+
+    // Sessions
+    @Insert suspend fun insert(session: Session): Long
+    @Update suspend fun update(session: Session)
+    @Delete suspend fun delete(session: Session)
+    @Query("SELECT * FROM session WHERE id = :id") suspend fun session(id: Long): Session?
+    @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") suspend fun openSession(): Session?
+    @Insert suspend fun insertSessionExercises(rows: List<SessionExercise>)
+    @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY block, place") suspend fun sessionExercises(sessionId: Long): List<SessionExercise>
+
+    @Transaction
+    suspend fun startSession(workoutId: Long, now: Instant, zone: ZoneId): Long {
+        check(openSession() == null) { "A session is already open" }
+        val workout = requireNotNull(workout(workoutId)) { "No such workout" }
+        val id = insert(Session(workoutId = workoutId, name = workout.name, day = now.atZone(zone).toLocalDate(), startedAt = now))
+        insertSessionExercises(plannedRows(workoutId).map { SessionExercise(0, id, it.exerciseId, it.block, it.place, it.sets) })
+        return id
+    }
+
+    // Sets
+    @Upsert suspend fun saveSetRow(set: LoggedSet)
+    @Query("SELECT x.kind FROM exercise x JOIN session_exercise e ON e.exerciseId = x.id WHERE e.id = :sessionExerciseId")
+    suspend fun kindOf(sessionExerciseId: Long): ExerciseKind?
+    @Query("DELETE FROM logged_set WHERE sessionExerciseId = :sessionExerciseId AND number = :number")
+    suspend fun deleteSet(sessionExerciseId: Long, number: Int)
+    @Query("SELECT * FROM logged_set WHERE sessionExerciseId = :sessionExerciseId ORDER BY number")
+    suspend fun sets(sessionExerciseId: Long): List<LoggedSet>
+
+    /** Logs a set, or replaces the one with the same number. */
+    @Transaction
+    suspend fun logSet(set: LoggedSet) {
+        val kind = requireNotNull(kindOf(set.sessionExerciseId)) { "No such exercise in a session" }
+        set.problem(kind)?.let { throw IllegalArgumentException(it) }
+        saveSetRow(set)
+    }
+
+    /** The sets of this exercise the last time it was done before the session, in any routine. */
+    @Query(
+        """SELECT l.* FROM logged_set l WHERE l.sessionExerciseId =
+            (SELECT e.id FROM session_exercise e JOIN session s ON s.id = e.sessionId
+             WHERE e.exerciseId = :exerciseId
+               AND s.startedAt < (SELECT startedAt FROM session WHERE id = :sessionId)
+               AND EXISTS (SELECT 1 FROM logged_set x WHERE x.sessionExerciseId = e.id)
+             ORDER BY s.startedAt DESC, e.block DESC, e.place DESC LIMIT 1)
+        ORDER BY l.number""",
+    )
+    suspend fun lastSets(exerciseId: Long, sessionId: Long): List<LoggedSet>
+}

@@ -1,0 +1,189 @@
+package io.github.ppgerard.mevsme.gym
+
+import android.content.Context
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.data.WeightUnit.KG
+import io.github.ppgerard.mevsme.data.WeightUnit.LB
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+@RunWith(AndroidJUnit4::class)
+class GymDaoTest {
+    private lateinit var db: AppDatabase
+    private val gym get() = db.gym()
+    private val zone = ZoneId.of("Europe/Paris")
+    private val monday = Instant.parse("2027-01-04T17:00:00Z")
+
+    @Before fun open() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder<AppDatabase>(context).setDriver(AndroidSQLiteDriver()).build()
+    }
+
+    @After fun close() = db.close()
+
+    private suspend fun exercise(name: String, kind: ExerciseKind = ExerciseKind.WEIGHT) = gym.insert(Exercise(name = name, kind = kind))
+
+    private suspend fun workout(vararg blocks: List<Planned>, routine: String = "Routine", name: String = "Upper"): Long {
+        val routineId = gym.insert(Routine(name = routine))
+        return gym.insert(RoutineWorkout(routineId = routineId, name = name)).also { gym.setPlan(it, blocks.toList()) }
+    }
+
+    private suspend fun session(workoutId: Long, at: Instant) = gym.startSession(workoutId, at, zone)
+
+    private suspend fun end(sessionId: Long) {
+        val session = gym.session(sessionId)!!
+        gym.update(session.copy(endedAt = session.startedAt + Duration.ofHours(1)))
+    }
+
+    private suspend fun fails(what: String, action: suspend () -> Unit) {
+        val error = runCatching { action() }.exceptionOrNull()
+        assertNotNull("Must be refused: $what", error)
+    }
+
+    @Test fun `an exercise is created, edited and read back with its muscles`() = runBlocking {
+        val id = exercise("Bench press")
+        gym.setMuscles(id, setOf(Muscle.CHEST), setOf(Muscle.TRICEPS, Muscle.FRONT_DELTS))
+        gym.update(gym.exercise(id)!!.copy(name = "Flat bench press", unit = LB))
+        gym.setMuscles(id, setOf(Muscle.CHEST, Muscle.TRICEPS), setOf(Muscle.TRICEPS))
+
+        assertEquals(Exercise(id, "Flat bench press", ExerciseKind.WEIGHT, LB), gym.exercise(id))
+        assertEquals(mapOf(Muscle.CHEST to true, Muscle.TRICEPS to true), gym.muscles(id).associate { it.muscle to it.isPrimary })
+        fails("two exercises with the same name") { exercise("flat BENCH press") }
+    }
+
+    @Test fun `routines and workouts are edited, and one routine is active`() = runBlocking {
+        val a = gym.insert(Routine(name = "3 days", position = 1))
+        val b = gym.insert(Routine(name = "4 days", position = 0))
+        gym.insert(RoutineWorkout(routineId = a, name = "Legs", position = 1))
+        val upper = gym.insert(RoutineWorkout(routineId = a, name = "Upper", position = 0))
+        gym.update(RoutineWorkout(upper, a, "Upper 1", 0))
+        gym.update(Routine(a, "Three days", 1))
+        db.settings().edit { it.copy(activeRoutineId = b, unit = LB) }
+
+        assertEquals(listOf("4 days", "Three days"), gym.routines().map { it.name })
+        assertEquals(listOf("Upper 1", "Legs"), gym.workouts(a).map { it.name })
+        assertEquals(b, db.settings().get().activeRoutineId)
+
+        db.settings().edit { it.copy(activeRoutineId = a) }
+        assertEquals("Switching keeps the other routine", 2, gym.routines().size)
+        gym.delete(Routine(a, "Three days", 1))
+        assertNull("The deleted routine is no longer active", db.settings().get().activeRoutineId)
+        assertEquals("The unit is kept", LB, db.settings().get().unit)
+    }
+
+    @Test fun `supersets keep their order and may have unequal numbers of sets`() = runBlocking {
+        val press = exercise("Press"); val row = exercise("Row"); val calf = exercise("Calf raise")
+        val plan = listOf(listOf(Planned(calf, 3), Planned(press, 2)), listOf(Planned(row, 4)))
+        val workout = workout(*plan.toTypedArray())
+        assertEquals(plan, gym.plan(workout))
+
+        val other = workout(listOf(Planned(row, 2)), routine = "Other")
+        assertEquals("Another workout has its own number of sets", 2, gym.plan(other)[0][0].sets)
+
+        gym.setPlan(workout, plan.reversed())
+        assertEquals(plan.reversed(), gym.plan(workout))
+        fails("an empty block") { gym.setPlan(workout, listOf(emptyList())) }
+        assertEquals("A refused plan changes nothing", plan.reversed(), gym.plan(workout))
+    }
+
+    @Test fun `a planned set that is not filled in is not a logged set`() = runBlocking {
+        val press = exercise("Press")
+        val workout = workout(listOf(Planned(press, 3)))
+        val id = session(workout, monday)
+        val row = gym.sessionExercises(id).single()
+        assertEquals(3, row.plannedSets)
+        assertTrue(gym.sets(row.id).isEmpty())
+
+        val third = LoggedSet(row.id, 3, 60.0, KG, reps = 8, rir = 2, loggedAt = monday)
+        gym.logSet(third)
+        assertEquals("Sets are logged in any order", listOf(third), gym.sets(row.id))
+
+        gym.logSet(third.copy(weight = 135.0, unit = LB))
+        assertEquals("A set is replaced, with the unit it was entered in", listOf(third.copy(weight = 135.0, unit = LB)), gym.sets(row.id))
+        gym.deleteSet(row.id, 3)
+        assertTrue(gym.sets(row.id).isEmpty())
+    }
+
+    @Test fun `a set must fit the kind of its exercise`() = runBlocking {
+        val kinds = ExerciseKind.entries
+        val workout = workout(*kinds.map { listOf(Planned(exercise(it.name, it), 3)) }.toTypedArray())
+        val rows = gym.sessionExercises(session(workout, monday)).map { it.id }
+        val (weight, body, timed) = rows
+        val set = { id: Long -> LoggedSet(id, 1, loggedAt = monday) }
+
+        gym.logSet(set(weight).copy(weight = 80.0, unit = KG, reps = 5))
+        gym.logSet(set(body).copy(reps = 10))
+        gym.logSet(set(body).copy(number = 2, reps = 10, weight = -20.0, unit = KG))
+        gym.logSet(set(timed).copy(seconds = 45))
+        val logged = rows.map { gym.sets(it) }
+
+        fails("no weight") { gym.logSet(set(weight).copy(reps = 5)) }
+        fails("no reps") { gym.logSet(set(weight).copy(weight = 80.0, unit = KG)) }
+        fails("a weight without unit") { gym.logSet(set(weight).copy(weight = 80.0, reps = 5)) }
+        fails("a negative weight") { gym.logSet(set(weight).copy(weight = -80.0, unit = KG, reps = 5)) }
+        fails("no time") { gym.logSet(set(timed)) }
+        fails("reps on a timed set") { gym.logSet(set(timed).copy(seconds = 45, reps = 5)) }
+        fails("an unknown exercise") { gym.logSet(set(999).copy(reps = 5)) }
+        assertEquals("Refused sets change nothing", logged, rows.map { gym.sets(it) })
+    }
+
+    @Test fun `last time's sets come from any routine, and only from sessions where the exercise was done`() = runBlocking {
+        val press = exercise("Press"); val row = exercise("Row")
+        val a = workout(listOf(Planned(press, 2), Planned(row, 2)), routine = "A")
+        val b = workout(listOf(Planned(press, 3)), routine = "B")
+        suspend fun done(workout: Long, at: Instant, vararg weights: Double): Long {
+            val id = session(workout, at)
+            val first = gym.sessionExercises(id).first().id
+            weights.forEachIndexed { i, w -> gym.logSet(LoggedSet(first, i + 1, w, KG, reps = 8, loggedAt = at)) }
+            end(id)
+            return id
+        }
+        val first = done(a, monday, 60.0, 62.5)
+        done(b, monday + Duration.ofDays(2), 70.0)
+        done(a, monday + Duration.ofDays(4)) // opened, nothing logged
+        val now = session(a, monday + Duration.ofDays(7))
+
+        assertEquals(listOf(70.0), gym.lastSets(press, now).map { it.weight })
+        assertTrue("Never done", gym.lastSets(row, now).isEmpty())
+        assertTrue("Nothing before the first session", gym.lastSets(press, first).isEmpty())
+        assertEquals("An empty session is not 'last done'", mapOf(a to monday), gym.lastDone(gym.workout(a)!!.routineId).associate { it.workoutId to it.startedAt })
+    }
+
+    @Test fun `the history survives changes to the routines`() = runBlocking {
+        val press = exercise("Press"); val row = exercise("Row")
+        val workout = workout(listOf(Planned(press, 2)))
+        val late = Instant.parse("2027-01-04T23:30:00Z") // already Tuesday in Paris
+        val id = session(workout, late)
+        fails("two open sessions") { session(workout, late) }
+        val done = gym.sessionExercises(id).single()
+        gym.logSet(LoggedSet(done.id, 1, 60.0, KG, reps = 8, loggedAt = late))
+
+        gym.setPlan(workout, listOf(listOf(Planned(row, 5))))
+        assertEquals("The open session keeps its exercises", listOf(done), gym.sessionExercises(id))
+        end(id)
+        gym.routines().forEach { gym.delete(it) }
+
+        val session = gym.session(id)!!
+        assertEquals(listOf(null, "Upper", LocalDate.of(2027, 1, 5)), listOf(session.workoutId, session.name, session.day))
+        assertEquals(1, gym.sets(done.id).size)
+        fails("deleting an exercise that has a history") { gym.delete(gym.exercise(press)!!) }
+        fails("changing the kind of an exercise that has a history") { gym.update(gym.exercise(press)!!.copy(kind = ExerciseKind.TIMED)) }
+        gym.delete(gym.exercise(row)!!)
+        assertEquals(listOf("Press"), gym.exercises().map { it.name })
+    }
+}
