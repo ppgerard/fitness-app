@@ -7,6 +7,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.Upsert
+import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.ZoneId
 
@@ -24,6 +25,11 @@ interface GymDao {
     @Delete suspend fun delete(exercise: Exercise)
     @Query("SELECT * FROM exercise WHERE id = :id") suspend fun exercise(id: Long): Exercise?
     @Query("SELECT * FROM exercise ORDER BY name") suspend fun exercises(): List<Exercise>
+    @Query("SELECT * FROM exercise ORDER BY name") fun observeExercises(): Flow<List<Exercise>>
+    @Query("SELECT * FROM exercise_muscle") fun observeMuscles(): Flow<List<ExerciseMuscle>>
+    @Query("SELECT * FROM exercise WHERE name = :name") suspend fun exerciseNamed(name: String): Exercise?
+    @Query("SELECT EXISTS (SELECT 1 FROM routine_exercise WHERE exerciseId = :exerciseId)") suspend fun isPlanned(exerciseId: Long): Boolean
+    @Query("SELECT EXISTS (SELECT 1 FROM session_exercise WHERE exerciseId = :exerciseId)") suspend fun isInSession(exerciseId: Long): Boolean
     @Query("SELECT * FROM exercise_muscle WHERE exerciseId = :exerciseId") suspend fun muscles(exerciseId: Long): List<ExerciseMuscle>
     @Query("DELETE FROM exercise_muscle WHERE exerciseId = :exerciseId") suspend fun clearMuscles(exerciseId: Long)
     @Insert suspend fun insertMuscles(muscles: List<ExerciseMuscle>)
@@ -42,6 +48,14 @@ interface GymDao {
     suspend fun setMuscles(exerciseId: Long, primary: Set<Muscle>, secondary: Set<Muscle>) {
         clearMuscles(exerciseId)
         insertMuscles(primary.map { ExerciseMuscle(exerciseId, it, true) } + (secondary - primary).map { ExerciseMuscle(exerciseId, it, false) })
+    }
+
+    /** Creates the exercise when its id is 0, else edits it. */
+    @Transaction
+    suspend fun save(exercise: Exercise, primary: Set<Muscle>, secondary: Set<Muscle>): Long {
+        val id = if (exercise.id == 0L) insert(exercise) else exercise.id.also { update(exercise) }
+        setMuscles(id, primary, secondary)
+        return id
     }
 
     // Routines

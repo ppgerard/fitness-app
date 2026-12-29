@@ -18,7 +18,6 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
   They are loaded into the app through its restore file, not typed in.
 
 ## Next
-0. The board is behind (GitHub request limit, 29 Dec): run `private/pending-board.sh`, then delete it and this item.
 1. Card "Exercise library": primary and secondary muscles; it must contain the 32 exercises of `private/routines.txt`, same names.
 
 ## Waiting for you

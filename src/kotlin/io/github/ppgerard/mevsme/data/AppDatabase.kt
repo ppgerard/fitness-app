@@ -7,10 +7,12 @@ import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.room3.withWriteTransaction
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
+import io.github.ppgerard.mevsme.gym.LibraryExercise
 import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.gym.Routine
@@ -45,6 +47,14 @@ abstract class AppDatabase : RoomDatabase() {
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder<AppDatabase>(context, "mevsme.db").setDriver(AndroidSQLiteDriver()).build()
+    }
+}
+
+/** Fills a new database with the common exercises. The settings row marks it as filled: what you delete stays deleted. */
+suspend fun AppDatabase.fillIfNew(library: () -> List<LibraryExercise>) = withWriteTransaction {
+    if (settings().stored() == null) {
+        library().forEach { gym().save(it.exercise, it.primary, it.secondary) }
+        settings().save(Settings())
     }
 }
 

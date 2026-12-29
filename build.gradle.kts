@@ -27,6 +27,7 @@ android {
             manifest.srcFile("src/AndroidManifest.xml")
             kotlin.directories += "src/kotlin"
             res.directories += "src/res"
+            assets.directories += "src/assets"
         }
         named("test") {
             kotlin.directories += "tests/kotlin"
@@ -86,10 +87,15 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.navigation.compose)
     implementation(libs.room.runtime)
     implementation(libs.sqlite.framework)
     ksp(libs.room.compiler)
 
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test)
+    debugImplementation(platform(libs.compose.bom))
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
