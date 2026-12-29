@@ -1,0 +1,57 @@
+# Features
+What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
+
+## All sports
+- One app, one section per sport. The workout screen shows only gym functions.
+- English; kg, km, min/km.
+- No chart or screen relies on hue alone: line style, marker, label or position as well.
+- The app starts empty and works for anybody: nothing in it is specific to one user.
+- Calendar of all sports, and a summary of the week (sessions, time, distance).
+- Body weight over time.
+- Backup: manual export to a file, and restore from it. The home screen shows the age of the last export.
+
+### Pain and injury log
+- A pain has a body part, a start date and a comment. It can be linked to a set, a workout, a run or a swim.
+- After every later session, of any sport, the app asks whether it came back, until it is marked as resolved.
+- History by body part: when it started, when it came back, after what.
+
+## Gym
+- Several routines are stored, of 2 to 5 workouts each. One is active; switching keeps everything.
+- You pick the workout; the list shows when each was last done.
+- A set records weight, reps and RIR. Also bodyweight sets (added or assisted weight) and timed sets.
+- Supersets: exercises done in alternation.
+- Last time's sets are shown while logging. No target, no suggestion.
+- One history per exercise, shared by all routines.
+- Every logged set counts: warm-up sets are not logged.
+
+### Rest
+- Logging a set starts a countdown. In a superset it starts after the group.
+- The length is set per exercise in the routine, with +/- during the rest.
+- It alerts with the screen off. The rest taken is not recorded.
+
+### Comments
+- On a set of a workout ("pain here", "stopped because..."): shown at the next workout.
+- Pinned on an exercise or on one of its sets (seat height, ...): stays until changed, and is editable from the workout screen.
+- The pinned machine setup belongs to the exercise, so all routines share it.
+
+### Progress
+- Personal records: best weight for each number of reps, with an alert when one is beaten.
+- Estimated 1RM per exercise over time.
+- Weekly sets per muscle: 1 for each primary muscle of the exercise, 0.5 for each secondary one.
+- Muscles are pre-filled for common exercises and editable.
+
+### Import
+- FitNotes CSV, once, optional.
+
+## Running
+- Import of the watch's FIT files (`../knowledge/watch-data.md`).
+- One run: summary, splits per km, curves (pace, heart rate, altitude), map, intervals and laps.
+- Progress: best times by distance, weekly distance and time, pace against heart rate, time in heart rate zones.
+- VMA: from a 6-minute test, VMA in km/h = metres / 100. Estimated from best times in between, and marked as an estimate.
+  Interval paces are given as a percentage of VMA. VO2max is shown next to it, as about 3.5 x VMA.
+  Both formulas need a cited source before they are implemented.
+- Runs are recorded, not planned.
+
+## Swimming
+- Pool only: distance, time, pace per 100 m, weekly totals, best times.
+- The stroke is selected by hand.

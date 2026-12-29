@@ -1,0 +1,20 @@
+# Personal data and secrets: never in this repo
+private/
+*.csv
+*.fit
+*.gpx
+*.jks
+*.keystore
+keystore.properties
+
+# Build
+local.properties
+.gradle/
+.kotlin/
+build/
+*.apk
+
+.vscode/
+.idea/
+__pycache__/
+*.pyc
