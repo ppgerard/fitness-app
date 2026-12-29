@@ -37,6 +37,8 @@ data class RunBest(val sessionId: Long, @ColumnInfo(index = true) val metres: In
 @Entity(tableName = "run_heart", primaryKeys = ["sessionId", "bpm"], foreignKeys = [ForeignKey(Run::class, ["sessionId"], ["sessionId"], onDelete = ForeignKey.CASCADE)])
 data class RunHeart(val sessionId: Long, val bpm: Int, val seconds: Double)
 
+data class HeartTime(val bpm: Int, val seconds: Double)
+
 data class PastRun(@Embedded val session: Session, @Embedded val run: Run)
 
 /** The distances with a best time. The half marathon and the marathon are longer by a few metres, to be whole. */

@@ -113,7 +113,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         composable(Tab.WORKOUT.name) {
             WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
-        composable(Tab.RUNNING.name) { RunsScreen(db, import, { bar(Tab.RUNNING) }, open = { nav.navigate("session/$it") }) }
+        composable(Tab.RUNNING.name) { RunsScreen(db, import, write, { bar(Tab.RUNNING) }, open = { nav.navigate("session/$it") }) }
         composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
         composable(Tab.BODY.name) { BodyScreen(db, write, { bar(Tab.BODY) }, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
         screen("pain") { id -> PainScreen(db, id, write, back, edit = { nav.navigate("edit-pain/$id") }, openSession = { nav.navigate("session/$it") }) }

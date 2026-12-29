@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,31 +42,41 @@ import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.MonthTitle
 import io.github.ppgerard.mevsme.ui.Page
+import io.github.ppgerard.mevsme.ui.Segments
+import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
 import java.time.YearMonth
 
-/** The runs, by month. They come from the files of the watch. */
+/** The runs, by month, and what they say together. They come from the files of the watch. */
 @Composable
-fun RunsScreen(db: AppDatabase, import: RunImport, bar: @Composable () -> Unit, open: (Long) -> Unit) {
+fun RunsScreen(db: AppDatabase, import: RunImport, write: Write, bar: @Composable () -> Unit, open: (Long) -> Unit) {
     val runs by remember { db.run().observeRuns() }.collectAsState(null)
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { import.read(it) }
-    Page("Running", bar = bar, button = { BigButton(if (import.busy) "Reading..." else "Import", "Import runs") { if (!import.busy) pick.launch(arrayOf("*/*")) } }) { padding ->
+    var progress by rememberSaveable { mutableStateOf(false) }
+    val button = @Composable { if (!progress) BigButton(if (import.busy) "Reading..." else "Import", "Import runs") { if (!import.busy) pick.launch(arrayOf("*/*")) } }
+    Page("Running", bar = bar, button = button) { padding ->
         val all = runs ?: return@Page
         if (all.isEmpty()) Empty(
             R.drawable.ic_run, "No run yet",
             "In the Suunto app, open a run, then the three dots, and export it as a FIT file. Share it with MeVsMe, or save it and tap Import.", Modifier.padding(padding),
-        ) else {
-            val list = rememberLazyListState()
-            // A new run shows, even when the list was lower. Coming back from a run, the list keeps its place.
-            val newest = all.first().session.id
-            var seen by rememberSaveable { mutableLongStateOf(newest) }
-            LaunchedEffect(newest) { if (seen != newest) { list.scrollToItem(0); seen = newest } }
-            LazyColumn(Modifier.padding(padding), list, contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                all.groupBy { YearMonth.from(it.session.day) }.forEach { (month, same) ->
-                    item("$month") { MonthTitle(month, distance(same.sumOf { it.run.metres })) }
-                    items(same, key = { it.session.id }) { RunCard(it) { open(it.session.id) } }
-                }
-            }
+        ) else Column(Modifier.padding(padding)) {
+            Box(Modifier.padding(horizontal = 16.dp)) { Segments(listOf(false, true), progress, { if (it) "Progress" else "Runs" }) { progress = it } }
+            if (progress) Progress(db, all, write, open) else Months(all, open)
+        }
+    }
+}
+
+@Composable
+private fun Months(all: List<PastRun>, open: (Long) -> Unit) {
+    val list = rememberLazyListState()
+    // A new run shows, even when the list was lower. Coming back from a run, the list keeps its place.
+    val newest = all.first().session.id
+    var seen by rememberSaveable { mutableLongStateOf(newest) }
+    LaunchedEffect(newest) { if (seen != newest) { list.scrollToItem(0); seen = newest } }
+    LazyColumn(state = list, contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        all.groupBy { YearMonth.from(it.session.day) }.forEach { (month, same) ->
+            item("$month") { MonthTitle(month, distance(same.sumOf { it.run.metres })) }
+            items(same, key = { it.session.id }) { RunCard(it) { open(it.session.id) } }
         }
     }
 }

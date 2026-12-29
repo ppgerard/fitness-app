@@ -76,7 +76,7 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePai
             pains.filter { it.sessionId == id }.forEach { PainLine(it) { openPain(it.id) } }
             Totals(run)
             if (questions.isNotEmpty()) PainQuestions(questions, db.body(), write)
-            track?.let { Details(it) }
+            track?.let { Details(it) { Zones(db, remember(it) { it.hearts() }, null, write) } }
             if (read) { // not before: the details would push the buttons away from under the finger
                 OutlinedButton(notePain, Modifier.fillMaxWidth()) { Text("Note a pain") }
                 DeleteButton("Delete this run") { deleting = true }
@@ -107,7 +107,7 @@ private fun Totals(past: PastRun) = Surface(Modifier.fillMaxWidth(), MaterialThe
 }
 
 @Composable
-private fun Details(track: Track) {
+private fun Details(track: Track, zones: @Composable () -> Unit) {
     val moments = remember(track) { track.moments() }
     val kilometres = remember(track) { track.kilometres() }
     val laps = remember(track) { track.laps().takeUnless { laps -> laps.dropLast(1).all { abs(it.metres - 1000) < 15 } }.orEmpty() } // else the kilometres already tell it
@@ -122,6 +122,7 @@ private fun Details(track: Track) {
         }
         val hearts = moments.mapNotNull { moment -> moment.heart?.let { moment.metres to it.toDouble() } }
         if (hearts.size > 1) Block("Heart rate", null) { LineChart(hearts, { "${it.roundToInt()} bpm" }, place, idle = track.heart?.let { "$it bpm on average" }) }
+        if (hearts.size > 1) zones()
         val heights = moments.mapNotNull { moment -> moment.altitude?.let { moment.metres to it } }
         if (heights.size > 1) Block("Altitude", null) {
             LineChart(heights, { "${it.roundToInt()} m" }, place, idle = track.ascent?.let { "$it m of climb" } ?: "${heights.maxOf { it.second }.roundToInt()} m at the highest")

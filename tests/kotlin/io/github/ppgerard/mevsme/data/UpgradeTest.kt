@@ -74,6 +74,7 @@ class UpgradeTest {
         helper.runMigrationsAndValidate(6).close()
         helper.runMigrationsAndValidate(7).close()
         helper.runMigrationsAndValidate(8).close()
+        helper.runMigrationsAndValidate(9).close()
 
         val db = current()
         val gym = db.gym()

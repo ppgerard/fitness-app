@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
@@ -254,7 +253,7 @@ class SessionScreenTest : ScreenTest() {
         listOf("Upper 2 · B", "50 kg × 9", "Upper · A1", "60 kg × 8").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
         tap("Records")
         waitFor("65 kg") // the last day: 50 kg, 9 reps
-        screen.onNodeWithContentDescription("Curve of 2 values, from 80 kg to 65 kg").assertExists() // the day before: 60 kg, 8 reps and 2 left
+        screen.onNodeWithContentDescription("Chart of 2 values, from 80 kg to 65 kg").assertExists() // the day before: 60 kg, 8 reps and 2 left
         listOf("8 reps", "60 kg", "9 reps", "50 kg").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
         tap("Workouts")
         waitFor("Upper · A1")

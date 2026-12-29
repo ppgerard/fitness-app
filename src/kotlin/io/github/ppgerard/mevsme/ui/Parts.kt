@@ -1,16 +1,21 @@
 package io.github.ppgerard.mevsme.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
@@ -43,9 +48,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.takeOrElse
@@ -152,4 +159,17 @@ private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 fun MonthTitle(month: YearMonth, total: String) = Row(Modifier.fillMaxWidth().padding(4.dp, 12.dp, 4.dp, 4.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
     Text(month.format(MONTH), style = MaterialTheme.typography.titleLarge)
     Box(Modifier.weight(1f), Alignment.CenterEnd) { OneLine(total, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+/** A bar, the full one when [part] is 1, between its name and its value. The value follows the bar. */
+@Composable
+fun Bar(label: String, part: Float, value: String, labelWidth: Dp = 100.dp, valueWidth: Dp = 44.dp) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    val color = if (part > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    Text(label, Modifier.width(labelWidth), color, TextAutoSize.StepBased(8.sp, 14.sp, 1.sp), maxLines = 1)
+    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        if (part > 0) Box(Modifier.weight(part).height(14.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)))
+        // The value has a fixed width: else the bars would not share one scale.
+        Text(value, Modifier.width(valueWidth).padding(start = 6.dp), color, TextAutoSize.StepBased(8.sp, 14.sp, 1.sp), fontWeight = if (part > 0) FontWeight.Bold else null, maxLines = 1)
+        if (part < 1) Spacer(Modifier.weight(1 - part))
+    }
 }

@@ -2,13 +2,17 @@ package io.github.ppgerard.mevsme.run.ui
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.body.BodyPart
@@ -108,6 +112,35 @@ class RunScreensTest : ScreenTest() {
         waitFor("Did this pain come back?")
         tap("Yes")
         screen.waitUntil(5_000) { runBlocking { db.body().observeAnswers().first() }.singleOrNull()?.let { it.cameBack && it.sessionId == next } == true }
+    }
+
+    @Test fun `the progress shows the weeks, the best times and the zones`() {
+        val today = LocalDate.now()
+        runBlocking { listOf(30 to 2.5, 20 to 3.0).forEachIndexed { i, (minutes, speed) -> db.importRun(runFile(today.atTime(8 + i, 0).toInstant(ZoneOffset.UTC), steady(minutes * 60, speed, 150)), ZoneOffset.UTC) } }
+        tap("Running")
+        tap("Progress")
+        waitFor("8.10 km") // this week
+        screen.onNodeWithContentDescription("Chart of 12 values", substring = true).assertExists()
+        waitFor("16:40") // 3 km at 3 m/s
+        assertEquals("400 m, 1 km and 3 km", 3, screen.onAllNodesWithText("5:33 /km").fetchSemanticsNodes().size)
+        assertEquals("Chart of 2 values, from 1.00 m to 1.20 m", screen.onNodeWithContentDescription("Chart of 2 values", substring = true).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single())
+        screen.onNodeWithText("Highest heart rate: 150 bpm, from your runs").assertExists()
+        screen.onNode(hasText("5 · 135+") and hasText("100% · 50 min")).assertExists()
+
+        screen.onNodeWithText("Change").performScrollTo().performClick()
+        screen.onNode(hasSetTextAction()).performTextReplacement("200")
+        tap("OK")
+        waitFor("Highest heart rate: 200 bpm")
+        screen.onNode(hasText("3 · 140–159") and hasText("100% · 50 min")).assertExists()
+        screen.onNodeWithText("Change").performScrollTo().performClick()
+        tap("Use 150, from my runs")
+        waitFor("Highest heart rate: 150 bpm, from your runs")
+
+        screen.onNodeWithText("3 km").performScrollTo().performClick()
+        waitFor("Kilometres")
+        waitFor("100% · 20 min") // the zones of this run only
+        tapIcon("Back")
+        waitFor("Best times")
     }
 
     @Test fun `several files give a report, with the reason of each refusal`() {

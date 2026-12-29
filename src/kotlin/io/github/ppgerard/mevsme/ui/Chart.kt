@@ -20,7 +20,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -61,12 +64,13 @@ fun DayChart(points: List<Pair<LocalDate, Double>>, text: (Double) -> String, mo
 
 /**
  * A line. Above it, the value under the finger, with its [place]; before, [idle], or the last point when it is null. A single
- * series: its name is the title of the block around it. [down] puts the small values at the top: a pace.
+ * series: its name is the title of the block around it. [down] puts the small values at the top: a pace. [columns]: one
+ * column from 0 for each point, all as wide. [end] names the first and the last point under the chart.
  */
 @Composable
 fun LineChart(
     points: List<Pair<Double, Double>>, text: (Double) -> String, place: (Double) -> String, modifier: Modifier = Modifier,
-    idle: String? = null, scale: List<Double> = ticks(points.minOf { it.second }, points.maxOf { it.second }), down: Boolean = false,
+    idle: String? = null, scale: List<Double> = ticks(points.minOf { it.second }, points.maxOf { it.second }), down: Boolean = false, columns: Boolean = false, end: (Double) -> String = place,
 ) {
     if (points.isEmpty()) return
     val colors = MaterialTheme.colorScheme
@@ -78,7 +82,7 @@ fun LineChart(
     var right by remember { mutableFloatStateOf(1f) }
     val first = points.first().first
     val length = (points.last().first - first).takeIf { it > 0 } ?: 1.0
-    val x = { i: Int -> if (points.size == 1) (left + right) / 2 else (left + (right - left) * (points[i].first - first) / length).toFloat() }
+    val x = { i: Int -> if (columns) left + (right - left) * (i + 0.5f) / points.size else if (points.size == 1) (left + right) / 2 else (left + (right - left) * (points[i].first - first) / length).toFloat() }
     val choose by rememberUpdatedState { at: Float -> touched = points.indices.minBy { abs(x(it) - at) } }
 
     Column(modifier) {
@@ -88,7 +92,7 @@ fun LineChart(
         }
         Canvas(
             Modifier.fillMaxWidth().height(170.dp).padding(top = 8.dp)
-                .semantics { contentDescription = "Curve of ${points.size} values, from ${text(points.first().second)} to ${text(points.last().second)}" }
+                .semantics { contentDescription = "Chart of ${points.size} values, from ${text(points.first().second)} to ${text(points.last().second)}" }
                 .pointerInput(Unit) { detectTapGestures(onPress = { choose(it.x) }) }
                 .pointerInput(Unit) { detectHorizontalDragGestures(onDragStart = { choose(it.x) }) { change, _ -> choose(change.position.x) } },
         ) {
@@ -106,9 +110,18 @@ fun LineChart(
                 drawLine(colors.outlineVariant, Offset(left - dot, y(v)), Offset(size.width, y(v)), 1.dp.toPx())
                 drawText(names[i], topLeft = Offset(0f, y(v) - names[i].size.height / 2f))
             }
-            val ends = if (points.size == 1) emptyList() else listOf(points.first().first, points.last().first).map { measurer.measure(place(it), small) }
+            val ends = if (points.size == 1) emptyList() else listOf(points.first().first, points.last().first).map { measurer.measure(end(it), small) }
             ends.forEachIndexed { i, name -> drawText(name, topLeft = Offset(if (i == 0) left - dot else size.width - name.size.width, size.height - name.size.height)) }
 
+            if (columns) {
+                val wide = minOf((right - left) / points.size - 2.dp.toPx(), 24.dp.toPx())
+                val round = CornerRadius(4.dp.toPx())
+                points.forEachIndexed { i, p -> if (p.second > 0) {
+                    val column = Path().apply { addRoundRect(RoundRect(Rect(x(i) - wide / 2, y(p.second), x(i) + wide / 2, bottom), round, round)) }
+                    drawPath(column, if (i == chosen) colors.primary else colors.primary.copy(alpha = 0.45f))
+                } }
+                return@Canvas
+            }
             if (touched != null) drawLine(colors.outline, Offset(x(touched!!), top), Offset(x(touched!!), bottom), 1.dp.toPx())
             val line = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(x(i), y(p.second)) else lineTo(x(i), y(p.second)) } }
             drawPath(line, colors.primary, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))

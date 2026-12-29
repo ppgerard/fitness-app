@@ -1,8 +1,6 @@
 package io.github.ppgerard.mevsme.gym.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,8 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,10 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
@@ -42,6 +35,7 @@ import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.monday
 import io.github.ppgerard.mevsme.gym.setsPerMuscle
 import io.github.ppgerard.mevsme.run.distance
+import io.github.ppgerard.mevsme.ui.Bar
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Total
 import java.time.Duration
@@ -101,22 +95,8 @@ private fun MuscleBlock(done: List<SetCount>, muscles: Map<Long, List<ExerciseMu
     Block("Sets per muscle", "A set counts 1 for a primary muscle, ½ for a secondary one.") {
         BodyMap(primary, sets.keys - primary, Modifier.fillMaxWidth().height(170.dp).padding(vertical = 12.dp))
         MuscleGroup.entries.forEach { group ->
-            group.muscles.forEach { muscle -> Bar(muscle.label, sets[muscle] ?: 0.0, most) }
+            group.muscles.forEach { muscle -> sets[muscle].let { Bar(muscle.label, ((it ?: 0.0) / most).toFloat(), formatWeight(it ?: 0.0)) } }
             if (group != MuscleGroup.entries.last()) Spacer(Modifier.height(10.dp))
         }
-    }
-}
-
-/** A bar and its number: the length of a full one is [most]. */
-@Composable
-private fun Bar(label: String, value: Double, most: Double) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    val colors = MaterialTheme.colorScheme
-    val part = (value / most).toFloat()
-    Text(label, Modifier.width(100.dp), if (value > 0) colors.onSurface else colors.onSurfaceVariant, TextAutoSize.StepBased(8.sp, 14.sp, 1.sp), maxLines = 1)
-    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-        if (part > 0) Box(Modifier.weight(part).height(14.dp).background(colors.primary, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)))
-        // The number has a fixed width: else the bars would not share one scale.
-        Text(formatWeight(value), Modifier.width(44.dp).padding(start = 6.dp), if (value > 0) colors.onSurface else colors.onSurfaceVariant, fontWeight = if (value > 0) FontWeight.Bold else null, maxLines = 1)
-        if (part < 1) Spacer(Modifier.weight(1 - part))
     }
 }

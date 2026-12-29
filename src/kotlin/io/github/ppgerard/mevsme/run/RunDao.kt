@@ -9,6 +9,7 @@ import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.gym.Sport
 import java.io.ByteArrayOutputStream
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
@@ -30,6 +31,16 @@ interface RunDao {
     @Query("SELECT file FROM run_file WHERE sessionId = :id") suspend fun file(id: Long): ByteArray?
     @Query("SELECT * FROM session s JOIN run r ON r.sessionId = s.id ORDER BY s.startedAt DESC") fun observeRuns(): Flow<List<PastRun>>
     @Query("SELECT * FROM session s JOIN run r ON r.sessionId = s.id WHERE s.id = :id") fun observeRun(id: Long): Flow<PastRun?>
+
+    /** The best time at each distance, the shortest one first. The other columns are those of the row that holds the minimum. */
+    @Query("SELECT b.metres, MIN(b.seconds) AS seconds, b.sessionId, s.day FROM run_best b JOIN session s ON s.id = b.sessionId GROUP BY b.metres ORDER BY b.metres")
+    fun observeBests(): Flow<List<Best>>
+    /** The time at each heart rate, in all the runs since a day. */
+    @Query("SELECT h.bpm, SUM(h.seconds) AS seconds FROM run_heart h JOIN session s ON s.id = h.sessionId WHERE s.day >= :since GROUP BY h.bpm")
+    fun observeHearts(since: LocalDate): Flow<List<HeartTime>>
+    /** The highest heart rate held for 10 seconds in a run: a sensor on the wrist can jump for one or two. */
+    @Query("SELECT MAX(bpm) FROM run_heart h WHERE (SELECT SUM(o.seconds) FROM run_heart o WHERE o.sessionId = h.sessionId AND o.bpm >= h.bpm) >= 10")
+    fun observeHighest(): Flow<Int?>
 
     /** A run is known by its start: the same file twice gives one run. */
     @Transaction
