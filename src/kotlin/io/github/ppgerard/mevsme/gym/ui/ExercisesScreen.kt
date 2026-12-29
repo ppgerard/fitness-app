@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -76,11 +77,22 @@ fun PickScreen(gym: GymDao, back: () -> Unit, newExercise: () -> Unit, add: (Lis
     }
 }
 
-/** The exercises, with a search and a filter. A picked one shows its rank. */
+/** Chooses the exercise that takes the place of another one in a session. Those for the same muscles come first. */
 @Composable
-private fun ExerciseList(gym: GymDao, modifier: Modifier, picked: List<Long> = emptyList(), tap: (Long) -> Unit) {
+fun ReplaceScreen(gym: GymDao, sessionExerciseId: Long, back: () -> Unit, newExercise: () -> Unit, replace: (Long) -> Unit) {
+    val old by produceState<Long?>(null) { value = gym.entry(sessionExerciseId)?.row?.exerciseId }
+    Page("Replace", back, actions = { TextButton(newExercise) { Text("New exercise") } }) { padding ->
+        old?.let { ExerciseList(gym, Modifier.padding(padding), like = it, tap = replace) }
+    }
+}
+
+/** The exercises, with a search and a filter. A picked one shows its rank. With [like], those for its muscles come first, without it. */
+@Composable
+private fun ExerciseList(gym: GymDao, modifier: Modifier, picked: List<Long> = emptyList(), like: Long? = null, tap: (Long) -> Unit) {
     val exercises by remember { gym.observeExercises() }.collectAsState(null)
-    val musclesOf = rememberMuscles(gym)
+    val muscles by remember { gym.observeMuscles() }.collectAsState(null)
+    // A list keeps its place when something comes above: it is drawn once its order is known.
+    val musclesOf = remember(muscles) { muscles?.groupBy { it.exerciseId } } ?: return
     var search by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf<MuscleGroup?>(null) }
     // Every word must be in the name or the muscles: "cable triceps" finds the overhead cable triceps extension.
@@ -105,10 +117,22 @@ private fun ExerciseList(gym: GymDao, modifier: Modifier, picked: List<Long> = e
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), // the last one clears the button
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(shown.orEmpty(), key = { it.id }) { ExerciseCard(it, musclesOf[it.id].orEmpty(), picked.indexOf(it.id) + 1) { tap(it.id) } }
+            val main = { id: Long -> musclesOf[id].orEmpty().filter { it.isPrimary }.map { it.muscle }.toSet() }
+            val wanted = like?.let(main).orEmpty()
+            val (same, others) = shown.orEmpty().filter { it.id != like }.partition { exercise -> main(exercise.id).any { it in wanted } }
+            val cards = { list: List<Exercise> -> items(list, key = { it.id }) { ExerciseCard(it, musclesOf[it.id].orEmpty(), picked.indexOf(it.id) + 1) { tap(it.id) } } }
+            if (same.isNotEmpty()) {
+                item { GroupTitle("Same muscles as " + exercises.orEmpty().find { it.id == like }?.name) }
+                cards(same.sortedByDescending { exercise -> main(exercise.id).count { it in wanted } })
+                if (others.isNotEmpty()) item { GroupTitle("Others") }
+            }
+            cards(others)
         }
     }
 }
+
+@Composable
+private fun GroupTitle(text: String) = Text(text, Modifier.padding(4.dp, 8.dp, 4.dp, 0.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
 
 @Composable
 private fun SearchField(search: String, change: (String) -> Unit) = TextField(

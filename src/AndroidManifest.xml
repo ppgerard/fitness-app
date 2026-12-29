@@ -27,6 +27,7 @@
             </intent-filter>
         </activity>
         <receiver android:name=".gym.rest.RestReceiver" android:exported="false" />
+        <receiver android:name=".gym.OpenReceiver" android:exported="false" />
         <service android:name=".gym.rest.RestService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Countdown of the rest between two sets, started by the user" />
         </service>

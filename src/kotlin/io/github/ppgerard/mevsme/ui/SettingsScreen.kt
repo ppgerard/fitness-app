@@ -68,7 +68,7 @@ private fun RestAlertBlock() {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(true) }
     LifecycleResumeEffect(Unit) { allowed = RestAlarm.allowed(context); onPauseOrDispose {} }
-    if (!allowed) Block("Rest on the lock screen", "The notifications of the app are off: the phone vibrates at the end of a rest, but the lock screen does not show the time left.") {
+    if (!allowed) Block("Notifications", "They are off for this app. The phone vibrates at the end of a rest, but the lock screen does not show the time left, and nothing asks about a workout left open.") {
         OutlinedButton({ context.startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Allow the notifications") }
     }
 }

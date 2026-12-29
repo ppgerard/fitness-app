@@ -15,6 +15,9 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - Workout screen: one line per set, last time's values next to it, a large check mark to log it. The boxes propose last time's values in grey:
   a check without typing logs them. RIR is never proposed. No mark on the next set: the order of the exercises is free.
 - Touching a number selects it, so that typing replaces it.
+- A tap on the name of an exercise opens its history; its form is behind "Edit". Only a folded exercise opens its sets instead.
+- "Finish" stays on the screen: it becomes the past workout, locked, with the records beaten. There is no separate summary screen.
+- A list keeps its place when something comes above it: do not draw one before its order is known (the "Same muscles" group was out of sight).
 - A set is slid to the left or right to remove it, with "Undo". It takes 40 % of the width, and shows when releasing will remove it.
   Written by hand (`Removable` in `SessionScreen.kt`): with the slide of the library, a number field keeps the move for itself.
 - A routine and its workouts open locked, without any control that changes them. "Edit" unlocks, "Done" locks. An empty one opens unlocked.

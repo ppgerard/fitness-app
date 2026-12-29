@@ -42,6 +42,6 @@ class SettingsScreenTest : ScreenTest() {
         notifications(false)
         tapIcon("Settings")
         waitFor("Allow the notifications")
-        screen.onNodeWithText("Rest on the lock screen").assertIsDisplayed()
+        screen.onNodeWithText("Notifications").assertIsDisplayed()
     }
 }

@@ -33,6 +33,9 @@ class ExerciseScreensTest : ScreenTest() {
 
     /** Waits until the edit screen is closed: its name field also holds the name looked for in the list. */
     private fun saveAndLeave() { tap("Save"); waitGone("Save") }
+    /** From the page of the exercise to the list. */
+    private fun leave() { tapIcon("Back"); waitFor("Exercises") }
+    private fun edit(name: String) { tap(name); tap("Edit"); waitFor("Edit exercise") }
     private fun tapMuscle(name: String) { button(name).performScrollTo().performClick() }
 
     @Test fun `an exercise is added, then found by its muscle`() {
@@ -63,12 +66,16 @@ class ExerciseScreensTest : ScreenTest() {
 
     @Test fun `an exercise is edited, and a muscle is never primary and secondary`() {
         tap("Bench press")
+        waitFor("Not done yet")
+        tap("Edit")
         waitFor("Edit exercise")
         nameField().performTextReplacement("Flat bench press")
         repeat(2) { tapMuscle("Triceps") } // secondary, none, primary
         saveAndLeave()
+        waitFor("Flat bench press") // its page
+        screen.onNodeWithText("Chest, triceps").assertIsDisplayed()
+        leave()
 
-        waitFor("Flat bench press")
         waitFor("Flat bench press")
         screen.onNodeWithText("Chest, triceps").assertIsDisplayed()
         assertEquals(2, runBlocking { gym.exercises() }.size)
@@ -88,9 +95,10 @@ class ExerciseScreensTest : ScreenTest() {
         val walk = runBlocking { gym.exerciseNamed("Farmer's walk")!! }
         assertEquals(Load.WEIGHT to Count.TIME, walk.kind.load to walk.kind.count)
 
-        tap("Farmer's walk")
+        edit("Farmer's walk")
         choose("Bodyweight")
         saveAndLeave()
+        leave()
         waitFor("Bodyweight\nTime")
 
         runBlocking {
@@ -98,8 +106,7 @@ class ExerciseScreensTest : ScreenTest() {
             val session = gym.startSession(workout, Instant.now(), ZoneOffset.UTC)
             gym.logSet(LoggedSet(gym.sessionExercises(session).single().id, 1, seconds = 45, loggedAt = Instant.now()))
         }
-        tap("Farmer's walk")
-        waitFor("Edit exercise")
+        edit("Farmer's walk")
         assertEquals("Both choices say so", 2, screen.onAllNodesWithText("Fixed, because sets are logged.").fetchSemanticsNodes().size)
         listOf("Weight", "Reps").forEach { button(it).assertIsNotEnabled() }
     }
@@ -110,18 +117,18 @@ class ExerciseScreensTest : ScreenTest() {
             val workout = gym.insert(RoutineWorkout(routineId = routine, name = "Upper"))
             gym.setPlan(workout, listOf(listOf(Planned(gym.exerciseNamed("Bench press")!!.id, 3))))
         }
-        tap("Bench press")
-        waitFor("Delete this exercise")
+        edit("Bench press")
         screen.onNodeWithText("Delete this exercise").performScrollTo().performClick()
         waitFor("Bench press cannot be deleted")
         tap("OK")
         tapIcon("Back")
+        waitFor("Edit")
+        leave()
 
-        tap("Cable row")
-        waitFor("Delete this exercise")
+        edit("Cable row")
         screen.onNodeWithText("Delete this exercise").performScrollTo().performClick()
         tap("Delete")
-        waitFor("Bench press")
+        waitFor("Bench press") // back to the list: its page is gone too
         waitGone("Cable row")
     }
 }

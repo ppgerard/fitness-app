@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,7 +80,7 @@ fun WorkoutsScreen(
     val open by remember { gym.observeOpenSession() }.collectAsState(null)
     var naming by rememberSaveable { mutableStateOf(false) }
     var starting by remember { mutableStateOf(false) } // against a double tap
-    val start: (Long) -> Unit = { workout ->
+    val start: (Long?) -> Unit = { workout ->
         if (!starting) {
             starting = true
             write { openSession(gym.openSession()?.id ?: gym.startSession(workout, Instant.now(), ZoneId.systemDefault())); starting = false }
@@ -92,6 +93,7 @@ fun WorkoutsScreen(
         if (routine == null) {
             Empty(R.drawable.ic_workout, "No routine yet", "A routine holds the workouts you repeat, such as Push, Pull and Legs.", Modifier.padding(padding)) {
                 Button({ naming = true }, Modifier.padding(top = 12.dp)) { Text("Create a routine") }
+                if (open == null) TextButton({ start(null) }) { Text("Start an empty workout") }
             }
             return@Page
         }
@@ -108,6 +110,7 @@ fun WorkoutsScreen(
             items(mine, key = { it.id }) { workout ->
                 WorkoutCard(gym, workout, lastDone.find { it.workoutId == workout.id }?.day, { openWorkout(workout.id) }, { start(workout.id) }.takeIf { open == null })
             }
+            if (open == null) item { OutlinedButton({ start(null) }, Modifier.fillMaxWidth()) { Text("Start an empty workout") } }
             item {
                 val last = settings?.lastExportAt?.atZone(ZoneId.systemDefault())?.toLocalDate()
                 TextButton(openSettings, Modifier.fillMaxWidth()) { Text(if (last == null) "No backup yet: export your data" else "Last backup: ${ago(last).lowercase()}") }

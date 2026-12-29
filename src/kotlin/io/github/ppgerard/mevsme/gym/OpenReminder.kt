@@ -1,0 +1,49 @@
+package io.github.ppgerard.mevsme.gym
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.gym.rest.openApp
+import io.github.ppgerard.mevsme.gym.rest.show
+import java.time.Instant
+
+/** Asks about a session still open after [LONG_SESSION]: its end was probably forgotten. */
+object OpenReminder {
+    private const val CHANNEL = "workout_open"
+    private const val ID = 3 // 1 and 2 are the rest
+    private const val NAME = "name"
+
+    /** To call with the open session each time it changes, null when there is none. */
+    fun follow(context: Context, open: Session?, now: Instant = Instant.now()) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        if (open == null) {
+            alarms.cancel(ring(context, ""))
+            NotificationManagerCompat.from(context).cancel(ID)
+        } else if (!open.isLong(now)) { // else it was already asked: not again at each start of the app
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, (open.startedAt + LONG_SESSION).toEpochMilli(), ring(context, open.name))
+        }
+    }
+
+    fun ask(context: Context, intent: Intent) {
+        context.getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(NotificationChannel(CHANNEL, "Workout left open", NotificationManager.IMPORTANCE_DEFAULT))
+        show(context, ID, NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_workout)
+            .setContentTitle("Did you finish your workout?").setContentText("${intent.getStringExtra(NAME)} started ${LONG_SESSION.toHours()} hours ago and is still open.")
+            .setContentIntent(openApp(context)).setAutoCancel(true).build())
+    }
+
+    private fun ring(context: Context, name: String) = PendingIntent.getBroadcast(
+        context, 0, Intent(context, OpenReceiver::class.java).putExtra(NAME, name), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+}
+
+class OpenReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = OpenReminder.ask(context, intent)
+}

@@ -19,18 +19,21 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 
 ## Gym
 - Several routines are stored, of 2 to 5 workouts each. One is active; switching keeps everything.
-- You pick the workout; the list shows when each was last done.
+- You pick the workout; the list shows when each was last done. A workout can also start empty, without a routine: a "Free workout".
 - An exercise has two choices. Load: weight, or bodyweight (then the weight of a set is optional, added or assisted). Count: reps or time.
   They are fixed once a set is logged. A set also records the RIR.
 - Supersets: exercises done in alternation, usually with a short rest between them. Their numbers of sets may differ (3 and 2).
   Exercises and sets can be done and logged in any order: the app does not point at the next one.
   They are shown by a bracket and labels (A1, A2), never by colour alone.
 - A routine sets the number of sets of each exercise; the same exercise can have another number in another workout.
-  During a workout, sets can be added and removed without changing the routine.
+  During a workout, sets can be added and removed, and an exercise replaced (those for the same muscles come first), without changing the routine.
+- In a live workout, an exercise folds once all its sets are checked. A tap opens it again.
+- A workout still open after 3 hours: a notification asks if it is finished. It then ends at the last set logged.
 - A routine opens locked: it changes only after "Edit" is pressed.
-- Last time's sets are shown while logging. No target, no suggestion.
+- Last time's sets and comments are shown while logging. They come from the same workout only: an exercise done first in one workout and last in
+  another does not compare. A free workout has no last time. No target, no suggestion.
 - Past workouts are listed. One opens locked; "Edit" lets you correct its sets and comments, add or remove sets and exercises, or delete it.
-- One history per exercise, shared by all routines.
+- One history per exercise, shared by all routines: an exercise opens on it, from the list, a routine or a live workout. It tells the workout and the place in it.
 - Every logged set counts: warm-up sets are not logged. A set that was never filled in is not a logged set.
 
 ### Rest
@@ -44,7 +47,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - The pinned machine setup belongs to the exercise, so all routines share it.
 
 ### Progress
-- Personal records: best weight for each number of reps, with an alert when one is beaten.
+- Personal records: best weight for each number of reps, in any workout. A finished workout shows those it beat; the first time of an exercise beats nothing.
 - Estimated 1RM per exercise over time.
 - Weekly sets per muscle: 1 for each primary muscle of the exercise, 0.5 for each secondary one.
 - Muscles are pre-filled for common exercises and editable.

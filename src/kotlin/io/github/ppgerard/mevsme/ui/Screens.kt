@@ -6,6 +6,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,6 +21,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -29,10 +32,12 @@ import androidx.navigation.navArgument
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.added
+import io.github.ppgerard.mevsme.gym.ui.ExerciseHistoryScreen
 import io.github.ppgerard.mevsme.gym.ui.ExerciseScreen
 import io.github.ppgerard.mevsme.gym.ui.ExercisesScreen
 import io.github.ppgerard.mevsme.gym.ui.HistoryScreen
 import io.github.ppgerard.mevsme.gym.ui.PickScreen
+import io.github.ppgerard.mevsme.gym.ui.ReplaceScreen
 import io.github.ppgerard.mevsme.gym.ui.ResumeBar
 import io.github.ppgerard.mevsme.gym.ui.RoutineScreen
 import io.github.ppgerard.mevsme.gym.ui.RoutinesScreen
@@ -55,6 +60,8 @@ fun Screens(db: AppDatabase, write: Write) {
     val back: () -> Unit = { nav.popBackStack() }
     val openSession by remember { gym.observeOpenSession() }.collectAsState(null)
     val resume: (Long) -> Unit = { nav.navigate("session/$it") { launchSingleTop = true } }
+    val openExercise: (Long) -> Unit = { nav.navigate("exercise/$it") }
+    val editExercise: (Long) -> Unit = { nav.navigate("edit-exercise/$it") } // 0 for a new one
     val bar: @Composable (Tab) -> Unit = { current -> Column {
         openSession?.let { ResumeBar(it) { resume(it.id) } }
         NavigationBar {
@@ -80,22 +87,24 @@ fun Screens(db: AppDatabase, write: Write) {
             WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
         composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
-        composable(Tab.EXERCISES.name) { ExercisesScreen(gym, { bar(Tab.EXERCISES) }, open = { nav.navigate("exercise/$it") }) }
-        screen("exercise") { id -> ExerciseScreen(gym, id, back) }
+        composable(Tab.EXERCISES.name) { ExercisesScreen(gym, { bar(Tab.EXERCISES) }, open = { if (it == 0L) editExercise(0) else openExercise(it) }) }
+        screen("exercise") { id -> ExerciseHistoryScreen(gym, id, back, edit = { editExercise(id) }, openSession = { nav.navigate("session/$it") }) }
+        screen("edit-exercise") { id -> ExerciseScreen(gym, id, back) }
         composable("routines") { RoutinesScreen(db, write, back, open = { nav.navigate("routine/$it") }) }
         screen("routine") { id -> RoutineScreen(gym, id, write, back, openWorkout = { nav.navigate("workout/$it") }) }
         screen("workout") { id ->
-            WorkoutScreen(gym, id, write, back, addExercises = { nav.navigate("pick/$id") }, openExercise = { nav.navigate("exercise/$it") })
+            WorkoutScreen(gym, id, write, back, addExercises = { nav.navigate("pick/$id") }, openExercise, editExercise)
         }
         composable("settings") { SettingsScreen(db, write, back) }
         screen("session") { id ->
-            SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openExercise = { nav.navigate("exercise/$it") })
+            SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openExercise, editExercise, replace = { nav.navigate("replace/$it") })
         }
+        screen("replace") { id -> ReplaceScreen(gym, id, back, newExercise = { editExercise(0) }) { new -> write { gym.replaceExercise(id, new) }; back() } }
         screen("pick-for-session") { id ->
-            PickScreen(gym, back, newExercise = { nav.navigate("exercise/0") }) { picked -> write { gym.addToSession(id, picked) }; back() }
+            PickScreen(gym, back, newExercise = { editExercise(0) }) { picked -> write { gym.addToSession(id, picked) }; back() }
         }
         screen("pick") { id ->
-            PickScreen(gym, back, newExercise = { nav.navigate("exercise/0") }) { picked -> write { gym.editPlan(id) { it.added(picked) } }; back() }
+            PickScreen(gym, back, newExercise = { editExercise(0) }) { picked -> write { gym.editPlan(id) { it.added(picked) } }; back() }
         }
     }
 }
@@ -119,7 +128,7 @@ fun Page(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(title, style = if (back == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge) },
+                title = { if (back == null) Text(title, style = MaterialTheme.typography.headlineMedium) else Text(title, autoSize = TextAutoSize.StepBased(12.sp, 22.sp, 1.sp), maxLines = 2, style = MaterialTheme.typography.titleLarge.copy(lineHeight = 1.2.em)) },
                 navigationIcon = { if (back != null) IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Back") } },
                 actions = actions,
             )

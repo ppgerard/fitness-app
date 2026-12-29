@@ -1,6 +1,7 @@
 package io.github.ppgerard.mevsme.gym.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -110,12 +111,14 @@ import io.github.ppgerard.mevsme.gym.SessionEntry
 import io.github.ppgerard.mevsme.gym.SetComment
 import io.github.ppgerard.mevsme.gym.SetInput
 import io.github.ppgerard.mevsme.gym.SetRef
+import io.github.ppgerard.mevsme.gym.end
 import io.github.ppgerard.mevsme.gym.entry
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.label
 import io.github.ppgerard.mevsme.gym.rest.RestBar
 import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
+import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
@@ -155,7 +158,7 @@ fun ResumeBar(session: Session, resume: () -> Unit) {
  * A finished one opens locked, and "Edit" gives the same lines to correct it.
  */
 @Composable
-fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openExercise: (Long) -> Unit) {
+fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openExercise: (Long) -> Unit, editExercise: (Long) -> Unit, replace: (Long) -> Unit) {
     val gym = db.gym()
     val session by remember { gym.observeSession(id) }.collectAsState(null)
     val entries by remember { gym.observeEntries(id) }.collectAsState(null)
@@ -179,6 +182,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
     if (exercises.isEmpty() && all.isNotEmpty()) return // their names are still being read: no empty cards
     val unit = settings?.unit ?: WeightUnit.KG
     val logged = all.sumOf { it.sets.size }
+    val records by produceState(emptyMap<Long, List<LoggedSet>>(), all, past) { value = if (past) gym.records(id) else emptyMap() }
     val removeSet: (SessionEntry, String, Int) -> Unit = { entry, label, number -> write {
         gym.removeSet(entry.row.id, number)?.let { removed ->
             touched[entry.row.id] = number
@@ -203,20 +207,22 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
             Modifier.padding(padding).consumeWindowInsets(padding).imePadding(), contentPadding = PaddingValues(12.dp, 0.dp, 12.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                val text = if (past) current.summary(logged) else "${minutes(current.startedAt)} · $logged of ${count(all.sumOf { it.count }, "set")}"
+                val text = if (past) current.summary(logged) else minutes(current.startedAt) + if (all.isEmpty()) "" else " · $logged of ${count(all.sumOf { it.count }, "set")}"
                 Text(text, Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (records.isNotEmpty() && !editing) item { RecordsCard(records, exercises) }
+            if (all.isEmpty()) item { Empty(R.drawable.ic_exercises, "No exercise yet", "Add the exercises as you do them.") }
             val blocks = all.groupBy { it.row.block }.toSortedMap().values.toList()
             items(blocks, key = { it.first().row.id }) { block ->
                 Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Column(Modifier.padding(12.dp).bracket(block.size > 1), Arrangement.spacedBy(20.dp)) {
-                        block.forEachIndexed { place, entry -> key(entry.row.id) {
+                    Column(Modifier.animateContentSize().padding(12.dp).bracket(block.size > 1), Arrangement.spacedBy(20.dp)) {
+                        block.forEachIndexed { place, entry -> key(entry.row.id, entry.row.exerciseId) {
                             val row = entry.row
                             val exercise = exercises[row.exerciseId] ?: return@forEachIndexed
                             val label = label(blocks.indexOf(block), place, block.size)
-                            if (!editing) { DoneExercise(label, exercise, entry); return@forEachIndexed }
-                            val last by produceState(emptyList<LoggedSet>(), row.id) { value = gym.lastSets(row.exerciseId, id) }
-                            val lastComments by produceState(emptyList<SetComment>(), row.id) { value = gym.lastComments(row.exerciseId, id) }
+                            if (!editing) { DoneExercise(label, exercise, entry) { openExercise(row.exerciseId) }; return@forEachIndexed }
+                            val last by produceState(emptyList<LoggedSet>(), row.id) { value = gym.lastSets(row.id) }
+                            val lastComments by produceState(emptyList<SetComment>(), row.id) { value = gym.lastComments(row.id) }
                             val notes = Notes(
                                 entry.comments.associate { it.number to it.text }, lastComments.associate { it.number to it.text },
                                 pinned.filter { it.exerciseId == row.exerciseId }.associate { it.setNumber to it.text },
@@ -227,7 +233,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
                                 label, exercise, entry, entry.sets.firstNotNullOfOrNull { it.unit } ?: exercise.unit ?: unit, last, notes, touched[row.id], current.endedAt,
                                 log = { write { gym.logSet(it) } }, unlog = { write { gym.deleteSet(row.id, it) } },
                                 addSet = { touched.remove(row.id); write { gym.addSet(row.id) } }, removeSet = { removeSet(entry, label, it) },
-                                edit = { openExercise(row.exerciseId) }, remove = { removing = entry },
+                                history = { openExercise(row.exerciseId) }, edit = { editExercise(row.exerciseId) }, replace = { replace(row.id) }, remove = { removing = entry },
                             )
                         } }
                     }
@@ -250,9 +256,16 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
         val left = all.sumOf { it.count - it.sets.size }
         when {
             logged == 0 && all.all { it.comments.isEmpty() } -> ConfirmDialog("Nothing was logged", "This session will not be kept.", "Discard", { finishing = false }) { write { gym.delete(current) }; back() }
-            else -> ConfirmDialog(
-                "Finish ${current.name}?", if (left == 0) "All the sets are logged." else "${count(left, "set")} not logged: they will not count.", "Finish", { finishing = false },
-            ) { write { gym.finish(id, Instant.now()) }; back() }
+            else -> {
+                val now = remember { Instant.now() }
+                val end = current.end(all.flatMap { it.sets }, now)
+                val text = listOfNotNull(
+                    if (left == 0) "All the sets are logged." else "${count(left, "set")} not logged: they will not count.",
+                    if (end < now) "It ends at your last set, after ${duration(current.startedAt, end)}." else null,
+                )
+                // The screen stays: it now shows what was done, locked, with the records beaten.
+                ConfirmDialog("Finish ${current.name}?", text.joinToString(" "), "Finish", { finishing = false }) { editing = false; write { gym.finish(id, end) } }
+            }
         }
     }
 }
@@ -268,16 +281,39 @@ fun List<Int>.resized(count: Int, at: Int?): List<Int> = toMutableList().apply {
 
 /** One exercise of a finished session, to read: the sets that were done and what was said about them. */
 @Composable
-private fun DoneExercise(label: String, exercise: Exercise, entry: SessionEntry) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun DoneExercise(label: String, exercise: Exercise, entry: SessionEntry, history: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Title(label, exercise.name, Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClickLabel = "History", onClick = history))
+    DoneSets(entry, exercise.kind.load)
+}
+
+/** The records beaten in a session, to be proud of. */
+@Composable
+private fun RecordsCard(records: Map<Long, List<LoggedSet>>, exercises: Map<Long, Exercise>) {
+    val colors = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, colors.primaryContainer, colors.onPrimaryContainer) {
+        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
+            Text("★ New " + if (records.values.sumOf { it.size } == 1) "record" else "records", style = MaterialTheme.typography.titleMedium)
+            records.forEach { (id, sets) -> exercises[id]?.let { exercise ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(exercise.name, Modifier.weight(1f))
+                    Column(horizontalAlignment = Alignment.End) { sets.forEach { Text(it.short(null, exercise.kind.load), fontWeight = FontWeight.Bold) } }
+                }
+            } }
+        }
+    }
+}
+
+/** The sets that were done and their comments, to read. */
+@Composable
+fun DoneSets(entry: SessionEntry, load: Load) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Title(label, exercise.name)
     if (entry.sets.isEmpty()) Text("Not done", color = muted)
     val comments = entry.comments.associate { it.number to it.text }
     for (number in 1..entry.count) {
         val set = entry.sets.find { it.number == number }
         if (set != null) Row(Modifier.padding(start = 28.dp), Arrangement.spacedBy(12.dp)) {
             Text("$number", Modifier.width(16.dp), muted)
-            Text(set.short(null, exercise.kind.load), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+            Text(set.short(null, load), Modifier.weight(1f), fontWeight = FontWeight.Medium)
             set.rir?.let { Text("RIR $it", color = muted) }
         }
         comments[number]?.let { NoteLine(if (set == null) "Set $number" else "Comment", it, null) }
@@ -288,7 +324,8 @@ private fun DoneExercise(label: String, exercise: Exercise, entry: SessionEntry)
 @Composable
 private fun ExerciseLog(
     label: String, exercise: Exercise, entry: SessionEntry, unit: WeightUnit, last: List<LoggedSet>, notes: Notes, touched: Int?, endedAt: Instant?,
-    log: (LoggedSet) -> Unit, unlog: (Int) -> Unit, addSet: () -> Unit, removeSet: (Int) -> Unit, edit: () -> Unit, remove: () -> Unit,
+    log: (LoggedSet) -> Unit, unlog: (Int) -> Unit, addSet: () -> Unit, removeSet: (Int) -> Unit,
+    history: () -> Unit, edit: () -> Unit, replace: () -> Unit, remove: () -> Unit,
 ) {
     val body = exercise.kind.load == Load.BODYWEIGHT
     var menu by remember { mutableStateOf(false) }
@@ -302,10 +339,18 @@ private fun ExerciseLog(
     // Without a set, an exercise has nothing to do here: removing the only one asks to remove the exercise.
     val focus = LocalFocusManager.current
     val takeOut: (Int) -> Unit = { number -> focus.clearFocus(); if (count > 1) { commented = null; removeSet(number) } else remove() }
+    // Once all its sets are checked, an exercise folds: what is left to do stays in sight. Opened again, it stays open until a set is missing.
+    val done = endedAt == null && entry.sets.size == count
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(done) { if (!done) opened = false }
+    if (done && !opened && !pinning && commented == null) return Folded(label, exercise, entry) { opened = true }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.padding(end = 8.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(exercise.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(onClickLabel = "History", onClick = history).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, Modifier.padding(end = 8.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(exercise.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
+                Icon(painterResource(R.drawable.ic_history), null, Modifier.padding(start = 8.dp).size(18.dp), MaterialTheme.colorScheme.outline)
+            }
             Box {
                 IconButton({ menu = true }) { Icon(painterResource(R.drawable.ic_more), "Options for $label") }
                 DropdownMenu(menu, { menu = false }) {
@@ -313,6 +358,7 @@ private fun ExerciseLog(
                     item(if (notes.pinned[0] == null) "Pin a note" else "Edit the pinned note") { pinning = true }
                     if (body) item(if (assisted) "The weight is added" else "The weight is a help") { chosenHelp = !assisted }
                     if (count > 1) item("Remove the last set") { takeOut(count) }
+                    item("Replace", replace)
                     item("Edit the exercise", edit)
                     item("Remove from this session", remove)
                 }
@@ -349,7 +395,26 @@ private fun ExerciseLog(
         } }
         // Last time had more sets than today: what was said about them is not lost.
         notes.last.filterKeys { it > count }.forEach { (number, text) -> NoteLine("Last time, set $number", text, null) }
-        TextButton(addSet, Modifier.align(Alignment.CenterHorizontally)) { Text("+ Add a set") }
+        Row(Modifier.align(Alignment.CenterHorizontally)) {
+            TextButton(addSet) { Text("+ Add a set") }
+            if (done) TextButton({ focus.clearFocus(); commented = null; pinning = false; opened = false }) { Text("Fold") }
+        }
+    }
+}
+
+/** An exercise whose sets are all done, on two lines. Tap to open it again. */
+@Composable
+private fun Folded(label: String, exercise: Exercise, entry: SessionEntry, open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Show the sets", onClick = open).padding(vertical = 4.dp),
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Title(label, exercise.name)
+            Text(entry.sets.joinToString(", ") { it.short(it.unit, exercise.kind.load) }, Modifier.padding(start = 28.dp), colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+        Icon(painterResource(R.drawable.ic_check), "All the sets of $label are done", tint = colors.primary)
     }
 }
 
@@ -413,7 +478,7 @@ private class Notes(
 
 /** A comment, with where it comes from. Tap to edit, unless [edit] is null. */
 @Composable
-private fun NoteLine(origin: String, text: String, edit: (() -> Unit)?) = Row(
+fun NoteLine(origin: String, text: String, edit: (() -> Unit)?) = Row(
     Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surface).then(if (edit == null) Modifier else Modifier.clickable(onClick = edit)).padding(horizontal = 10.dp, vertical = 8.dp),
     Arrangement.spacedBy(8.dp),
 ) {

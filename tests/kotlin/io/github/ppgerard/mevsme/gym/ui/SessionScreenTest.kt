@@ -11,6 +11,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,6 +31,7 @@ import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.Load
 import io.github.ppgerard.mevsme.gym.LoggedSet
+import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.short
 import java.time.Instant
@@ -39,6 +42,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows
@@ -104,6 +108,10 @@ class SessionScreenTest : ScreenTest() {
         tap("Finish")
         waitFor("All the sets are logged.")
         button("Finish", 1).performClick()
+        waitFor("Edit") // what was done, locked, with the record beaten: 62.5 kg instead of 60
+        waitFor("★ New record")
+        assertEquals("In the records, and in its place", 2, screen.onAllNodesWithText("62.5 kg × 6").fetchSemanticsNodes().size)
+        tapIcon("Back")
         waitFor("Last done: today")
         assertNotNull(runBlocking { gym.session(id) }!!.endedAt)
         assertNull(runBlocking { gym.openSession() })
@@ -208,6 +216,102 @@ class SessionScreenTest : ScreenTest() {
         assertEquals("65", text("Weight, A1 set 1"))
     }
 
+    @Test fun `an exercise whose sets are done folds, and opens again`() {
+        startSession()
+        check("A1 set 1")
+        waitLogged("60 × 8")
+        type("Reps, A1 set 2", "7")
+        type("Weight, A1 set 2", "60")
+        check("A1 set 2")
+        waitFor("60 × 8, 60 × 7")
+        assertEquals(0, screen.onAllNodesWithContentDescription("Weight, A1 set 1").fetchSemanticsNodes().size)
+        screen.onNodeWithContentDescription("Weight, A2 set 1").assertIsDisplayed()
+
+        tap("60 × 8, 60 × 7")
+        tapIcon("A1 set 2 is logged: undo")
+        waitLogged("60 × 8")
+        check("A1 set 2") // done again: it folds again
+        waitFor("60 × 8, 60 × 7")
+        tap("60 × 8, 60 × 7")
+        tap("Fold")
+        waitFor("60 × 8, 60 × 7")
+    }
+
+    @Test fun `the history of an exercise opens from a workout, and what was typed stays`() {
+        startSession()
+        type("Reps, A1 set 1", "9") // not logged
+        tap("Bench press")
+        waitFor("Upper · A1")
+        screen.onNodeWithText("60 kg × 8").assertIsDisplayed()
+        screen.onNodeWithText("Chest + triceps").assertIsDisplayed()
+        tap("Upper · A1") // the whole workout of that day
+        waitFor("Not done")
+        tapIcon("Back")
+        waitFor("Upper · A1")
+        tapIcon("Back")
+        waitFor("Finish")
+        assertEquals("9", text("Reps, A1 set 1"))
+    }
+
+    @Test fun `an exercise is replaced, with those for the same muscles first`() {
+        runBlocking { gym.save(Exercise(name = "Zottman press"), setOf(Muscle.CHEST), emptySet()) }
+        startSession()
+        type("Reps, A1 set 1", "9") // not logged
+        tapIcon("Options for A1")
+        tap("Replace")
+        waitFor("Same muscles as Bench press")
+        screen.onNodeWithText("Same muscles as Bench press").assertIsDisplayed()
+        fun top(text: String) = screen.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+        assertTrue("Chest first, though last by name", top("Same muscles as Bench press") < top("Zottman press") && top("Zottman press") < top("Others") && top("Others") < top("Cable row"))
+        assertEquals("Not itself", 0, screen.onAllNodesWithText("Bench press").fetchSemanticsNodes().size)
+        tap("Zottman press")
+        waitFor("Finish")
+        waitFor("Zottman press")
+        assertEquals("What was typed was for the other one", "", text("Reps, A1 set 1"))
+        type("Reps, A1 set 1", "10")
+        type("Weight, A1 set 1", "30")
+        check("A1 set 1")
+        waitLogged("30 × 10")
+        assertEquals(listOf("Zottman press", "Pull up", "Plank"), runBlocking { gym.sessionExercises(gym.openSession()!!.id).map { gym.exercise(it.exerciseId)!!.name } })
+    }
+
+    @Test fun `a workout starts empty, without any routine`() {
+        tap("Start an empty workout")
+        waitFor("No exercise yet")
+        tap("Add exercises to this session")
+        tap("Cable row")
+        tapIcon("Add 1 exercise")
+        waitFor("Finish")
+        type("Weight, A set 1", "50")
+        type("Reps, A set 1", "12")
+        check("A set 1")
+        waitLogged("50 × 12")
+        tap("Finish")
+        waitFor("2 sets not logged: they will not count.")
+        button("Finish", 1).performClick()
+        waitFor("50 kg × 12")
+        assertEquals("The first time beats nothing", 0, screen.onAllNodes(hasText("New record", substring = true)).fetchSemanticsNodes().size)
+        tapIcon("Back")
+        tap("History")
+        waitFor("Free workout")
+    }
+
+    @Test fun `a workout left open ends at its last set`() {
+        val start = Instant.now().minusSeconds(5 * 3600)
+        val id = runBlocking {
+            gym.startSession(null, start, ZoneOffset.UTC).also { id ->
+                gym.addToSession(id, listOf(gym.exerciseNamed("Cable row")!!.id))
+                gym.logSet(LoggedSet(gym.sessionExercises(id).single().id, 1, 50.0, KG, reps = 12, loggedAt = start.plusSeconds(40 * 60)))
+            }
+        }
+        tap("Resume")
+        tap("Finish")
+        waitFor("2 sets not logged: they will not count. It ends at your last set, after 40 min.")
+        button("Finish", 1).performClick()
+        waitFor("Edit")
+        assertEquals(40L, runBlocking { gym.session(id)!! }.let { java.time.Duration.between(it.startedAt, it.endedAt).toMinutes() })
+    }
+
     private fun write(field: String, text: String) {
         screen.onNode(hasSetTextAction() and hasText(field)).performTextInput(text)
         tapIcon("Close: $field")
@@ -232,14 +336,26 @@ class SessionScreenTest : ScreenTest() {
         tap("Finish")
         waitFor("4 sets not logged: they will not count.")
         button("Finish", 1).performClick()
+        waitFor("Edit")
+        tapIcon("Back")
         waitFor("Start")
 
         val press = runBlocking { gym.exerciseNamed("Bench press")!!.id }
+        val upper = runBlocking { gym.workouts(gym.routines().single().id).single().id }
         val other = runBlocking { gym.addWorkout(gym.addRoutine("Other"), "Other upper").also { gym.setPlan(it, listOf(listOf(Planned(press, 1)))) } }
-        session(other)
+        val elsewhere = session(other)
         tap("Resume")
         waitFor("Seat 4")
         waitFor("Slow")
+        screen.waitForIdle()
+        assertEquals("Another workout does not compare", 0, screen.onAllNodes(hasText("60 × 8") or hasText("Pain here")).fetchSemanticsNodes().size)
+        tapIcon("Back")
+
+        runBlocking { gym.delete(gym.session(elsewhere)!!); gym.setPlan(upper, listOf(listOf(Planned(press, 1)))) }
+        waitGone("Resume")
+        session(upper)
+        tap("Resume")
+        waitFor("Seat 4")
         waitFor("60 × 8") // the last sets are older than the last comment
         screen.onNodeWithText("Last time, set 2").assertIsDisplayed()
         screen.onNodeWithText("Pain here").assertIsDisplayed()

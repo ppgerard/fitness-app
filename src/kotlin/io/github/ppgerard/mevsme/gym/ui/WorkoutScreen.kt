@@ -1,5 +1,6 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -80,7 +82,7 @@ fun EditButton(editing: Boolean, change: (Boolean) -> Unit) {
 
 /** One workout of a routine: its exercises in order, their sets and supersets. Each change is stored at once. */
 @Composable
-fun WorkoutScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openExercise: (Long) -> Unit) {
+fun WorkoutScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openExercise: (Long) -> Unit, editExercise: (Long) -> Unit) {
     val workouts by remember { gym.observeWorkouts() }.collectAsState(null)
     val rows by remember { gym.observePlans() }.collectAsState(null)
     val exercises = rememberExercises(gym)
@@ -116,7 +118,7 @@ fun WorkoutScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, addExer
                             Icon(painterResource(R.drawable.ic_drag), "Move ${label(place, 0, 1)}")
                         }
                     }
-                    BlockCard(plan, block, place, exercises, handle, change.takeIf { editing }, openExercise)
+                    BlockCard(plan, block, place, exercises, handle, change.takeIf { editing }, if (editing) editExercise else openExercise)
                 }
             }
             if (editing) item { DeleteButton("Delete this workout") { deleting = true } }
@@ -145,7 +147,7 @@ private fun BlockCard(
             Column(Modifier.weight(1f).bracket(superset), Arrangement.spacedBy(12.dp)) {
                 if (superset) Text("Superset", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 rows.forEachIndexed { i, planned ->
-                    if (edit == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (edit == null) Row(Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = "History") { openExercise(planned.exerciseId) }, Arrangement.spacedBy(8.dp)) {
                         Title(label(place, i, rows.size), exercises[planned.exerciseId]?.name.orEmpty(), Modifier.weight(1f))
                         Text(count(planned.sets, "set"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

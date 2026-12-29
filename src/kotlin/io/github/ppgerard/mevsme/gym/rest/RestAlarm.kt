@@ -30,6 +30,17 @@ import io.github.ppgerard.mevsme.MainActivity
 import io.github.ppgerard.mevsme.R
 import java.time.Instant
 
+/** Shows a notification, when the user allows them. */
+fun show(context: Context, id: Int, notification: Notification) {
+    val refused = Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    if (!refused) context.getSystemService(NotificationManager::class.java).notify(id, notification)
+}
+
+/** What a touch on a notification does. */
+fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
+    context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
+)
+
 /**
  * Alerts at the end of the rest, with the screen off too. Two ways lead to [over], and the first one counts:
  * - [RestService] keeps the app awake during the rest and shows the time left. Some phones ignore the alarm of an app
@@ -49,7 +60,7 @@ object RestAlarm {
 
     fun set(context: Context, endsAt: Instant) {
         val end = endsAt.toEpochMilli()
-        context.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmManager.AlarmClockInfo(end, open(context)), ring(context, end))
+        context.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmManager.AlarmClockInfo(end, openApp(context)), ring(context, end))
         NotificationManagerCompat.from(context).cancel(OVER_ID)
         try {
             context.startForegroundService(Intent(context, RestService::class.java).putExtra(ENDS_AT, end))
@@ -109,17 +120,8 @@ object RestAlarm {
         manager.createNotificationChannel(NotificationChannel(RUNNING, "Rest in progress", NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null) })
         manager.createNotificationChannel(NotificationChannel(OVER, "Rest is over", NotificationManager.IMPORTANCE_HIGH))
         return NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_workout)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setContentIntent(open(context))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setContentIntent(openApp(context))
     }
-
-    private fun show(context: Context, id: Int, notification: Notification) {
-        val refused = Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (!refused) context.getSystemService(NotificationManager::class.java).notify(id, notification)
-    }
-
-    private fun open(context: Context) = PendingIntent.getActivity(
-        context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
-    )
 
     private fun ring(context: Context, end: Long) = PendingIntent.getBroadcast(
         context, 0, Intent(context, RestReceiver::class.java).putExtra(ENDS_AT, end), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

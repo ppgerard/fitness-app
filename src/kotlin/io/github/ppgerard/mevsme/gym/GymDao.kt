@@ -5,6 +5,7 @@ import androidx.room3.Delete
 import androidx.room3.Embedded
 import androidx.room3.Insert
 import androidx.room3.Query
+import androidx.room3.Relation
 import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.Upsert
@@ -21,6 +22,21 @@ data class PastSession(@Embedded val session: Session, val sets: Int, val exerci
 
 data class LastDone(val workoutId: Long, val day: LocalDate)
 
+/** One time an exercise was done: the [name] of the workout, and its place in it. */
+data class PastExercise(
+    @Embedded val row: SessionExercise,
+    val name: String, val day: LocalDate,
+    val blocksBefore: Int, val placesBefore: Int, val blockSize: Int,
+    @Relation(parentColumns = ["id"], entityColumns = ["sessionExerciseId"]) val sets: List<LoggedSet>,
+    @Relation(parentColumns = ["id"], entityColumns = ["sessionExerciseId"]) val comments: List<SetComment>,
+) {
+    val entry get() = SessionEntry(row, sets, comments)
+    val label get() = label(blocksBefore, placesBefore, blockSize)
+}
+
+/** The name of a workout started empty. */
+const val FREE_WORKOUT = "Free workout"
+
 @Dao
 interface GymDao {
     // Exercises
@@ -29,6 +45,7 @@ interface GymDao {
     /** Fails when the exercise is in a routine or in the history. */
     @Delete suspend fun delete(exercise: Exercise)
     @Query("SELECT * FROM exercise WHERE id = :id") suspend fun exercise(id: Long): Exercise?
+    @Query("SELECT * FROM exercise WHERE id = :id") fun observeExercise(id: Long): Flow<Exercise?>
     @Query("SELECT * FROM exercise ORDER BY name") suspend fun exercises(): List<Exercise>
     @Query("SELECT * FROM exercise ORDER BY name") fun observeExercises(): Flow<List<Exercise>>
     @Query("SELECT * FROM exercise_muscle") fun observeMuscles(): Flow<List<ExerciseMuscle>>
@@ -142,17 +159,37 @@ interface GymDao {
     fun observePast(): Flow<List<PastSession>>
     @Insert suspend fun insertSessionExercises(rows: List<SessionExercise>)
     @Delete suspend fun delete(exercise: SessionExercise)
+    @Update suspend fun update(exercise: SessionExercise)
     @Query("UPDATE session_exercise SET plannedSets = :sets WHERE id = :id") suspend fun setPlannedSets(id: Long, sets: Int)
     @Query("UPDATE session SET endedAt = :now WHERE id = :id") suspend fun finish(id: Long, now: Instant)
     @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY block, place") suspend fun sessionExercises(sessionId: Long): List<SessionExercise>
 
+    /** Starts a workout of a routine, or an empty one when [workoutId] is null. */
     @Transaction
-    suspend fun startSession(workoutId: Long, now: Instant, zone: ZoneId): Long {
+    suspend fun startSession(workoutId: Long?, now: Instant, zone: ZoneId): Long {
         check(openSession() == null) { "A session is already open" }
-        val workout = requireNotNull(workout(workoutId)) { "No such workout" }
-        val id = insert(Session(workoutId = workoutId, name = workout.name, day = now.atZone(zone).toLocalDate(), startedAt = now))
-        insertSessionExercises(plannedRows(workoutId).map { SessionExercise(0, id, it.exerciseId, it.block, it.place, it.sets) })
+        val name = if (workoutId == null) FREE_WORKOUT else requireNotNull(workout(workoutId)) { "No such workout" }.name
+        val id = insert(Session(workoutId = workoutId, name = name, day = now.atZone(zone).toLocalDate(), startedAt = now))
+        if (workoutId != null) insertSessionExercises(plannedRows(workoutId).map { SessionExercise(0, id, it.exerciseId, it.block, it.place, it.sets) })
         return id
+    }
+
+    /**
+     * Another exercise takes the place of this one, in this session only. What was already logged or said stays with the
+     * old one: the new one then comes just after it, for the sets left.
+     */
+    @Transaction
+    suspend fun replaceExercise(sessionExerciseId: Long, exerciseId: Long) {
+        val old = entry(sessionExerciseId) ?: return
+        val row = old.row
+        if (old.sets.isEmpty() && old.comments.isEmpty()) return update(row.copy(exerciseId = exerciseId))
+        val rows = sessionExercises(row.sessionId)
+        val superset = rows.count { it.block == row.block } > 1
+        val new = SessionExercise(0, row.sessionId, exerciseId, if (superset) row.block else row.block + 1, if (superset) row.place + 1 else 0, maxOf(1, old.count - old.sets.size))
+        if (superset) rows.filter { it.block == row.block && it.place > row.place }.forEach { update(it.copy(place = it.place + 1)) }
+        else rows.filter { it.block > row.block }.forEach { update(it.copy(block = it.block + 1)) }
+        setPlannedSets(row.id, (old.sets.map { it.number } + old.comments.map { it.number }).max())
+        insertSessionExercises(listOf(new))
     }
 
     /** Adds exercises to this session only: the routine does not change. */
@@ -212,17 +249,50 @@ interface GymDao {
         saveSetRow(set)
     }
 
-    /** The sets of this exercise the last time it was done before the session, in any routine. */
+    /**
+     * The sets of this exercise the last time it was done in the same workout: first or last in the workout, it is not the
+     * same effort. A free workout has no last time. Twice in the workout, the nearest place counts.
+     */
     @Query(
-        """SELECT l.* FROM logged_set l WHERE l.sessionExerciseId =
-            (SELECT e.id FROM session_exercise e JOIN session s ON s.id = e.sessionId
-             WHERE e.exerciseId = :exerciseId
-               AND s.startedAt < (SELECT startedAt FROM session WHERE id = :sessionId)
-               AND EXISTS (SELECT 1 FROM logged_set x WHERE x.sessionExerciseId = e.id)
-             ORDER BY s.startedAt DESC, e.block DESC, e.place DESC LIMIT 1)
-        ORDER BY l.number""",
+        """SELECT x.* FROM logged_set x WHERE x.sessionExerciseId =
+            (SELECT e.id FROM session_exercise mine JOIN session now ON now.id = mine.sessionId
+                JOIN session s ON s.workoutId = now.workoutId AND s.startedAt < now.startedAt
+                JOIN session_exercise e ON e.sessionId = s.id AND e.exerciseId = mine.exerciseId
+             WHERE mine.id = :sessionExerciseId AND EXISTS (SELECT 1 FROM logged_set l WHERE l.sessionExerciseId = e.id)
+             ORDER BY s.startedAt DESC, ABS(e.block - mine.block), ABS(e.place - mine.place) LIMIT 1)
+        ORDER BY x.number""",
     )
-    suspend fun lastSets(exerciseId: Long, sessionId: Long): List<LoggedSet>
+    suspend fun lastSets(sessionExerciseId: Long): List<LoggedSet>
+
+    /** All the sets of an exercise done before a time, in any workout. */
+    @Query(
+        """SELECT l.* FROM logged_set l JOIN session_exercise e ON e.id = l.sessionExerciseId JOIN session s ON s.id = e.sessionId
+        WHERE e.exerciseId = :exerciseId AND s.startedAt < :before""",
+    )
+    suspend fun setsBefore(exerciseId: Long, before: Instant): List<LoggedSet>
+
+    /** The records beaten in a session, by exercise, in the order of the session. */
+    @Transaction
+    suspend fun records(sessionId: Long): Map<Long, List<LoggedSet>> {
+        val session = session(sessionId) ?: return emptyMap()
+        return sessionExercises(sessionId).groupBy { it.exerciseId }
+            .mapValues { (exercise, rows) -> records(rows.flatMap { sets(it.id) }, setsBefore(exercise, session.startedAt)) }.filterValues { it.isNotEmpty() }
+    }
+
+    /** Each time an exercise was done, the last one first. The open session is not over: it is left out. */
+    @Transaction
+    @Query(
+        """SELECT e.*, s.name AS name, s.day AS day,
+            (SELECT COUNT(DISTINCT o.block) FROM session_exercise o WHERE o.sessionId = e.sessionId AND o.block < e.block) AS blocksBefore,
+            (SELECT COUNT(*) FROM session_exercise o WHERE o.sessionId = e.sessionId AND o.block = e.block AND o.place < e.place) AS placesBefore,
+            (SELECT COUNT(*) FROM session_exercise o WHERE o.sessionId = e.sessionId AND o.block = e.block) AS blockSize
+        FROM session_exercise e JOIN session s ON s.id = e.sessionId
+        WHERE e.exerciseId = :exerciseId AND s.endedAt IS NOT NULL
+            AND (EXISTS (SELECT 1 FROM logged_set l WHERE l.sessionExerciseId = e.id)
+                OR EXISTS (SELECT 1 FROM set_comment c WHERE c.sessionExerciseId = e.id))
+        ORDER BY s.startedAt DESC, e.block, e.place""",
+    )
+    fun observeTimes(exerciseId: Long): Flow<List<PastExercise>>
 
     // Comments. An empty text removes the comment.
     @Upsert suspend fun saveRow(comment: SetComment)
@@ -236,17 +306,18 @@ interface GymDao {
 
     @Query("SELECT * FROM pinned_comment") fun observePinned(): Flow<List<PinnedComment>>
 
-    /** The comments of the last time this exercise was in a session before this one, even when no set was done: "too much pain". */
+    /** The comments of the last time, as [lastSets], even when no set was done: "too much pain". */
     @Query(
-        """SELECT c.* FROM set_comment c WHERE c.sessionExerciseId =
-            (SELECT e.id FROM session_exercise e JOIN session s ON s.id = e.sessionId
-             WHERE e.exerciseId = :exerciseId
-               AND s.startedAt < (SELECT startedAt FROM session WHERE id = :sessionId)
-               AND (EXISTS (SELECT 1 FROM logged_set x WHERE x.sessionExerciseId = e.id) OR EXISTS (SELECT 1 FROM set_comment x WHERE x.sessionExerciseId = e.id))
-             ORDER BY s.startedAt DESC, e.block DESC, e.place DESC LIMIT 1)
-        ORDER BY c.number""",
+        """SELECT x.* FROM set_comment x WHERE x.sessionExerciseId =
+            (SELECT e.id FROM session_exercise mine JOIN session now ON now.id = mine.sessionId
+                JOIN session s ON s.workoutId = now.workoutId AND s.startedAt < now.startedAt
+                JOIN session_exercise e ON e.sessionId = s.id AND e.exerciseId = mine.exerciseId
+             WHERE mine.id = :sessionExerciseId AND (EXISTS (SELECT 1 FROM logged_set l WHERE l.sessionExerciseId = e.id)
+                OR EXISTS (SELECT 1 FROM set_comment c WHERE c.sessionExerciseId = e.id))
+             ORDER BY s.startedAt DESC, ABS(e.block - mine.block), ABS(e.place - mine.place) LIMIT 1)
+        ORDER BY x.number""",
     )
-    suspend fun lastComments(exerciseId: Long, sessionId: Long): List<SetComment>
+    suspend fun lastComments(sessionExerciseId: Long): List<SetComment>
 
     suspend fun save(comment: SetComment) = if (comment.text.isBlank()) deleteRow(comment) else saveRow(comment)
     suspend fun save(comment: PinnedComment) = if (comment.text.isBlank()) deleteRow(comment) else saveRow(comment)
