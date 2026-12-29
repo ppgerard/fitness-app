@@ -2,6 +2,7 @@ package io.github.ppgerard.mevsme.gym.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +33,7 @@ import io.github.ppgerard.mevsme.gym.PastSession
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Page
+import io.github.ppgerard.mevsme.ui.Segments
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -50,26 +55,34 @@ fun duration(from: Instant, to: Instant): String {
 /** The day of a finished session, how long it took and its sets. */
 fun Session.summary(sets: Int) = listOfNotNull(day.short(), endedAt?.let { duration(startedAt, it) }, count(sets, "set")).joinToString(" · ")
 
-/** The workouts done, by month. */
+/** The workouts done, by month, and what they add up to, by week. */
 @Composable
 fun HistoryScreen(gym: GymDao, bar: @Composable () -> Unit, open: (Long) -> Unit) {
     val past by remember { gym.observePast() }.collectAsState(null)
+    var weeks by rememberSaveable { mutableStateOf(false) }
     Page("History", bar = bar) { padding ->
         val all = past ?: return@Page
         if (all.isEmpty()) Empty(R.drawable.ic_history, "No workout done yet", "Each workout you finish is kept here. You can open it, correct it or delete it.", Modifier.padding(padding))
-        else LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            all.groupBy { it.session.day.format(MONTH) }.forEach { (month, sessions) ->
-                item(month) {
-                    Row(Modifier.fillMaxWidth().padding(4.dp, 12.dp, 4.dp, 4.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
-                        Text(month, style = MaterialTheme.typography.titleLarge)
-                        Text(count(sessions.size, "workout"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                items(sessions, key = { it.session.id }) { PastCard(it) { open(it.session.id) } }
-            }
+        else Column(Modifier.padding(padding)) {
+            Box(Modifier.padding(horizontal = 16.dp)) { Segments(listOf(false, true), weeks, { if (it) "Weeks" else "Workouts" }) { weeks = it } }
+            if (weeks) Weeks(gym, all) else Months(all, open)
         }
     }
 }
+
+@Composable
+private fun Months(all: List<PastSession>, open: (Long) -> Unit) =
+    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        all.groupBy { it.session.day.format(MONTH) }.forEach { (month, sessions) ->
+            item(month) {
+                Row(Modifier.fillMaxWidth().padding(4.dp, 12.dp, 4.dp, 4.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
+                    Text(month, style = MaterialTheme.typography.titleLarge)
+                    Text(count(sessions.size, "workout"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            items(sessions, key = { it.session.id }) { PastCard(it) { open(it.session.id) } }
+        }
+    }
 
 @Composable
 private fun PastCard(past: PastSession, open: () -> Unit) {

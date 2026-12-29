@@ -7,7 +7,7 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - White (or dark grey) cards on a neutral background, one blue accent. Light or dark as the phone, or as chosen in the settings. Colours and shapes: `ui/Theme.kt`.
 - Every screen uses `Page`, and `Empty` when it has nothing to show (`ui/Screens.kt`).
 - Never colour alone. A choice has a check mark. A primary muscle is full and marked "1"; a secondary one is an outline and marked "½".
-- The body drawing (`gym/ui/BodyMap.kt`) shows muscles wherever they matter: exercise list, exercise, later the weekly sets.
+- The body drawing (`gym/ui/BodyMap.kt`) shows muscles wherever they matter: exercise list, exercise, weekly sets.
 - No animation between screens.
 - Check each screen with large text too (`adb shell settings put system font_scale 1.3`, `wm density 520`): the real phone writes larger than the virtual one,
   and cut the label of a button (2026-12-29). A one-line label uses `OneLine` (`ui/Parts.kt`), which shrinks instead of losing a word.
@@ -19,6 +19,7 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
   Only a folded exercise opens its sets instead.
 - A chart (`ui/Chart.kt`) shows one series in the accent colour, with round values on one axis. The value of the last point is written above it;
   a touch writes the one under the finger instead. No number on every point.
+- The bars of the weekly sets keep one order, with the muscles at 0: two weeks compare at a glance, and a muscle left out shows. The number is at the end of the bar.
 - The history of an exercise has two parts, Workouts (first, for a workout) and Records (1RM curve, best weights).
 - "Finish" stays on the screen: it becomes the past workout, locked, with the records beaten. There is no separate summary screen.
 - A list keeps its place when something comes above it: do not draw one before its order is known.

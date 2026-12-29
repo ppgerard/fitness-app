@@ -1,13 +1,14 @@
 package io.github.ppgerard.mevsme.gym.ui
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -20,6 +21,7 @@ import io.github.ppgerard.mevsme.gym.SetComment
 import io.github.ppgerard.mevsme.gym.short
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -113,5 +115,33 @@ class HistoryScreenTest : ScreenTest() {
         assertNull(runBlocking { gym.session(id) })
         assertEquals("The routine stays", listOf("Upper"), runBlocking { gym.workouts(gym.routines().single().id) }.map { it.name })
         assertEquals("Mon 21 Dec · 1 h 8 min · 2 sets", screen.onNode(hasText("Mon 21 Dec", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text].first { "Dec" in it.text }.text)
+    }
+
+    @Test fun `the sets per muscle show week by week`() {
+        runBlocking {
+            val press = gym.exercises().first().id // chest, and triceps as a secondary muscle
+            val workout = gym.addWorkout(gym.addRoutine("Routine"), "Upper").also { gym.setPlan(it, listOf(listOf(Planned(press, 3)))) }
+            listOf(14L to 3, 0L to 1).forEach { (days, sets) ->
+                val at = Instant.now() - Duration.ofDays(days)
+                val id = gym.startSession(workout, at, ZoneId.systemDefault())
+                (1..sets).forEach { gym.logSet(LoggedSet(gym.sessionExercises(id).single().id, it, 60.0, KG, reps = 8, loggedAt = at)) }
+                gym.finish(id, at + Duration.ofMinutes(50))
+            }
+        }
+        fun shown(muscle: String, sets: String) = screen.onNode(hasText(muscle) and hasText(sets)).assertExists()
+        waitFor("Start")
+        tap("History")
+        tap("Weeks")
+        waitFor("This week")
+        shown("Chest", "1"); shown("Triceps", "0.5"); shown("Quads", "0")
+        tapIcon("Week before")
+        waitFor("Last week")
+        shown("Chest", "0")
+        tapIcon("Week before")
+        waitFor("2 weeks ago")
+        shown("Chest", "3"); shown("Triceps", "1.5")
+        screen.onNodeWithContentDescription("Week before").assertIsNotEnabled() // nothing before the first workout
+        tap("Workouts")
+        waitGone("2 weeks ago")
     }
 }

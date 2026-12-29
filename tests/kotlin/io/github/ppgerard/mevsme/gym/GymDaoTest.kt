@@ -262,6 +262,19 @@ class GymDaoTest {
         assertEquals("The same again is not a record", emptyMap<Long, Any>(), gym.records(third))
     }
 
+    @Test fun `the sets of the finished sessions are counted by day and exercise`() = runBlocking {
+        val press = exercise("Press"); val row = exercise("Row")
+        val a = workout(listOf(Planned(press, 3)), listOf(Planned(row, 1)), listOf(Planned(press, 1)))
+        listOf(monday, monday + Duration.ofDays(2)).forEach { at ->
+            val id = session(a, at)
+            val (first, _, last) = gym.sessionExercises(id).map { it.id }
+            (1..2).forEach { gym.logSet(LoggedSet(first, it, 60.0, KG, reps = 8, loggedAt = at)) }
+            gym.logSet(LoggedSet(last, 1, 60.0, KG, reps = 8, loggedAt = at))
+            if (at == monday) end(id) // the second one is still open
+        }
+        assertEquals("Twice in the workout, no set of row", listOf(SetCount(LocalDate.of(2027, 1, 4), press, 3)), gym.observeSetCounts().first())
+    }
+
     @Test fun `the history survives changes to the routines`() = runBlocking {
         val press = exercise("Press"); val row = exercise("Row")
         val workout = workout(listOf(Planned(press, 2)))

@@ -157,6 +157,11 @@ interface GymDao {
         FROM session s WHERE s.endedAt IS NOT NULL ORDER BY s.startedAt DESC""",
     )
     fun observePast(): Flow<List<PastSession>>
+    @Query(
+        """SELECT s.day, e.exerciseId, COUNT(*) AS sets FROM logged_set l JOIN session_exercise e ON e.id = l.sessionExerciseId JOIN session s ON s.id = e.sessionId
+        WHERE s.endedAt IS NOT NULL GROUP BY s.id, e.exerciseId""",
+    )
+    fun observeSetCounts(): Flow<List<SetCount>>
     @Insert suspend fun insertSessionExercises(rows: List<SessionExercise>)
     @Delete suspend fun delete(exercise: SessionExercise)
     @Update suspend fun update(exercise: SessionExercise)
