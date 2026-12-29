@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,7 +43,9 @@ import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.NameDialog
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -64,15 +67,26 @@ fun active(routines: List<Routine>, chosen: Long?): Routine? = routines.find { i
 
 /** The routine in use and its workouts. */
 @Composable
-fun WorkoutsScreen(db: AppDatabase, write: Write, bar: @Composable () -> Unit, openRoutines: () -> Unit, openRoutine: (Long) -> Unit, openWorkout: (Long) -> Unit) {
+fun WorkoutsScreen(
+    db: AppDatabase, write: Write, bar: @Composable () -> Unit, openSettings: () -> Unit, openSession: (Long) -> Unit,
+    openRoutines: () -> Unit, openRoutine: (Long) -> Unit, openWorkout: (Long) -> Unit,
+) {
     val gym = db.gym()
     val routines by remember { gym.observeRoutines() }.collectAsState(null)
     val settings by remember { db.settings().observe() }.collectAsState(null)
     val workouts by remember { gym.observeWorkouts() }.collectAsState(null)
     val lastDone by remember { gym.observeLastDone() }.collectAsState(emptyList())
+    val open by remember { gym.observeOpenSession() }.collectAsState(null)
     var naming by rememberSaveable { mutableStateOf(false) }
+    var starting by remember { mutableStateOf(false) } // against a double tap
+    val start: (Long) -> Unit = { workout ->
+        if (!starting) {
+            starting = true
+            write { openSession(gym.openSession()?.id ?: gym.startSession(workout, Instant.now(), ZoneId.systemDefault())); starting = false }
+        }
+    }
 
-    Page("Workout", bar = bar) { padding ->
+    Page("Workout", bar = bar, actions = { IconButton(openSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") } }) { padding ->
         val all = routines ?: return@Page
         val routine = active(all, settings?.activeRoutineId)
         if (routine == null) {
@@ -92,7 +106,7 @@ fun WorkoutsScreen(db: AppDatabase, write: Write, bar: @Composable () -> Unit, o
                 }
             }
             items(mine, key = { it.id }) { workout ->
-                WorkoutCard(gym, workout, lastDone.find { it.workoutId == workout.id }?.day) { openWorkout(workout.id) }
+                WorkoutCard(gym, workout, lastDone.find { it.workoutId == workout.id }?.day, { openWorkout(workout.id) }, { start(workout.id) }.takeIf { open == null })
             }
         }
     }
@@ -122,7 +136,7 @@ private fun RoutineHeader(routine: Routine, edit: () -> Unit, change: () -> Unit
 }
 
 @Composable
-private fun WorkoutCard(gym: GymDao, workout: RoutineWorkout, lastDone: LocalDate?, open: () -> Unit) {
+private fun WorkoutCard(gym: GymDao, workout: RoutineWorkout, lastDone: LocalDate?, open: () -> Unit, start: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     val plan = rememberPlans(gym)[workout.id].orEmpty()
     val exercises = rememberExercises(gym)
@@ -139,6 +153,8 @@ private fun WorkoutCard(gym: GymDao, workout: RoutineWorkout, lastDone: LocalDat
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 Text("Last done: " + (lastDone?.let { ago(it).lowercase() } ?: "never"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                // One session at a time: the bar at the bottom leads back to the open one.
+                if (start != null) Button(start, Modifier.padding(top = 4.dp)) { Text("Start") }
             }
             BodyMap(primary, worked.map { it.muscle }.toSet() - primary, Modifier.size(100.dp, 105.dp))
         }

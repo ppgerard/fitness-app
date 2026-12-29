@@ -78,6 +78,9 @@ fun WorkoutScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, addExer
         if (a >= 0 && b >= 0) order = order.moved(a, b)
     }
 
+    // Reads the order when the finger is lifted: a position taken in the list below is the one at the start of the drag.
+    val drop: (Int) -> Unit = { block -> order.indexOf(block).let { to -> if (to != block) edit { it.moved(block, to) } } }
+
     Page("Edit workout", back, button = { BigButton("Exercises", "Add exercises", action = addExercises) }) { padding ->
         LazyColumn(Modifier.padding(padding), list, PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { NameField(workout.name) { name -> write { gym.update(workout.copy(name = name)) } } }
@@ -86,7 +89,7 @@ fun WorkoutScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, addExer
             itemsIndexed(order, key = { _, block -> block }) { place, block ->
                 ReorderableItem(drag, block) {
                     val handle: @Composable () -> Unit = {
-                        IconButton({}, Modifier.draggableHandle(onDragStopped = { if (place != block) edit { it.moved(block, place) } })) {
+                        IconButton({}, Modifier.draggableHandle(onDragStopped = { drop(block) })) {
                             Icon(painterResource(R.drawable.ic_drag), "Move ${label(place, 0, 1)}")
                         }
                     }

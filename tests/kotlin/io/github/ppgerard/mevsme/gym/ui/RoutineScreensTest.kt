@@ -1,13 +1,18 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.Routine
@@ -59,6 +64,37 @@ class RoutineScreensTest : ScreenTest() {
         waitFor("Upper 1")
         screen.onNodeWithText("Two days").assertIsDisplayed()
         screen.onNodeWithText("Last done: never").assertIsDisplayed()
+    }
+
+    /** Drags a handle up by [distance] dp, step by step as a finger does. */
+    private fun dragUp(handle: String, distance: Int) {
+        val steps = 20
+        screen.onNodeWithContentDescription(handle).performTouchInput { down(center) }
+        repeat(steps) {
+            screen.onRoot().performTouchInput { moveBy(Offset(0f, -distance.dp.toPx() / steps)) }
+            screen.waitForIdle()
+        }
+        screen.onRoot().performTouchInput { up() }
+        screen.waitForIdle()
+    }
+
+    @Test fun `what is dragged stays where it is dropped`() {
+        val workout = runBlocking {
+            val routine = gym.addRoutine("Routine")
+            gym.addWorkout(routine, "Upper").also { id -> gym.setPlan(id, gym.exercises().map { listOf(Planned(it.id, 3)) }) }
+                .also { gym.addWorkout(routine, "Legs") }
+        }
+        val before = runBlocking { gym.plan(workout) }
+        waitFor("Legs")
+        tap("Edit")
+        waitFor("Edit routine")
+        dragUp("Move Legs", 90)
+        assertEquals(listOf("Legs", "Upper"), runBlocking { gym.workouts(gym.routines().single().id) }.map { it.name })
+
+        tap("Upper")
+        waitFor("Edit workout")
+        dragUp("Move B", 100)
+        assertEquals(before.reversed(), runBlocking { gym.plan(workout) })
     }
 
     @Test fun `another routine is used, and deleting it falls back to the first`() {

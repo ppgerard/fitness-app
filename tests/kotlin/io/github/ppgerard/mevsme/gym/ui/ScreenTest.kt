@@ -55,6 +55,7 @@ abstract class ScreenTest {
         screen.waitUntil(5_000) { screen.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty() }
         screen.onNodeWithContentDescription(label).performClick()
     }
-    protected fun button(text: String) = screen.onNode(hasText(text) and hasClickAction())
+    /** The button with this text; [rank] tells apart the one of a dialog, drawn last, from the one behind it. */
+    protected fun button(text: String, rank: Int = 0) = screen.onAllNodes(hasText(text) and hasClickAction())[rank]
     protected fun nameField() = screen.onNode(hasSetTextAction() and hasText("Name"))
 }

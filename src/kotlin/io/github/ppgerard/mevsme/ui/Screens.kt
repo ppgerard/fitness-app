@@ -3,6 +3,7 @@ package io.github.ppgerard.mevsme.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -15,6 +16,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
@@ -28,8 +32,10 @@ import io.github.ppgerard.mevsme.gym.added
 import io.github.ppgerard.mevsme.gym.ui.ExerciseScreen
 import io.github.ppgerard.mevsme.gym.ui.ExercisesScreen
 import io.github.ppgerard.mevsme.gym.ui.PickScreen
+import io.github.ppgerard.mevsme.gym.ui.ResumeBar
 import io.github.ppgerard.mevsme.gym.ui.RoutineScreen
 import io.github.ppgerard.mevsme.gym.ui.RoutinesScreen
+import io.github.ppgerard.mevsme.gym.ui.SessionScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutsScreen
 
@@ -45,7 +51,10 @@ fun Screens(db: AppDatabase, write: Write) {
     val gym = db.gym()
     val nav = rememberNavController()
     val back: () -> Unit = { nav.popBackStack() }
-    val bar: @Composable (Tab) -> Unit = { current ->
+    val openSession by remember { gym.observeOpenSession() }.collectAsState(null)
+    val resume: (Long) -> Unit = { nav.navigate("session/$it") { launchSingleTop = true } }
+    val bar: @Composable (Tab) -> Unit = { current -> Column {
+        openSession?.let { ResumeBar(it) { resume(it.id) } }
         NavigationBar {
             Tab.entries.forEach { tab ->
                 NavigationBarItem(
@@ -62,11 +71,11 @@ fun Screens(db: AppDatabase, write: Write) {
                 )
             }
         }
-    }
+    } }
     // No animation between screens: at the gym, the next one must be there at once.
     NavHost(nav, Tab.WORKOUT.name, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
         composable(Tab.WORKOUT.name) {
-            WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
+            WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
         composable(Tab.EXERCISES.name) { ExercisesScreen(gym, { bar(Tab.EXERCISES) }, open = { nav.navigate("exercise/$it") }) }
         screen("exercise") { id -> ExerciseScreen(gym, id, back) }
@@ -74,6 +83,13 @@ fun Screens(db: AppDatabase, write: Write) {
         screen("routine") { id -> RoutineScreen(gym, id, write, back, openWorkout = { nav.navigate("workout/$it") }) }
         screen("workout") { id ->
             WorkoutScreen(gym, id, write, back, addExercises = { nav.navigate("pick/$id") }, openExercise = { nav.navigate("exercise/$it") })
+        }
+        composable("settings") { SettingsScreen(db, write, back) }
+        screen("session") { id ->
+            SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openExercise = { nav.navigate("exercise/$it") })
+        }
+        screen("pick-for-session") { id ->
+            PickScreen(gym, back, newExercise = { nav.navigate("exercise/0") }) { picked -> write { gym.addToSession(id, picked) }; back() }
         }
         screen("pick") { id ->
             PickScreen(gym, back, newExercise = { nav.navigate("exercise/0") }) { picked -> write { gym.editPlan(id) { it.added(picked) } }; back() }

@@ -3,6 +3,7 @@ package io.github.ppgerard.mevsme.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,10 +12,15 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -88,3 +94,28 @@ fun ConfirmDialog(title: String, text: String, action: String, close: () -> Unit
     confirmButton = { Button({ confirm(); close() }) { Text(action) } },
     dismissButton = { TextButton(close) { Text("Cancel") } },
 )
+
+/** A card with a title, and a note under it. */
+@Composable
+fun Block(title: String, note: String?, content: @Composable ColumnScope.() -> Unit) {
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            content()
+        }
+    }
+}
+
+/** One choice among a few, side by side. The chosen one has a check mark. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> Segments(options: List<T>, chosen: T, label: (T) -> String, enabled: Boolean = true, choose: (T) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        options.forEachIndexed { i, option ->
+            SegmentedButton(option == chosen, { choose(option) }, SegmentedButtonDefaults.itemShape(i, options.size), enabled = enabled, icon = {}) {
+                Text(if (option == chosen) "✓ " + label(option) else label(option), maxLines = 1)
+            }
+        }
+    }
+}

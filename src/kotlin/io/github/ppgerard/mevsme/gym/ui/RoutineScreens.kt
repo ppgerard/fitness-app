@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -101,15 +100,22 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
         if (a >= 0 && b >= 0) order = order.toMutableList().apply { add(b, removeAt(a)) }
     }
 
+    // Reads the order when the finger is lifted, not when the drag began.
+    val drop: (Long) -> Unit = { workout ->
+        val from = mine.indexOfFirst { it.id == workout }
+        val to = order.indexOfFirst { it.id == workout }
+        if (from != to) write { gym.moveWorkout(id, from, to) }
+    }
+
     Page("Edit routine", back, button = { BigButton("Workout", "New workout") { naming = true } }) { padding ->
         LazyColumn(Modifier.padding(padding), list, PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { NameField(routine.name) { name -> write { gym.update(routine.copy(name = name)) } } }
             if (mine.isEmpty()) item { Empty(R.drawable.ic_workout, "No workout yet", "Add one for each day of this routine, such as Upper or Legs.") }
-            itemsIndexed(order, key = { _, it -> it.id }) { place, workout ->
+            items(order, key = { it.id }) { workout ->
                 ReorderableItem(drag, workout.id) {
                     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { openWorkout(workout.id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton({}, Modifier.draggableHandle(onDragStopped = { write { gym.moveWorkout(id, mine.indexOf(workout), place) } })) {
+                            IconButton({}, Modifier.draggableHandle(onDragStopped = { drop(workout.id) })) {
                                 Icon(painterResource(R.drawable.ic_drag), "Move ${workout.name}")
                             }
                             Column(Modifier.weight(1f).padding(vertical = 8.dp)) {

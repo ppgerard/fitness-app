@@ -3,7 +3,6 @@ package io.github.ppgerard.mevsme.gym.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,15 +13,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +38,9 @@ import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.Muscle
+import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Page
+import io.github.ppgerard.mevsme.ui.Segments
 import kotlinx.coroutines.launch
 
 /** Adds an exercise when [id] is 0, else edits it. Nothing is stored before "Save". */
@@ -133,18 +129,6 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
     if (deleting) DeleteDialog(gym, id, name, close = { deleting = false }, deleted = back)
 }
 
-/** A card with a title, and a note under it. */
-@Composable
-private fun Block(title: String, note: String?, content: @Composable ColumnScope.() -> Unit) {
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            content()
-        }
-    }
-}
-
 /** "1" and a full chip when primary, "½" and a framed chip when secondary: told apart without colour. */
 @Composable
 private fun MuscleChip(muscle: Muscle, primary: Boolean, secondary: Boolean, tap: () -> Unit) {
@@ -157,19 +141,6 @@ private fun MuscleChip(muscle: Muscle, primary: Boolean, secondary: Boolean, tap
         else FilterChipDefaults.filterChipColors(selectedContainerColor = Color.Transparent, selectedLabelColor = colors.primary, selectedLeadingIconColor = colors.primary),
         border = if (secondary) BorderStroke(2.dp, colors.primary) else FilterChipDefaults.filterChipBorder(true, primary),
     )
-}
-
-/** One choice among a few, side by side. The chosen one has a check mark. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun <T> Segments(options: List<T>, chosen: T, label: (T) -> String, enabled: Boolean = true, choose: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        options.forEachIndexed { i, option ->
-            SegmentedButton(option == chosen, { choose(option) }, SegmentedButtonDefaults.itemShape(i, options.size), enabled = enabled, icon = {}) {
-                Text(if (option == chosen) "✓ " + label(option) else label(option), maxLines = 1)
-            }
-        }
-    }
 }
 
 @Composable

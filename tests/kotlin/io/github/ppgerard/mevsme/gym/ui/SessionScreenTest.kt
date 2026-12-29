@@ -1,0 +1,140 @@
+package io.github.ppgerard.mevsme.gym.ui
+
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ppgerard.mevsme.data.WeightUnit.KG
+import io.github.ppgerard.mevsme.data.WeightUnit.LB
+import io.github.ppgerard.mevsme.gym.Exercise
+import io.github.ppgerard.mevsme.gym.ExerciseKind
+import io.github.ppgerard.mevsme.gym.LoggedSet
+import io.github.ppgerard.mevsme.gym.Planned
+import io.github.ppgerard.mevsme.gym.short
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Instant
+import java.time.ZoneOffset
+
+@RunWith(AndroidJUnit4::class)
+class SessionScreenTest : ScreenTest() {
+    /** A superset of a press (2 sets) and a pull up (1 set), then a plank. The press was done before, in kg. */
+    private fun startSession(lastTime: String = "60 × 8") {
+        runBlocking {
+            val press = gym.exerciseNamed("Bench press")!!.id
+            val pull = gym.insert(Exercise(name = "Pull up", kind = ExerciseKind.BODYWEIGHT))
+            val plank = gym.insert(Exercise(name = "Plank", kind = ExerciseKind.TIMED))
+            val workout = gym.addWorkout(gym.addRoutine("Routine"), "Upper")
+            gym.setPlan(workout, listOf(listOf(Planned(press, 2), Planned(pull, 1)), listOf(Planned(plank, 1))))
+            val before = gym.startSession(workout, Instant.now().minusSeconds(7 * 86400), ZoneOffset.UTC)
+            gym.logSet(LoggedSet(gym.sessionExercises(before).first().id, 1, 60.0, KG, reps = 8, rir = 2, loggedAt = Instant.now()))
+            gym.finish(before, Instant.now().minusSeconds(6 * 86400))
+        }
+        waitFor("Last done: 7 days ago")
+        tap("Start")
+        waitFor(lastTime)
+    }
+
+    private fun type(field: String, text: String) {
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(field))
+        screen.onNodeWithContentDescription(field).performTextReplacement(text)
+    }
+    private fun check(set: String) {
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Log $set"))
+        tapIcon("Log $set")
+    }
+    private fun logged() = runBlocking { gym.observeSets(gym.openSession()!!.id).first() }.sortedBy { it.loggedAt }.map { it.short(KG) + (it.rir?.let { r -> " @$r" } ?: "") }
+    private fun waitLogged(vararg sets: String) {
+        val error = runCatching { screen.waitUntil(5_000) { logged() == sets.toList() } }.exceptionOrNull()
+        assertEquals("$error", sets.toList(), logged())
+    }
+
+    @Test fun `a full workout is logged, left, taken up again and finished`() {
+        startSession()
+        check("A1 set 1")
+        waitLogged("60 × 8")
+        type("Reps, A2 set 1", "10")
+        type("RIR, A2 set 1", "1")
+        screen.onNodeWithContentDescription("RIR, A2 set 1").performImeAction()
+        waitLogged("60 × 8", "10 @1")
+
+        tapIcon("Back")
+        waitFor("Resume")
+        waitGone("Start")
+        tap("Resume")
+        waitFor("60 × 8")
+        type("Weight, A1 set 2", "62,5")
+        check("A1 set 2")
+        screen.waitForIdle()
+        waitLogged("60 × 8", "10 @1") // no reps: nothing is stored
+        type("Reps, A1 set 2", "6")
+        check("A1 set 2")
+        type("Seconds, B set 1", "45")
+        check("B set 1")
+        waitLogged("60 × 8", "10 @1", "62.5 × 6", "45 s")
+
+        val id = runBlocking { gym.openSession()!!.id }
+        tap("Finish")
+        waitFor("All the sets are logged.")
+        button("Finish", 1).performClick()
+        waitFor("Last done: today")
+        assertNotNull(runBlocking { gym.session(id) }!!.endedAt)
+        assertNull(runBlocking { gym.openSession() })
+    }
+
+    @Test fun `a logged set is corrected, and undone`() {
+        startSession()
+        check("A1 set 1")
+        waitLogged("60 × 8")
+        type("Reps, A1 set 1", "9")
+        screen.waitForIdle()
+        waitLogged("60 × 8") // the stored set stays until it is checked again
+        check("A1 set 1")
+        waitLogged("60 × 9")
+        tapIcon("A1 set 1 is logged: undo")
+        waitLogged(*emptyArray())
+        check("A1 set 1") // what was typed is still there
+        waitLogged("60 × 9")
+    }
+
+    @Test fun `the unit of the app is used, and last time keeps its own`() {
+        runBlocking { db.settings().edit { it.copy(unit = LB) } }
+        startSession(lastTime = "60 kg × 8")
+        type("Weight, A1 set 1", "135")
+        check("A1 set 1")
+        screen.waitUntil(5_000) { logged().isNotEmpty() }
+        assertEquals("The weight in kg is not taken for lb", "135 lb × 8", logged().single())
+    }
+
+    @Test fun `sets and exercises are added and removed in the session only`() {
+        startSession()
+        val plan = runBlocking { gym.plan(gym.workouts(gym.routines().single().id).single().id) }
+        tapIcon("Options for A2")
+        tap("Remove from this session")
+        tap("Remove")
+        waitGone("Pull up")
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Add exercises to this session"))
+        tap("Add exercises to this session")
+        tap("Cable row")
+        tapIcon("Add 1 exercise")
+        waitFor("Finish")
+        assertEquals(listOf(2, 1, 3), runBlocking { gym.sessionExercises(gym.openSession()!!.id) }.map { it.plannedSets })
+        assertEquals(plan, runBlocking { gym.plan(gym.workouts(gym.routines().single().id).single().id) })
+
+        tap("Finish")
+        waitFor("Nothing was logged")
+        tap("Discard")
+        waitFor("Start")
+        assertNull(runBlocking { gym.openSession() })
+    }
+}

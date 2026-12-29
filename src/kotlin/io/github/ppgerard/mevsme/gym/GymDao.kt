@@ -7,10 +7,10 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.Upsert
-import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
 
 data class LastDone(val workoutId: Long, val day: LocalDate)
 
@@ -117,7 +117,15 @@ interface GymDao {
     @Delete suspend fun delete(session: Session)
     @Query("SELECT * FROM session WHERE id = :id") suspend fun session(id: Long): Session?
     @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") suspend fun openSession(): Session?
+    @Query("SELECT * FROM session WHERE id = :id") fun observeSession(id: Long): Flow<Session?>
+    @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") fun observeOpenSession(): Flow<Session?>
+    @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY block, place") fun observeSessionExercises(sessionId: Long): Flow<List<SessionExercise>>
+    @Query("SELECT l.* FROM logged_set l JOIN session_exercise e ON e.id = l.sessionExerciseId WHERE e.sessionId = :sessionId ORDER BY l.number")
+    fun observeSets(sessionId: Long): Flow<List<LoggedSet>>
     @Insert suspend fun insertSessionExercises(rows: List<SessionExercise>)
+    @Delete suspend fun delete(exercise: SessionExercise)
+    @Query("UPDATE session_exercise SET plannedSets = MAX(1, plannedSets + :by) WHERE id = :id") suspend fun changePlannedSets(id: Long, by: Int)
+    @Query("UPDATE session SET endedAt = :now WHERE id = :id") suspend fun finish(id: Long, now: Instant)
     @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY block, place") suspend fun sessionExercises(sessionId: Long): List<SessionExercise>
 
     @Transaction
@@ -127,6 +135,13 @@ interface GymDao {
         val id = insert(Session(workoutId = workoutId, name = workout.name, day = now.atZone(zone).toLocalDate(), startedAt = now))
         insertSessionExercises(plannedRows(workoutId).map { SessionExercise(0, id, it.exerciseId, it.block, it.place, it.sets) })
         return id
+    }
+
+    /** Adds exercises to this session only: the routine does not change. */
+    @Transaction
+    suspend fun addToSession(sessionId: Long, exerciseIds: List<Long>) {
+        val block = (sessionExercises(sessionId).maxOfOrNull { it.block } ?: -1) + 1
+        insertSessionExercises(exerciseIds.mapIndexed { i, it -> SessionExercise(0, sessionId, it, block + i, 0, DEFAULT_SETS) })
     }
 
     // Sets
