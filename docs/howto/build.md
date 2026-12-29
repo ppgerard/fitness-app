@@ -28,12 +28,17 @@ Shows the app in a window, to check features and layout without the real phone. 
 - With the real phone plugged in too, `install` goes to both. Unplug one, or set `ANDROID_SERIAL` (names given by `~/Android/Sdk/platform-tools/adb devices`).
 - It cannot tell whether HyperOS lets the rest countdown alert with the screen off: test that on the real phone.
 
+## Install on the real phone, without debugging
+1. Phone unlocked, plugged in, USB mode "File transfer". Copy the release APK to its Download folder.
+2. On the phone: File Manager > Download > tap the APK, allow installs from File Manager the first time, then Install.
+3. For an update, raise `versionCode` and `versionName` in `build.gradle.kts` first.
+
 ## Signing key
 - Created once with `tools/create-signing-key.sh`, which refuses to replace an existing key.
 - The key is `~/.mevsme/mevsme-release.jks`; its password is in `keystore.properties`. Neither goes in the repo.
 - To check that an APK is signed with it: `~/Android/Sdk/build-tools/36.0.0/apksigner verify --print-certs <apk>` must give the SHA-256
   `27348e4d5457caf53bb0f576d8a521055687fb99051a4700de9f2d14cceee419`.
-- A second copy of the key and its password is kept outside the computer. If the key is lost, nobody can update the app
+- A second copy of the key is kept away from this computer; the password is kept in another place. If the key is lost, nobody can update the app
   without uninstalling it, which deletes their data.
 - On a new computer: put the key back in the same place and rewrite `keystore.properties` with
   `storeFile` (full path), `keyAlias=mevsme` and `storePassword`.
