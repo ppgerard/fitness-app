@@ -88,6 +88,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.core.ktx)
     implementation(libs.navigation.compose)
     implementation(libs.reorderable)
     implementation(libs.room.runtime)

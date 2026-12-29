@@ -9,6 +9,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import io.github.ppgerard.mevsme.gym.Routine
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 enum class WeightUnit { KG, LB }
@@ -24,6 +25,10 @@ data class Settings(
     @PrimaryKey val id: Int = 1,
     val unit: WeightUnit = WeightUnit.KG,
     @ColumnInfo(index = true) val activeRoutineId: Long? = null,
+    /** The rest countdown: the last time used, and the end of the current one (past or null when none runs). */
+    @ColumnInfo(defaultValue = "120") val restSeconds: Int = 120,
+    val restEndsAt: Instant? = null,
+    val lastExportAt: Instant? = null,
 )
 
 @Dao

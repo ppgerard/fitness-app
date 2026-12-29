@@ -26,7 +26,7 @@ import java.time.LocalDate
 
 /** Every change of a table raises [version] and needs a migration, covered by UpgradeTest. */
 @Database(
-    version = 2,
+    version = 3,
     entities = [
         Settings::class,
         Exercise::class, ExerciseMuscle::class,
@@ -36,6 +36,7 @@ import java.time.LocalDate
     ],
     autoMigrations = [
         AutoMigration(1, 2), // adds the comments
+        AutoMigration(2, 3), // adds the rest countdown and the date of the last export to the settings
     ],
 )
 @ColumnTypeConverters(Converters::class)

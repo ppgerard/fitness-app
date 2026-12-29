@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -71,6 +72,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.data.WeightUnit
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
@@ -86,6 +88,7 @@ import io.github.ppgerard.mevsme.gym.entry
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.label
 import io.github.ppgerard.mevsme.gym.nextSet
+import io.github.ppgerard.mevsme.gym.rest.RestBar
 import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.Page
@@ -138,9 +141,9 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
     val next = remember(all, sets) { nextSet(all, sets) }
     val planned = all.sumOf { it.plannedSets }
 
-    Page(current.name, back, actions = { Button({ finishing = true }, Modifier.padding(end = 12.dp)) { Text("Finish") } }) { padding ->
+    Page(current.name, back, bar = { RestBar(settings ?: Settings(), db.settings(), write) }, actions = { Button({ finishing = true }, Modifier.padding(end = 12.dp)) { Text("Finish") } }) { padding ->
         LazyColumn(
-            Modifier.padding(padding).imePadding(), contentPadding = PaddingValues(12.dp, 0.dp, 12.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.padding(padding).consumeWindowInsets(padding).imePadding(), contentPadding = PaddingValues(12.dp, 0.dp, 12.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { Text("${minutes(current.startedAt)} · ${sets.size} of ${count(planned, "set")}", Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant) }
             val blocks = all.groupBy { it.block }.toSortedMap().values.toList()

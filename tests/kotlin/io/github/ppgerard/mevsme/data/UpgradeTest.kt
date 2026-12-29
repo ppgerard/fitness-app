@@ -15,13 +15,13 @@ import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.gym.Planned
+import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Instant
 
 /** Upgrades a database file that holds a workout, then reads it with the current app. Add a step for each new version. */
 @RunWith(AndroidJUnit4::class)
@@ -49,7 +49,11 @@ class UpgradeTest {
 
     @Test fun `version 1 upgrades to the current version and keeps the workout`() = runBlocking {
         helper.createDatabase(1).apply { fillVersion1(); close() }
-        helper.runMigrationsAndValidate(2).close()
+        helper.runMigrationsAndValidate(2).apply {
+            execSQL("INSERT INTO set_comment (sessionExerciseId, number, text) VALUES (1, 1, 'Pain here')")
+            close()
+        }
+        helper.runMigrationsAndValidate(3).close()
 
         val db = current()
         val gym = db.gym()
@@ -60,6 +64,7 @@ class UpgradeTest {
         assertEquals("2027-01-04", gym.session(1)!!.day.toString())
         assertEquals(listOf(LoggedSet(1, 1, 132.5, WeightUnit.LB, reps = 8, rir = 2, loggedAt = Instant.ofEpochMilli(1500))), gym.sets(1))
 
+        assertEquals("Pain here", gym.comments(1).single().text)
         gym.save(PinnedComment(1, text = "Seat 4"))
         assertEquals("The new tables work", "Seat 4", gym.pinned(1).single().text)
         db.close()

@@ -1,5 +1,8 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -12,6 +15,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.data.WeightUnit.KG
 import io.github.ppgerard.mevsme.data.WeightUnit.LB
@@ -20,6 +24,9 @@ import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.short
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -27,8 +34,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Instant
-import java.time.ZoneOffset
+import org.robolectric.Shadows
 
 @RunWith(AndroidJUnit4::class)
 class SessionScreenTest : ScreenTest() {
@@ -178,5 +184,37 @@ class SessionScreenTest : ScreenTest() {
         screen.onNodeWithText("Last time, set 2").assertIsDisplayed()
         screen.onNodeWithText("Pain here").assertIsDisplayed()
         waitGone("Today")
+    }
+
+    @Test fun `the rest starts by hand, is changed while it runs, and sets the alarm of the phone`() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        fun secondsLeft() = alarms.nextAlarmClock?.let { ((it.triggerTime - System.currentTimeMillis()) / 1000.0).roundToInt() }
+        fun settings() = runBlocking { db.settings().get() }
+        Shadows.shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        startSession()
+        check("A1 set 1")
+        waitLogged("60 × 8")
+        assertNull("Logging a set does not start it", settings().restEndsAt)
+
+        waitFor("2:00")
+        tap("+10")
+        waitFor("2:10")
+        assertNull("Changing the time does not start it", secondsLeft())
+        tap("Rest")
+        waitFor("Stop")
+        assertEquals(130.0, secondsLeft()!!.toDouble(), 2.0)
+        repeat(2) { tap("−10") }
+        screen.waitForIdle()
+        assertEquals(110.0, secondsLeft()!!.toDouble(), 3.0)
+        assertEquals("The time really used is kept", 110, settings().restSeconds)
+        tap("Stop")
+        waitFor("1:50")
+        assertNull(secondsLeft())
+
+        tapIcon("Rest time")
+        tap("3:00")
+        waitGone("5:00")
+        assertEquals(180, settings().restSeconds)
     }
 }
