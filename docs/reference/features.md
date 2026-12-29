@@ -20,7 +20,8 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 ## Gym
 - Several routines are stored, of 2 to 5 workouts each. One is active; switching keeps everything.
 - You pick the workout; the list shows when each was last done.
-- A set records weight, reps and RIR. Also bodyweight sets (added or assisted weight) and timed sets.
+- An exercise has two choices. Load: weight, or bodyweight (then the weight of a set is optional, added or assisted). Count: reps or time.
+  They are fixed once a set is logged. A set also records the RIR.
 - Supersets: exercises done in alternation, usually with a short rest between them. Their numbers of sets may differ (3 and 2).
   Exercises and sets can be done and logged in any order: the app does not point at the next one.
   They are shown by a bracket and labels (A1, A2), never by colour alone.

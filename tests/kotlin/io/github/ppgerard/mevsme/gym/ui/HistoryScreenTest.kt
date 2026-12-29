@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.data.WeightUnit.KG
 import io.github.ppgerard.mevsme.data.WeightUnit.LB
+import io.github.ppgerard.mevsme.gym.Load
 import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.SetComment
@@ -44,7 +45,7 @@ class HistoryScreenTest : ScreenTest() {
             id
         }.last()
     }
-    private fun sets(session: Long) = runBlocking { gym.sessionExercises(session).flatMap { gym.sets(it.id) } }.map { it.short(null) }
+    private fun sets(session: Long) = runBlocking { gym.sessionExercises(session).flatMap { gym.sets(it.id) } }.map { it.short(null, Load.WEIGHT) }
     private fun type(field: String, text: String) = screen.onNodeWithContentDescription(field).performTextReplacement(text)
     private fun open() {
         waitFor("Start")

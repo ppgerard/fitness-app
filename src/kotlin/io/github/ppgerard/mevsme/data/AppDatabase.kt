@@ -38,6 +38,7 @@ import java.time.LocalDate
         AutoMigration(1, 2), // adds the comments
         AutoMigration(2, 3), // adds the rest countdown and the date of the last export to the settings
         AutoMigration(3, 4), // adds the theme to the settings
+        AutoMigration(4, 5), // no change of the tables: a kind of exercise, WEIGHT_TIMED, that older versions of the app cannot read
     ],
 )
 @ColumnTypeConverters(Converters::class)
@@ -46,7 +47,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun gym(): GymDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val FILE = "mevsme.db"
 
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */

@@ -21,15 +21,15 @@ fun entry(ref: SetRef, kind: ExerciseKind, unit: WeightUnit, input: SetInput, la
     val weight = shown?.let { if (assisted) -it else it }
     val amount = if (input.amount.isBlank()) last?.let { it.reps ?: it.seconds } else input.amount.trim().toIntOrNull()
     val rir = input.rir.trim().toIntOrNull()
-    val timed = kind == ExerciseKind.TIMED
+    val timed = kind.count == Count.TIME
     val missing = when {
-        weight == null && (kind == ExerciseKind.WEIGHT || input.weight.isNotBlank()) -> Field.WEIGHT
+        weight == null && (kind.load == Load.WEIGHT || input.weight.isNotBlank()) -> Field.WEIGHT
         amount == null || amount < 1 -> Field.AMOUNT
         rir == null && input.rir.isNotBlank() -> Field.RIR
         else -> null
     }
     if (missing != null) return Entry(null, missing)
-    val noWeight = weight == null || (weight == 0.0 && kind != ExerciseKind.WEIGHT)
+    val noWeight = weight == null || (weight == 0.0 && kind.load == Load.BODYWEIGHT)
     return Entry(
         LoggedSet(
             ref.sessionExerciseId, ref.number, weight.takeUnless { noWeight }, unit.takeUnless { noWeight },
@@ -45,9 +45,10 @@ fun parseWeight(text: String): Double? = text.trim().replace(',', '.').toDoubleO
 /** 60.0 is "60", 22.5 is "22.5". */
 fun formatWeight(weight: Double): String = String.format(Locale.ROOT, "%.2f", weight).trimEnd('0').trimEnd('.')
 
-/** "60 × 8", "-20 × 6", "12" for bodyweight reps, "45 s". The unit is told when it is not [unit]. */
-fun LoggedSet.short(unit: WeightUnit?): String {
-    val load = weight?.let { formatWeight(it) + if (this.unit != unit) " ${this.unit!!.name.lowercase()}" else "" }
+/** "60 × 8", "45 s"; with bodyweight "12", "+10 × 6", "-20 × 6". The unit is told when it is not [unit]. */
+fun LoggedSet.short(unit: WeightUnit?, load: Load): String {
+    val sign = if (load == Load.BODYWEIGHT && weight != null && weight > 0) "+" else ""
+    val weight = weight?.let { sign + formatWeight(it) + if (this.unit != unit) " ${this.unit!!.name.lowercase()}" else "" }
     val amount = reps?.toString() ?: "$seconds s"
-    return listOfNotNull(load, amount).joinToString(" × ")
+    return listOfNotNull(weight, amount).joinToString(" × ")
 }

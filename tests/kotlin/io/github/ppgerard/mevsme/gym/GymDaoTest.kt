@@ -164,13 +164,15 @@ class GymDaoTest {
         val kinds = ExerciseKind.entries
         val workout = workout(*kinds.map { listOf(Planned(exercise(it.name, it), 3)) }.toTypedArray())
         val rows = gym.sessionExercises(session(workout, monday)).map { it.id }
-        val (weight, body, timed) = rows
+        val (weight, body, weightTimed, timed) = rows
         val set = { id: Long -> LoggedSet(id, 1, loggedAt = monday) }
 
         gym.logSet(set(weight).copy(weight = 80.0, unit = KG, reps = 5))
         gym.logSet(set(body).copy(reps = 10))
         gym.logSet(set(body).copy(number = 2, reps = 10, weight = -20.0, unit = KG))
         gym.logSet(set(timed).copy(seconds = 45))
+        gym.logSet(set(timed).copy(number = 2, seconds = 40, weight = 10.0, unit = KG))
+        gym.logSet(set(weightTimed).copy(seconds = 45, weight = 30.0, unit = KG))
         val logged = rows.map { gym.sets(it) }
 
         fails("no weight") { gym.logSet(set(weight).copy(reps = 5)) }
@@ -179,6 +181,8 @@ class GymDaoTest {
         fails("a negative weight") { gym.logSet(set(weight).copy(weight = -80.0, unit = KG, reps = 5)) }
         fails("no time") { gym.logSet(set(timed)) }
         fails("reps on a timed set") { gym.logSet(set(timed).copy(seconds = 45, reps = 5)) }
+        fails("no weight on a carry") { gym.logSet(set(weightTimed).copy(seconds = 45)) }
+        fails("reps on a carry") { gym.logSet(set(weightTimed).copy(weight = 30.0, unit = KG, reps = 5)) }
         fails("an unknown exercise") { gym.logSet(set(999).copy(reps = 5)) }
         assertEquals("Refused sets change nothing", logged, rows.map { gym.sets(it) })
     }

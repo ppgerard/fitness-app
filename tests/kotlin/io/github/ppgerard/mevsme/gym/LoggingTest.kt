@@ -20,6 +20,9 @@ class LoggingTest {
         assertEquals("0 is no added weight", LoggedSet(1, 1, reps = 12, loggedAt = now), log(ExerciseKind.BODYWEIGHT, SetInput("0", "12")).set)
         assertEquals(LoggedSet(1, 1, -20.0, KG, reps = 6, loggedAt = now), log(ExerciseKind.BODYWEIGHT, SetInput("20", "6"), assisted = true).set)
         assertEquals(LoggedSet(1, 1, seconds = 45, loggedAt = now), log(ExerciseKind.TIMED, SetInput("", "45")).set)
+        assertEquals(LoggedSet(1, 1, 30.0, KG, seconds = 45, loggedAt = now), log(ExerciseKind.WEIGHT_TIMED, SetInput("30", "45")).set)
+        assertEquals("A carry needs its weight", Field.WEIGHT, log(ExerciseKind.WEIGHT_TIMED, SetInput("", "45")).missing)
+        assertEquals("A helped hold", LoggedSet(1, 1, -20.0, KG, seconds = 45, loggedAt = now), log(ExerciseKind.TIMED, SetInput("20", "45"), assisted = true).set)
         assertEquals("An empty bar", 0.0, log(ExerciseKind.WEIGHT, SetInput("0", "8")).set!!.weight!!, 0.0)
     }
 
@@ -48,15 +51,18 @@ class LoggingTest {
     @Test fun `every set that can be typed is accepted by the database`() {
         val inputs = listOf("", "0", "20", "x").flatMap { w -> listOf("", "0", "5").flatMap { a -> listOf("", "0", "3").map { r -> SetInput(w, a, r) } } }
         for (kind in ExerciseKind.entries) for (assisted in listOf(false, true)) for (input in inputs) {
-            if (assisted && kind != ExerciseKind.BODYWEIGHT) continue // the screen only offers a help on bodyweight exercises
+            if (assisted && kind.load == Load.WEIGHT) continue // the screen only offers a help on bodyweight exercises
             log(kind, input, assisted = assisted).set?.let { assertNull("$kind $input", it.problem(kind)) }
         }
     }
 
     @Test fun `a set is told in short`() {
-        assertEquals(listOf("60 × 8", "60 kg × 8", "22.5 × 8"), listOf(set(1, 1).short(KG), set(1, 1).short(LB), set(1, 1).copy(weight = 22.5).short(KG)))
-        assertEquals("-20 × 6", LoggedSet(1, 1, -20.0, KG, reps = 6, loggedAt = now).short(KG))
-        assertEquals(listOf("12", "45 s"), listOf(LoggedSet(1, 1, reps = 12, loggedAt = now), LoggedSet(1, 1, seconds = 45, loggedAt = now)).map { it.short(KG) })
+        assertEquals(listOf("60 × 8", "60 kg × 8", "22.5 × 8"), listOf(set(1, 1).short(KG, Load.WEIGHT), set(1, 1).short(LB, Load.WEIGHT), set(1, 1).copy(weight = 22.5).short(KG, Load.WEIGHT)))
+        val body = LoggedSet(1, 1, reps = 6, loggedAt = now)
+        assertEquals(listOf("6", "+10 × 6", "-20 × 6"), listOf(null, 10.0, -20.0).map { body.copy(weight = it, unit = it?.let { KG }).short(KG, Load.BODYWEIGHT) })
+        val timed = LoggedSet(1, 1, seconds = 45, loggedAt = now)
+        assertEquals(listOf("45 s", "+10 kg × 45 s"), listOf(timed, timed.copy(weight = 10.0, unit = KG)).map { it.short(null, Load.BODYWEIGHT) })
+        assertEquals("30 × 45 s", timed.copy(weight = 30.0, unit = KG).short(KG, Load.WEIGHT))
         assertEquals(listOf("100", "102.25", "0"), listOf(100.0, 102.25, 0.0).map(::formatWeight))
     }
 }

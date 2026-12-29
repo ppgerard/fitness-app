@@ -98,9 +98,11 @@ import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.data.WeightUnit
+import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.Field
+import io.github.ppgerard.mevsme.gym.Load
 import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.gym.Session
@@ -114,6 +116,7 @@ import io.github.ppgerard.mevsme.gym.label
 import io.github.ppgerard.mevsme.gym.rest.RestBar
 import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
+import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
 import java.time.Instant
@@ -173,6 +176,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
     val leave = { focus.clearFocus(); back() }
     BackHandler(onBack = leave)
     val all = entries ?: return
+    if (exercises.isEmpty() && all.isNotEmpty()) return // their names are still being read: no empty cards
     val unit = settings?.unit ?: WeightUnit.KG
     val logged = all.sumOf { it.sets.size }
     val removeSet: (SessionEntry, String, Int) -> Unit = { entry, label, number -> write {
@@ -210,7 +214,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
                             val row = entry.row
                             val exercise = exercises[row.exerciseId] ?: return@forEachIndexed
                             val label = label(blocks.indexOf(block), place, block.size)
-                            if (!editing) { DoneExercise(label, exercise.name, entry); return@forEachIndexed }
+                            if (!editing) { DoneExercise(label, exercise, entry); return@forEachIndexed }
                             val last by produceState(emptyList<LoggedSet>(), row.id) { value = gym.lastSets(row.exerciseId, id) }
                             val lastComments by produceState(emptyList<SetComment>(), row.id) { value = gym.lastComments(row.exerciseId, id) }
                             val notes = Notes(
@@ -264,16 +268,16 @@ fun List<Int>.resized(count: Int, at: Int?): List<Int> = toMutableList().apply {
 
 /** One exercise of a finished session, to read: the sets that were done and what was said about them. */
 @Composable
-private fun DoneExercise(label: String, name: String, entry: SessionEntry) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun DoneExercise(label: String, exercise: Exercise, entry: SessionEntry) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Title(label, name)
+    Title(label, exercise.name)
     if (entry.sets.isEmpty()) Text("Not done", color = muted)
     val comments = entry.comments.associate { it.number to it.text }
     for (number in 1..entry.count) {
         val set = entry.sets.find { it.number == number }
         if (set != null) Row(Modifier.padding(start = 28.dp), Arrangement.spacedBy(12.dp)) {
             Text("$number", Modifier.width(16.dp), muted)
-            Text(set.short(null), Modifier.weight(1f), fontWeight = FontWeight.Medium)
+            Text(set.short(null, exercise.kind.load), Modifier.weight(1f), fontWeight = FontWeight.Medium)
             set.rir?.let { Text("RIR $it", color = muted) }
         }
         comments[number]?.let { NoteLine(if (set == null) "Set $number" else "Comment", it, null) }
@@ -286,7 +290,7 @@ private fun ExerciseLog(
     label: String, exercise: Exercise, entry: SessionEntry, unit: WeightUnit, last: List<LoggedSet>, notes: Notes, touched: Int?, endedAt: Instant?,
     log: (LoggedSet) -> Unit, unlog: (Int) -> Unit, addSet: () -> Unit, removeSet: (Int) -> Unit, edit: () -> Unit, remove: () -> Unit,
 ) {
-    val body = exercise.kind == ExerciseKind.BODYWEIGHT
+    val body = exercise.kind.load == Load.BODYWEIGHT
     var menu by remember { mutableStateOf(false) }
     var chosenHelp by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var pinning by rememberSaveable { mutableStateOf(false) }
@@ -321,7 +325,7 @@ private fun ExerciseLog(
             Head("Set", Modifier.width(30.dp))
             Head("Last time", Modifier.weight(1.4f))
             Head(if (!body) name else if (assisted) "− $name" else "+ $name", Modifier.weight(1.1f))
-            Head(if (exercise.kind == ExerciseKind.TIMED) "Seconds" else "Reps", Modifier.weight(0.95f))
+            Head(if (exercise.kind.count == Count.TIME) "Seconds" else "Reps", Modifier.weight(0.95f))
             Head("RIR", Modifier.weight(0.7f))
             Head("", Modifier.width(48.dp))
         }
@@ -432,7 +436,7 @@ private fun NoteField(label: String, stored: String?, save: (String) -> Unit, fo
 
 @Composable
 private fun Head(text: String, modifier: Modifier) =
-    Text(text, modifier, MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    OneLine(text, modifier, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.typography.labelMedium)
 
 private fun LoggedSet.input() = SetInput(weight?.let { formatWeight(abs(it)) }.orEmpty(), (reps ?: seconds).toString(), rir?.toString().orEmpty())
 
@@ -488,12 +492,12 @@ private fun SetRow(
             }
         }
         Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(last?.short(unit) ?: "–", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1)
+            OneLine(last?.short(unit, kind.load) ?: "–", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             last?.rir?.let { Text("RIR $it", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant) }
         }
         val sameUnit = last?.unit == unit
         NumberField(weight, hint?.weight?.takeIf { sameUnit }, "Weight, $name", 1.1f, fields.getValue(Field.WEIGHT), missing == Field.WEIGHT, KeyboardType.Decimal, null)
-        NumberField(amount, hint?.amount, (if (kind == ExerciseKind.TIMED) "Seconds, " else "Reps, ") + name, 0.95f, fields.getValue(Field.AMOUNT), missing == Field.AMOUNT, KeyboardType.Number, null)
+        NumberField(amount, hint?.amount, (if (kind.count == Count.TIME) "Seconds, " else "Reps, ") + name, 0.95f, fields.getValue(Field.AMOUNT), missing == Field.AMOUNT, KeyboardType.Number, null)
         NumberField(rir, null, "RIR, $name", 0.7f, fields.getValue(Field.RIR), missing == Field.RIR, KeyboardType.Number, check)
         Surface(
             onClick = { if (checked) unlog() else check() }, Modifier.size(48.dp).padding(3.dp), shape = MaterialTheme.shapes.small,
@@ -524,7 +528,9 @@ private fun RowScope.NumberField(
             text.edit { selectAll() }
         }
     }
-    val style = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface, textAlign = TextAlign.Center)
+    val normal = MaterialTheme.typography.titleMedium
+    val long = text.text.ifEmpty { hint.orEmpty() }.length > 4 // "132.5" must fit, on a phone set to large text too
+    val style = normal.copy(color = colors.onSurface, textAlign = TextAlign.Center, fontSize = if (long) normal.fontSize * 0.8f else normal.fontSize)
     BasicTextField(
         text,
         Modifier.weight(width).height(46.dp).focusRequester(focus).semantics { contentDescription = description },

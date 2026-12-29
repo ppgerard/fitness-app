@@ -24,7 +24,7 @@ class SettingsScreenTest : ScreenTest() {
     @Test fun `the theme is chosen, and the rest stays as it was`() {
         runBlocking { db.settings().edit { it.copy(unit = WeightUnit.LB) } }
         tapIcon("Settings")
-        waitFor("✓ As the phone")
+        waitFor("✓ Auto")
         tap("Dark")
         waitFor("✓ Dark")
         assertEquals(Theme.DARK to WeightUnit.LB, runBlocking { db.settings().get() }.let { it.theme to it.unit })

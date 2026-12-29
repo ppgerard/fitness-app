@@ -27,6 +27,7 @@ import io.github.ppgerard.mevsme.data.WeightUnit.KG
 import io.github.ppgerard.mevsme.data.WeightUnit.LB
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
+import io.github.ppgerard.mevsme.gym.Load
 import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.short
@@ -69,7 +70,7 @@ class SessionScreenTest : ScreenTest() {
         screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Log $set"))
         tapIcon("Log $set")
     }
-    private fun logged() = runBlocking { gym.observeEntries(gym.openSession()!!.id).first() }.flatMap { it.sets }.sortedBy { it.loggedAt }.map { it.short(KG) + (it.rir?.let { r -> " @$r" } ?: "") }
+    private fun logged() = runBlocking { gym.observeEntries(gym.openSession()!!.id).first() }.flatMap { it.sets }.sortedBy { it.loggedAt }.map { it.short(KG, Load.WEIGHT) + (it.rir?.let { r -> " @$r" } ?: "") }
     private fun waitLogged(vararg sets: String) {
         val error = runCatching { screen.waitUntil(5_000) { logged() == sets.toList() } }.exceptionOrNull()
         assertEquals("$error", sets.toList(), logged())

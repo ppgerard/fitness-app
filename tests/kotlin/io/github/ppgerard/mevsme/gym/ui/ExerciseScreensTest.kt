@@ -1,16 +1,23 @@
 package io.github.ppgerard.mevsme.gym.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ppgerard.mevsme.gym.Count
+import io.github.ppgerard.mevsme.gym.Load
+import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.Routine
 import io.github.ppgerard.mevsme.gym.RoutineWorkout
+import java.time.Instant
+import java.time.ZoneOffset
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -65,6 +72,36 @@ class ExerciseScreensTest : ScreenTest() {
         waitFor("Flat bench press")
         screen.onNodeWithText("Chest, triceps").assertIsDisplayed()
         assertEquals(2, runBlocking { gym.exercises() }.size)
+    }
+
+    @Test fun `the load and the count are two choices, fixed once a set is logged`() {
+        fun choose(text: String) { button(text).performScrollTo().performClick(); waitFor("✓ $text") }
+        tapIcon("New exercise")
+        waitFor("✓ Weight")
+        waitFor("✓ Reps")
+        nameField().performTextInput("Farmer's walk")
+        choose("Time")
+        waitFor("✓ Weight") // the other choice stays
+        saveAndLeave()
+        waitFor("Farmer's walk")
+        screen.onNodeWithText("Time").assertIsDisplayed()
+        val walk = runBlocking { gym.exerciseNamed("Farmer's walk")!! }
+        assertEquals(Load.WEIGHT to Count.TIME, walk.kind.load to walk.kind.count)
+
+        tap("Farmer's walk")
+        choose("Bodyweight")
+        saveAndLeave()
+        waitFor("Bodyweight\nTime")
+
+        runBlocking {
+            val workout = gym.addWorkout(gym.addRoutine("Routine"), "Upper").also { gym.setPlan(it, listOf(listOf(Planned(walk.id, 1)))) }
+            val session = gym.startSession(workout, Instant.now(), ZoneOffset.UTC)
+            gym.logSet(LoggedSet(gym.sessionExercises(session).single().id, 1, seconds = 45, loggedAt = Instant.now()))
+        }
+        tap("Farmer's walk")
+        waitFor("Edit exercise")
+        assertEquals("Both choices say so", 2, screen.onAllNodesWithText("Fixed, because sets are logged.").fetchSemanticsNodes().size)
+        listOf("Weight", "Reps").forEach { button(it).assertIsNotEnabled() }
     }
 
     @Test fun `an exercise is deleted, but not when a routine uses it`() {

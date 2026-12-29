@@ -9,7 +9,7 @@ fun parseLibrary(text: String): List<LibraryExercise> = text.lines()
         val parts = line.split("|").map { it.trim() }
         require(parts.size == 4) { "4 fields expected: $line" }
         val (name, kind, primary, secondary) = parts
-        LibraryExercise(Exercise(name = name, kind = ExerciseKind.valueOf(kind.uppercase())), muscles(primary), muscles(secondary))
+        LibraryExercise(Exercise(name = name, kind = ExerciseKind.valueOf(kind.uppercase().replace(' ', '_'))), muscles(primary), muscles(secondary))
     }
 
 private fun muscles(text: String): Set<Muscle> =

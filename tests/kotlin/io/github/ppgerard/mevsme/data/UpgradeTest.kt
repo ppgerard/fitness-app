@@ -9,8 +9,10 @@ import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
+import io.github.ppgerard.mevsme.gym.Load
 import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.PinnedComment
@@ -36,7 +38,7 @@ class UpgradeTest {
     private fun current() = Room.databaseBuilder<AppDatabase>(context, file.name).setDriver(AndroidSQLiteDriver()).build()
 
     private fun SQLiteConnection.fillVersion1() = listOf(
-        "INSERT INTO exercise (id, name, kind, unit) VALUES (1, 'Press', 'WEIGHT', 'LB'), (2, 'Row', 'WEIGHT', NULL)",
+        "INSERT INTO exercise (id, name, kind, unit) VALUES (1, 'Press', 'WEIGHT', 'LB'), (2, 'Row', 'WEIGHT', NULL), (3, 'Plank', 'TIMED', NULL)",
         "INSERT INTO exercise_muscle (exerciseId, muscle, isPrimary) VALUES (1, 'CHEST', 1), (1, 'TRICEPS', 0)",
         "INSERT INTO routine (id, name, position) VALUES (1, 'Routine', 0)",
         "INSERT INTO settings (id, unit, activeRoutineId) VALUES (1, 'LB', 1)",
@@ -55,11 +57,12 @@ class UpgradeTest {
         }
         helper.runMigrationsAndValidate(3).apply { execSQL("UPDATE settings SET restSeconds = 90"); close() }
         helper.runMigrationsAndValidate(4).close()
+        helper.runMigrationsAndValidate(5).close()
 
         val db = current()
         val gym = db.gym()
         assertEquals(Settings(unit = WeightUnit.LB, activeRoutineId = 1, restSeconds = 90, theme = Theme.PHONE), db.settings().stored())
-        assertEquals(listOf(Exercise(1, "Press", ExerciseKind.WEIGHT, WeightUnit.LB), Exercise(2, "Row")), gym.exercises())
+        assertEquals(listOf(Exercise(1, "Press", ExerciseKind.WEIGHT, WeightUnit.LB), Exercise(2, "Row"), Exercise(3, "Plank", ExerciseKind.of(Load.BODYWEIGHT, Count.TIME))).sortedBy { it.name }, gym.exercises())
         assertEquals(mapOf(Muscle.CHEST to true, Muscle.TRICEPS to false), gym.muscles(1).associate { it.muscle to it.isPrimary })
         assertEquals(listOf(listOf(Planned(1, 3), Planned(2, 2))), gym.plan(1))
         assertEquals("2027-01-04", gym.session(1)!!.day.toString())

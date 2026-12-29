@@ -37,22 +37,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
+import io.github.ppgerard.mevsme.gym.Load
 import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Page
 
-val ExerciseKind.label
-    get() = when (this) {
-        ExerciseKind.WEIGHT -> "Weight"
-        ExerciseKind.BODYWEIGHT -> "Bodyweight"
-        ExerciseKind.TIMED -> "Time"
-    }
+val Load.label get() = if (this == Load.WEIGHT) "Weight" else "Bodyweight"
+val Count.label get() = if (this == Count.REPS) "Reps" else "Time"
+
+/** What is not the usual weight and reps, one under the other. Null when there is nothing to say. */
+private val ExerciseKind.special
+    get() = listOfNotNull(load.label.takeIf { load != Load.WEIGHT }, count.label.takeIf { count != Count.REPS }).joinToString("\n").ifEmpty { null }
 
 @Composable
 fun ExercisesScreen(gym: GymDao, bar: @Composable () -> Unit, open: (Long) -> Unit) {
@@ -134,7 +137,7 @@ private fun ExerciseCard(exercise: Exercise, muscles: List<ExerciseMuscle>, rank
             }
             if (rank > 0) Box(Modifier.size(28.dp).background(colors.primary, CircleShape), Alignment.Center) {
                 Text("$rank", color = colors.onPrimary, style = MaterialTheme.typography.labelLarge)
-            } else if (exercise.kind != ExerciseKind.WEIGHT) Text(exercise.kind.label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            } else exercise.kind.special?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.End) }
         }
     }
 }

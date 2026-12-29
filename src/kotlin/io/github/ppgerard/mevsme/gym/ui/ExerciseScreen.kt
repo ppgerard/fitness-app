@@ -34,9 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.data.WeightUnit
+import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.GymDao
+import io.github.ppgerard.mevsme.gym.Load
 import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.ui.Block
@@ -119,11 +121,15 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
                 }
             }
             OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("Pinned note: seat, grip...") }, supportingText = { Text("Shown in every workout with this exercise.") })
-            Block("Measured by", if (kindIsFixed) "Fixed, because sets are logged." else null) {
-                Segments(ExerciseKind.entries, kind, { it.label }, !kindIsFixed) { kind = it }
+            val fixed = "Fixed, because sets are logged.".takeIf { kindIsFixed }
+            Block("Load", fixed ?: if (kind.load == Load.WEIGHT) "Each set has a weight." else "A set can also have a weight, added or as a help.") {
+                Segments(Load.entries, kind.load, { it.label }, !kindIsFixed) { kind = ExerciseKind.of(it, kind.count) }
             }
-            Block("Weight in", null) {
-                Segments(listOf(null) + WeightUnit.entries, unit, { it?.name?.lowercase() ?: "As the app" }) { unit = it }
+            Block("Count", fixed) {
+                Segments(Count.entries, kind.count, { it.label }, !kindIsFixed) { kind = ExerciseKind.of(kind.load, it) }
+            }
+            Block("Weight in", "Auto: as in the settings of the app.") {
+                Segments(listOf(null) + WeightUnit.entries, unit, { it?.name?.lowercase() ?: "Auto" }) { unit = it }
             }
             if (id != 0L) TextButton({ deleting = true }, Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Delete this exercise", color = MaterialTheme.colorScheme.onSurfaceVariant)

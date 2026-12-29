@@ -1,5 +1,5 @@
 # The exercises present at the first start of the app. All can be edited or deleted in the app.
-# name | kind (weight, bodyweight, timed) | primary muscles | secondary muscles
+# name | kind (weight, bodyweight, weight timed, timed: with bodyweight) | primary muscles | secondary muscles
 # A set counts 1 for each primary muscle and 0.5 for each secondary one.
 
 # Chest

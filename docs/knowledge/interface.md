@@ -9,6 +9,8 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - Never colour alone. A choice has a check mark. A primary muscle is full and marked "1"; a secondary one is an outline and marked "½".
 - The body drawing (`gym/ui/BodyMap.kt`) shows muscles wherever they matter: exercise list, exercise, later the weekly sets.
 - No animation between screens.
+- Check each screen with large text too (`adb shell settings put system font_scale 1.3`, `wm density 520`): the real phone writes larger than the virtual one,
+  and cut the label of a button (2026-12-29). A one-line label uses `OneLine` (`ui/Parts.kt`), which shrinks instead of losing a word.
 - The icon of a "New" button carries its label: the button hides its text from screen readers.
 - Workout screen: one line per set, last time's values next to it, a large check mark to log it. The boxes propose last time's values in grey:
   a check without typing logs them. RIR is never proposed. No mark on the next set: the order of the exercises is free.

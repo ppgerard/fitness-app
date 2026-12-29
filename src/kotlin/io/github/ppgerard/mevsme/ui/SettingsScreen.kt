@@ -42,7 +42,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-private val THEMES = mapOf(Theme.PHONE to "As the phone", Theme.LIGHT to "Light", Theme.DARK to "Dark")
+private val THEMES = mapOf(Theme.PHONE to "Auto", Theme.LIGHT to "Light", Theme.DARK to "Dark")
 
 @Composable
 fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
@@ -53,7 +53,7 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
             Block("Weights in", "An exercise can use the other unit. A logged set keeps the unit it was entered in.") {
                 Segments(WeightUnit.entries, settings.unit, { it.name.lowercase() }) { unit -> write { db.settings().edit { it.copy(unit = unit) } } }
             }
-            Block("Theme", null) {
+            Block("Theme", "Auto: light or dark, as the phone.") {
                 Segments(Theme.entries, settings.theme, { THEMES.getValue(it) }) { theme -> write { db.settings().edit { it.copy(theme = theme) } } }
             }
             RestAlertBlock()

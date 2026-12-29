@@ -16,7 +16,18 @@ import java.time.LocalDate
 // - a session is one workout done on one day (what you did).
 // The names of the enum values are stored: renaming one needs a migration.
 
-enum class ExerciseKind { WEIGHT, BODYWEIGHT, TIMED }
+/** What is lifted. With BODYWEIGHT, the weight of a set is optional: added, or a help when negative. */
+enum class Load { WEIGHT, BODYWEIGHT }
+
+/** What is counted. */
+enum class Count { REPS, TIME }
+
+/** The two choices that say what a set is made of, stored as one word. */
+enum class ExerciseKind(val load: Load, val count: Count) {
+    WEIGHT(Load.WEIGHT, Count.REPS), BODYWEIGHT(Load.BODYWEIGHT, Count.REPS), WEIGHT_TIMED(Load.WEIGHT, Count.TIME), TIMED(Load.BODYWEIGHT, Count.TIME);
+
+    companion object { fun of(load: Load, count: Count) = entries.first { it.load == load && it.count == count } }
+}
 
 enum class Muscle {
     CHEST, FRONT_DELTS, SIDE_DELTS, REAR_DELTS, ROTATOR_CUFF, LATS, UPPER_BACK, TRAPS, LOWER_BACK,
@@ -133,12 +144,12 @@ data class LoggedSet(
         number < 1 -> "set numbers start at 1"
         (weight == null) != (unit == null) -> "a weight needs a unit"
         rir != null && rir < 0 -> "RIR is negative"
-        kind == ExerciseKind.TIMED && (seconds == null || seconds < 1) -> "no time"
-        kind == ExerciseKind.TIMED && reps != null -> "reps on a timed exercise"
-        kind != ExerciseKind.TIMED && (reps == null || reps < 1) -> "no reps"
-        kind != ExerciseKind.TIMED && seconds != null -> "time on an exercise with reps"
-        kind == ExerciseKind.WEIGHT && weight == null -> "no weight"
-        kind != ExerciseKind.BODYWEIGHT && weight != null && weight < 0 -> "the weight is negative"
+        kind.count == Count.TIME && (seconds == null || seconds < 1) -> "no time"
+        kind.count == Count.TIME && reps != null -> "reps on a timed exercise"
+        kind.count == Count.REPS && (reps == null || reps < 1) -> "no reps"
+        kind.count == Count.REPS && seconds != null -> "time on an exercise with reps"
+        kind.load == Load.WEIGHT && weight == null -> "no weight"
+        kind.load == Load.WEIGHT && weight!! < 0 -> "the weight is negative"
         else -> null
     }
 }

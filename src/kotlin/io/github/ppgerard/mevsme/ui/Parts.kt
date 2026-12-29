@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -34,11 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.ppgerard.mevsme.R
 
 /** Runs a change of the data to its end, in order, even when the screen that asked for it closes. */
@@ -107,6 +112,11 @@ fun Block(title: String, note: String?, content: @Composable ColumnScope.() -> U
     }
 }
 
+/** A short text in a narrow place. Too long, or on a phone set to large text, it gets smaller: no word is lost. */
+@Composable
+fun OneLine(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current) =
+    Text(text, modifier, color, TextAutoSize.StepBased(6.sp, style.fontSize, 1.sp), textAlign = TextAlign.Center, maxLines = 1, style = style)
+
 /** One choice among a few, side by side. The chosen one has a check mark. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +124,7 @@ fun <T> Segments(options: List<T>, chosen: T, label: (T) -> String, enabled: Boo
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
         options.forEachIndexed { i, option ->
             SegmentedButton(option == chosen, { choose(option) }, SegmentedButtonDefaults.itemShape(i, options.size), enabled = enabled, icon = {}) {
-                Text(if (option == chosen) "✓ " + label(option) else label(option), maxLines = 1)
+                OneLine(if (option == chosen) "✓ " + label(option) else label(option))
             }
         }
     }
