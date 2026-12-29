@@ -9,12 +9,10 @@ import androidx.room3.Update
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
-/** An exercise and its number of sets, as planned in a workout. */
-data class Planned(val exerciseId: Long, val sets: Int)
-
-data class LastDone(val workoutId: Long, val startedAt: Instant)
+data class LastDone(val workoutId: Long, val day: LocalDate)
 
 @Dao
 interface GymDao {
@@ -63,6 +61,9 @@ interface GymDao {
     @Update suspend fun update(routine: Routine)
     @Delete suspend fun delete(routine: Routine)
     @Query("SELECT * FROM routine ORDER BY position, id") suspend fun routines(): List<Routine>
+    @Query("SELECT * FROM routine ORDER BY position, id") fun observeRoutines(): Flow<List<Routine>>
+    @Query("SELECT * FROM routine_workout ORDER BY position, id") fun observeWorkouts(): Flow<List<RoutineWorkout>>
+    @Query("SELECT * FROM routine_exercise ORDER BY workoutId, block, place") fun observePlans(): Flow<List<RoutineExercise>>
     @Insert suspend fun insert(workout: RoutineWorkout): Long
     @Update suspend fun update(workout: RoutineWorkout)
     @Delete suspend fun delete(workout: RoutineWorkout)
@@ -73,24 +74,42 @@ interface GymDao {
     @Insert suspend fun insertPlan(rows: List<RoutineExercise>)
 
     /** The blocks of a workout, in order. A block of several exercises is a superset. */
-    suspend fun plan(workoutId: Long): List<List<Planned>> =
-        plannedRows(workoutId).groupBy { it.block }.values.map { rows -> rows.map { Planned(it.exerciseId, it.sets) } }
+    suspend fun plan(workoutId: Long): Plan = plannedRows(workoutId).toPlan()
+
+    /** Changes the stored plan, not the one on the screen: quick taps add up. */
+    @Transaction
+    suspend fun editPlan(workoutId: Long, change: (Plan) -> Plan) = setPlan(workoutId, change(plan(workoutId)))
 
     @Transaction
-    suspend fun setPlan(workoutId: Long, blocks: List<List<Planned>>) {
+    suspend fun addRoutine(name: String): Long = insert(Routine(name = name, position = (routines().maxOfOrNull { it.position } ?: -1) + 1))
+
+    @Transaction
+    suspend fun addWorkout(routineId: Long, name: String): Long =
+        insert(RoutineWorkout(routineId = routineId, name = name, position = (workouts(routineId).maxOfOrNull { it.position } ?: -1) + 1))
+
+    @Transaction
+    suspend fun moveWorkout(routineId: Long, from: Int, to: Int) {
+        val workouts = workouts(routineId).toMutableList()
+        if (from !in workouts.indices || to !in workouts.indices) return
+        workouts.add(to, workouts.removeAt(from))
+        workouts.forEachIndexed { i, it -> update(it.copy(position = i)) }
+    }
+
+    @Transaction
+    suspend fun setPlan(workoutId: Long, blocks: Plan) {
         require(blocks.all { block -> block.isNotEmpty() && block.all { it.sets >= 1 } }) { "Empty block or no set" }
         clearPlan(workoutId)
         insertPlan(blocks.flatMapIndexed { b, block -> block.mapIndexed { p, it -> RoutineExercise(workoutId, b, p, it.exerciseId, it.sets) } })
     }
 
-    /** When each workout of a routine was last done. A session without any logged set does not count. */
+    /** When each workout was last done. A session without any logged set does not count. */
     @Query(
-        """SELECT s.workoutId, MAX(s.startedAt) AS startedAt FROM session s JOIN routine_workout w ON w.id = s.workoutId
-        WHERE w.routineId = :routineId AND EXISTS
+        """SELECT s.workoutId, MAX(s.day) AS day FROM session s JOIN routine_workout w ON w.id = s.workoutId
+        WHERE EXISTS
             (SELECT 1 FROM logged_set l JOIN session_exercise e ON e.id = l.sessionExerciseId WHERE e.sessionId = s.id)
         GROUP BY s.workoutId""",
     )
-    suspend fun lastDone(routineId: Long): List<LastDone>
+    fun observeLastDone(): Flow<List<LastDone>>
 
     // Sessions
     @Insert suspend fun insert(session: Session): Long
@@ -152,3 +171,6 @@ interface GymDao {
     suspend fun save(comment: SetComment) = if (comment.text.isBlank()) deleteRow(comment) else saveRow(comment)
     suspend fun save(comment: PinnedComment) = if (comment.text.isBlank()) deleteRow(comment) else saveRow(comment)
 }
+
+/** The rows of one workout, in order, as blocks. */
+fun List<RoutineExercise>.toPlan(): Plan = groupBy { it.block }.values.map { rows -> rows.map { Planned(it.exerciseId, it.sets) } }

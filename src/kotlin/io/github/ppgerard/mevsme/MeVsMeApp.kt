@@ -6,14 +6,22 @@ import io.github.ppgerard.mevsme.data.fillIfNew
 import io.github.ppgerard.mevsme.gym.parseLibrary
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class MeVsMeApp : Application() {
     val db by lazy { AppDatabase.open(this) }
 
+    private val scope = MainScope()
+    private val order = Mutex()
+
     override fun onCreate() {
         super.onCreate()
-        MainScope().launch {
-            db.fillIfNew { parseLibrary(assets.open("exercises.txt").bufferedReader().use { it.readText() }) }
-        }
+        write { db.fillIfNew { parseLibrary(assets.open("exercises.txt").bufferedReader().use { it.readText() }) } }
+    }
+
+    /** One change at a time, in the order they were asked, to its end even when the screen closes. */
+    fun write(change: suspend () -> Unit) {
+        scope.launch { order.withLock { change() } }
     }
 }

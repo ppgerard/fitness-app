@@ -1,0 +1,108 @@
+package io.github.ppgerard.mevsme.gym.ui
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ppgerard.mevsme.gym.Planned
+import io.github.ppgerard.mevsme.gym.Routine
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+
+@RunWith(AndroidJUnit4::class)
+class RoutineScreensTest : ScreenTest() {
+    // The dialogs that ask for a name are not tested here: a text field in a dialog never settles in this environment.
+    // On a phone they do. Check them there when NameDialog changes.
+
+    @Test fun `a workout is filled, with a superset`() {
+        runBlocking { gym.addWorkout(gym.addRoutine("Two days"), "Upper") }
+        waitFor("No exercise yet")
+        tap("Edit")
+        tap("Upper")
+        waitFor("Edit workout")
+        tapIcon("Add exercises")
+        tap("Cable row")
+        tap("Bench press")
+        tapIcon("Add 2 exercises")
+        waitFor("2 exercises · 6 sets")
+        val (press, row) = runBlocking { gym.exercises() }.map { it.id }
+        fun plan() = runBlocking { gym.plan(gym.workouts(gym.routines().single().id).single().id) }
+        assertEquals("In the order they were tapped", listOf(listOf(Planned(row, 3)), listOf(Planned(press, 3))), plan())
+
+        tapIcon("Options for A")
+        tap("Superset with Bench press")
+        waitFor("Superset")
+        tapIcon("Fewer sets for A2")
+        waitFor("2 exercises · 5 sets")
+        assertEquals(listOf(listOf(Planned(row, 3), Planned(press, 2))), plan())
+        tapIcon("Options for A1")
+        tap("Take out of the superset")
+        waitGone("Superset")
+        tapIcon("Options for B")
+        tap("Remove")
+        waitFor("1 exercise · 2 sets")
+        assertEquals(listOf(listOf(Planned(press, 2))), plan())
+
+        nameField().performTextReplacement("Upper 1")
+        tapIcon("Back")
+        waitFor("Edit routine")
+        tapIcon("Back")
+        waitFor("Upper 1")
+        screen.onNodeWithText("Two days").assertIsDisplayed()
+        screen.onNodeWithText("Last done: never").assertIsDisplayed()
+    }
+
+    @Test fun `another routine is used, and deleting it falls back to the first`() {
+        runBlocking { listOf("Three days", "Four days").forEach { gym.addWorkout(gym.addRoutine(it), "$it: upper") } }
+        waitFor("Three days: upper")
+        tap("Change")
+        tap("Four days")
+        waitFor("1 workout · In use")
+        tapIcon("Back")
+        waitFor("Four days: upper")
+        waitGone("Three days: upper")
+
+        tap("Edit")
+        waitFor("Edit routine")
+        button("Delete this routine").performScrollTo().performClick()
+        tap("Delete")
+        waitFor("Three days: upper")
+        assertEquals(listOf("Three days"), runBlocking { gym.routines() }.map { it.name })
+    }
+
+    @Test fun `an exercise is created while filling a workout`() {
+        runBlocking { gym.addWorkout(gym.insert(Routine(name = "Routine")), "Upper") }
+        tap("Upper")
+        tapIcon("Add exercises")
+        tap("Bench press")
+        tap("New exercise")
+        waitFor("Save")
+        nameField().performTextInput("Zottman curl")
+        tap("Save")
+        waitGone("Save")
+        screen.onNode(hasSetTextAction()).performTextInput("zott")
+        waitFor("Zottman curl")
+        waitGone("Cable row")
+        screen.onNode(hasText("Zottman curl") and hasText("No primary muscle")).performClick()
+        tapIcon("Add 2 exercises")
+        waitFor("2 exercises · 6 sets")
+        assertTrue(runBlocking { gym.exerciseNamed("Zottman curl") } != null)
+    }
+
+    @Test fun `the last time is told in days, then as a date`() {
+        val today = LocalDate.of(2027, 3, 10)
+        assertEquals(
+            listOf("Today", "Yesterday", "2 days ago", "30 days ago", "7 Feb 2027"),
+            listOf(0L, 1L, 2L, 30L, 31L).map { ago(today.minusDays(it), today) },
+        )
+    }
+}

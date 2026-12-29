@@ -9,6 +9,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
 import io.github.ppgerard.mevsme.gym.Routine
+import kotlinx.coroutines.flow.Flow
 
 enum class WeightUnit { KG, LB }
 
@@ -29,6 +30,9 @@ data class Settings(
 interface SettingsDao {
     @Query("SELECT * FROM settings WHERE id = 1")
     suspend fun stored(): Settings?
+
+    @Query("SELECT * FROM settings WHERE id = 1")
+    fun observe(): Flow<Settings?>
 
     @Upsert
     suspend fun save(settings: Settings)

@@ -11,7 +11,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val db = (application as MeVsMeApp).db
-        setContent { MeVsMeTheme { Screens(db) } }
+        val app = application as MeVsMeApp
+        setContent { MeVsMeTheme { Screens(app.db, app::write) } }
     }
 }

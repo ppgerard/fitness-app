@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.WeightUnit.KG
 import io.github.ppgerard.mevsme.data.WeightUnit.LB
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -86,6 +87,19 @@ class GymDaoTest {
         assertEquals("The unit is kept", LB, db.settings().get().unit)
     }
 
+    @Test fun `workouts are reordered, and quick changes to a plan add up`() = runBlocking {
+        val routine = gym.insert(Routine(name = "Routine"))
+        val ids = listOf("A", "B", "C").map { gym.addWorkout(routine, it) }
+        gym.moveWorkout(routine, 2, 0)
+        gym.moveWorkout(routine, 5, 0)
+        assertEquals(listOf("C", "A", "B"), gym.workouts(routine).map { it.name })
+
+        val press = exercise("Press")
+        gym.editPlan(ids[0]) { it.added(listOf(press)) }
+        repeat(2) { gym.editPlan(ids[0]) { it.setsChanged(0, 0, +1) } }
+        assertEquals(listOf(listOf(Planned(press, 5))), gym.plan(ids[0]))
+    }
+
     @Test fun `supersets keep their order and may have unequal numbers of sets`() = runBlocking {
         val press = exercise("Press"); val row = exercise("Row"); val calf = exercise("Calf raise")
         val plan = listOf(listOf(Planned(calf, 3), Planned(press, 2)), listOf(Planned(row, 4)))
@@ -161,7 +175,7 @@ class GymDaoTest {
         assertEquals(listOf(70.0), gym.lastSets(press, now).map { it.weight })
         assertTrue("Never done", gym.lastSets(row, now).isEmpty())
         assertTrue("Nothing before the first session", gym.lastSets(press, first).isEmpty())
-        assertEquals("An empty session is not 'last done'", mapOf(a to monday), gym.lastDone(gym.workout(a)!!.routineId).associate { it.workoutId to it.startedAt })
+        assertEquals("An empty session is not 'last done'", mapOf(a to LocalDate.of(2027, 1, 4), b to LocalDate.of(2027, 1, 6)), gym.observeLastDone().first().associate { it.workoutId to it.day })
     }
 
     @Test fun `the history survives changes to the routines`() = runBlocking {

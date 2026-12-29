@@ -1,8 +1,10 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,13 +16,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -41,6 +43,7 @@ import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
+import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Page
 
@@ -53,9 +56,28 @@ val ExerciseKind.label
 
 @Composable
 fun ExercisesScreen(gym: GymDao, bar: @Composable () -> Unit, open: (Long) -> Unit) {
+    Page("Exercises", bar = bar, button = { BigButton("New", "New exercise") { open(0) } }) { padding ->
+        ExerciseList(gym, Modifier.padding(padding), tap = open)
+    }
+}
+
+/** Chooses exercises for a workout. They are added in the order they are tapped. */
+@Composable
+fun PickScreen(gym: GymDao, back: () -> Unit, newExercise: () -> Unit, add: (List<Long>) -> Unit) {
+    var picked by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+    Page(
+        "Add exercises", back, actions = { TextButton(newExercise) { Text("New exercise") } },
+        button = { if (picked.isNotEmpty()) BigButton("Add " + count(picked.size, "exercise")) { add(picked) } },
+    ) { padding ->
+        ExerciseList(gym, Modifier.padding(padding), picked) { picked = if (it in picked) picked - it else picked + it }
+    }
+}
+
+/** The exercises, with a search and a filter. A picked one shows its rank. */
+@Composable
+private fun ExerciseList(gym: GymDao, modifier: Modifier, picked: List<Long> = emptyList(), tap: (Long) -> Unit) {
     val exercises by remember { gym.observeExercises() }.collectAsState(null)
-    val muscles by remember { gym.observeMuscles() }.collectAsState(emptyList())
-    val musclesOf = remember(muscles) { muscles.groupBy { it.exerciseId } }
+    val musclesOf = rememberMuscles(gym)
     var search by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf<MuscleGroup?>(null) }
     // Every word must be in the name or the muscles: "cable triceps" finds the overhead cable triceps extension.
@@ -67,34 +89,23 @@ fun ExercisesScreen(gym: GymDao, bar: @Composable () -> Unit, open: (Long) -> Un
             words.all { it in text } && (group == null || worked.any { it.isPrimary && it.muscle in group!!.muscles })
         }
     }
-    Page("Exercises", bar = bar, button = { NewButton { open(0) } }) { padding ->
-        Column(Modifier.padding(padding)) {
-            SearchField(search) { search = it }
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(listOf(null) + MuscleGroup.entries) {
-                    FilterChip(it == group, { group = it }, { Text(it?.label ?: "All") }, leadingIcon = if (it == group) ({ Text("✓") }) else null)
-                }
+    Column(modifier) {
+        SearchField(search) { search = it }
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(listOf(null) + MuscleGroup.entries) {
+                FilterChip(it == group, { group = it }, { Text(it?.label ?: "All") }, leadingIcon = if (it == group) ({ Text("✓") }) else null)
             }
-            if (shown?.isEmpty() == true) {
-                Empty(R.drawable.ic_search, "Nothing found", "Change the search, or add the exercise.")
-            } else LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), // the last one clears the button
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(shown.orEmpty(), key = { it.id }) { ExerciseCard(it, musclesOf[it.id].orEmpty()) { open(it.id) } }
-            }
+        }
+        if (shown?.isEmpty() == true) {
+            Empty(R.drawable.ic_search, "Nothing found", "Change the search, or add the exercise.")
+        } else LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), // the last one clears the button
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(shown.orEmpty(), key = { it.id }) { ExerciseCard(it, musclesOf[it.id].orEmpty(), picked.indexOf(it.id) + 1) { tap(it.id) } }
         }
     }
 }
-
-@Composable
-private fun NewButton(add: () -> Unit) = ExtendedFloatingActionButton(
-    onClick = add,
-    icon = { Icon(painterResource(R.drawable.ic_add), "New exercise") }, // read aloud in place of the text
-    text = { Text("New") },
-    containerColor = MaterialTheme.colorScheme.primary,
-    contentColor = MaterialTheme.colorScheme.onPrimary,
-)
 
 @Composable
 private fun SearchField(search: String, change: (String) -> Unit) = TextField(
@@ -106,19 +117,24 @@ private fun SearchField(search: String, change: (String) -> Unit) = TextField(
 )
 
 @Composable
-private fun ExerciseCard(exercise: Exercise, muscles: List<ExerciseMuscle>, open: () -> Unit) {
+private fun ExerciseCard(exercise: Exercise, muscles: List<ExerciseMuscle>, rank: Int, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val (primary, secondary) = remember(muscles) {
         muscles.partition { it.isPrimary }.let { (a, b) -> a.map { it.muscle }.sorted() to b.map { it.muscle } }
     }
-    Surface(shape = MaterialTheme.shapes.medium, color = colors.surfaceContainer, modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open)) {
+    Surface(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open), MaterialTheme.shapes.medium, colors.surfaceContainer,
+        border = if (rank > 0) BorderStroke(2.dp, colors.primary) else null,
+    ) {
         Row(Modifier.padding(10.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             MuscleIcon(primary, secondary, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface))
             Column(Modifier.weight(1f)) {
                 Text(exercise.name, style = MaterialTheme.typography.titleMedium)
                 Text(muscleSummary(muscles), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
-            if (exercise.kind != ExerciseKind.WEIGHT) Text(exercise.kind.label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            if (rank > 0) Box(Modifier.size(28.dp).background(colors.primary, CircleShape), Alignment.Center) {
+                Text("$rank", color = colors.onPrimary, style = MaterialTheme.typography.labelLarge)
+            } else if (exercise.kind != ExerciseKind.WEIGHT) Text(exercise.kind.label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }
     }
 }

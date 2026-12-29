@@ -1,0 +1,60 @@
+package io.github.ppgerard.mevsme.gym.ui
+
+import android.content.Context
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.test.core.app.ApplicationProvider
+import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.gym.Exercise
+import io.github.ppgerard.mevsme.gym.Muscle
+import io.github.ppgerard.mevsme.ui.Screens
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
+
+/** Goes through the screens as a user does, starting with an app that holds two exercises. */
+abstract class ScreenTest {
+    protected val screen = createComposeRule()
+    protected lateinit var db: AppDatabase
+    protected val gym get() = db.gym()
+    private val database = object : ExternalResource() {
+        override fun before() {
+            db = Room.inMemoryDatabaseBuilder<AppDatabase>(ApplicationProvider.getApplicationContext<Context>())
+                .setDriver(AndroidSQLiteDriver()).build()
+        }
+        override fun after() = db.close()
+    }
+    /** The database closes last, once no screen reads it. */
+    @get:Rule val rules: RuleChain = RuleChain.outerRule(database).around(screen)
+
+    @Before fun start() {
+        runBlocking {
+            gym.save(Exercise(name = "Bench press"), setOf(Muscle.CHEST), setOf(Muscle.TRICEPS))
+            gym.save(Exercise(name = "Cable row"), setOf(Muscle.LATS), emptySet())
+        }
+        screen.setContent { Screens(db) { change -> runBlocking { change() } } }
+        waitFor("No routine yet")
+    }
+
+    protected fun waitFor(text: String) = screen.waitUntil(5_000) { screen.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    protected fun waitGone(text: String) = screen.waitUntil(5_000) { screen.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+    protected fun tap(text: String) { waitFor(text); screen.onNodeWithText(text).performClick() }
+    /** Taps an icon, or a large button, by the label read aloud. */
+    protected fun tapIcon(label: String) {
+        screen.waitUntil(5_000) { screen.onAllNodesWithContentDescription(label).fetchSemanticsNodes().isNotEmpty() }
+        screen.onNodeWithContentDescription(label).performClick()
+    }
+    protected fun button(text: String) = screen.onNode(hasText(text) and hasClickAction())
+    protected fun nameField() = screen.onNode(hasSetTextAction() and hasText("Name"))
+}
