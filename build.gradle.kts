@@ -73,6 +73,8 @@ android {
 room3 {
     schemaDirectory("$projectDir/schemas")
 }
+// A new schema is written before the upgrade test packs the schemas.
+tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn("copyRoomSchemas") }
 
 // An unsigned release APK cannot be installed: stop with the reason instead of building one.
 tasks.matching { it.name == "packageRelease" }.configureEach {

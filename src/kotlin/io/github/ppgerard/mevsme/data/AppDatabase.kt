@@ -1,6 +1,7 @@
 package io.github.ppgerard.mevsme.data
 
 import android.content.Context
+import androidx.room3.AutoMigration
 import androidx.room3.ColumnTypeConverter
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Database
@@ -11,22 +12,28 @@ import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.LoggedSet
+import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.gym.Routine
 import io.github.ppgerard.mevsme.gym.RoutineExercise
 import io.github.ppgerard.mevsme.gym.RoutineWorkout
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.gym.SessionExercise
+import io.github.ppgerard.mevsme.gym.SetComment
 import java.time.Instant
 import java.time.LocalDate
 
 /** Every change of a table raises [version] and needs a migration, covered by UpgradeTest. */
 @Database(
-    version = 1,
+    version = 2,
     entities = [
         Settings::class,
         Exercise::class, ExerciseMuscle::class,
         Routine::class, RoutineWorkout::class, RoutineExercise::class,
         Session::class, SessionExercise::class, LoggedSet::class,
+        SetComment::class, PinnedComment::class,
+    ],
+    autoMigrations = [
+        AutoMigration(1, 2), // adds the comments
     ],
 )
 @ColumnTypeConverters(Converters::class)

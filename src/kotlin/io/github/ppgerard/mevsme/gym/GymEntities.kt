@@ -140,3 +140,21 @@ data class LoggedSet(
         else -> null
     }
 }
+
+/** A comment on a set of a session. The set may be one that was not done: "stopped because...". */
+@Entity(
+    tableName = "set_comment",
+    primaryKeys = ["sessionExerciseId", "number"],
+    foreignKeys = [
+        ForeignKey(SessionExercise::class, ["id"], ["sessionExerciseId"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class SetComment(val sessionExerciseId: Long, val number: Int, val text: String)
+
+/** A comment that stays until changed, in all routines: on the exercise when [setNumber] is 0, else on that set. */
+@Entity(
+    tableName = "pinned_comment",
+    primaryKeys = ["exerciseId", "setNumber"],
+    foreignKeys = [ForeignKey(Exercise::class, ["id"], ["exerciseId"], onDelete = ForeignKey.CASCADE)],
+)
+data class PinnedComment(val exerciseId: Long, val setNumber: Int = 0, val text: String)

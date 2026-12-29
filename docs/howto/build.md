@@ -20,6 +20,16 @@ Gradle downloads itself and the libraries at the first build.
 
 They have separate data and can both be on the phone. The APK is in `build/outputs/apk/`.
 
+## Tests
+`./gradlew testDebugUnitTest`. They run on the computer, without a phone.
+A change of a table raises `version` in `AppDatabase.kt`, adds a migration and a step in `UpgradeTest.kt`. The schemas in `schemas/` are committed.
+
+## Load on the computer
+- A build takes about 3 GB of memory with the limits of `gradle.properties`, and the virtual phone 2 to 3 GB more. Do not raise the limits on 16 GB:
+  without them a build reached 5.5 GB and the system closed other programs, a flight simulation included (2026-12-29).
+- No build and no virtual phone while a flight campaign runs on the same computer: they also slow it down.
+- To free the memory after a session: `./gradlew --stop`, and close the virtual phone.
+
 ## Virtual phone on the computer
 Shows the app in a window, to check features and layout without the real phone. It has the same Android version and screen size.
 - Create it, once: `~/Android/Sdk/cmdline-tools/latest/bin/avdmanager create avd -n mevsme -k "system-images;android-36;default;x86_64" -d medium_phone`,

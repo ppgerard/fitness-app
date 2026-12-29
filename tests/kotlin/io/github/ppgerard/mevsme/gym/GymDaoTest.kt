@@ -186,4 +186,24 @@ class GymDaoTest {
         gym.delete(gym.exercise(row)!!)
         assertEquals(listOf("Press"), gym.exercises().map { it.name })
     }
+
+    @Test fun `comments are created, edited and removed, and the pinned ones belong to the exercise`() = runBlocking {
+        val press = exercise("Press")
+        val workout = workout(listOf(Planned(press, 3)))
+        val row = gym.sessionExercises(session(workout, monday)).single().id
+
+        gym.save(SetComment(row, 2, "Pain here"))
+        gym.save(SetComment(row, 3, "Not done"))
+        gym.save(SetComment(row, 2, "Pain in the left shoulder"))
+        assertEquals(listOf(2 to "Pain in the left shoulder", 3 to "Not done"), gym.comments(row).map { it.number to it.text })
+        assertTrue("A comment is not a logged set", gym.sets(row).isEmpty())
+        gym.save(SetComment(row, 3, " "))
+        assertEquals(listOf(2), gym.comments(row).map { it.number })
+
+        gym.save(PinnedComment(press, text = "Seat 4"))
+        gym.save(PinnedComment(press, 1, "Slow"))
+        gym.save(PinnedComment(press, text = "Seat 5"))
+        gym.routines().forEach { gym.delete(it) }
+        assertEquals(listOf(0 to "Seat 5", 1 to "Slow"), gym.pinned(press).map { it.setNumber to it.text })
+    }
 }

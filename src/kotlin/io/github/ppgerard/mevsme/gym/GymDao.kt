@@ -124,4 +124,17 @@ interface GymDao {
         ORDER BY l.number""",
     )
     suspend fun lastSets(exerciseId: Long, sessionId: Long): List<LoggedSet>
+
+    // Comments. An empty text removes the comment.
+    @Upsert suspend fun saveRow(comment: SetComment)
+    @Delete suspend fun deleteRow(comment: SetComment)
+    @Query("SELECT * FROM set_comment WHERE sessionExerciseId = :sessionExerciseId ORDER BY number")
+    suspend fun comments(sessionExerciseId: Long): List<SetComment>
+    @Upsert suspend fun saveRow(comment: PinnedComment)
+    @Delete suspend fun deleteRow(comment: PinnedComment)
+    @Query("SELECT * FROM pinned_comment WHERE exerciseId = :exerciseId ORDER BY setNumber")
+    suspend fun pinned(exerciseId: Long): List<PinnedComment>
+
+    suspend fun save(comment: SetComment) = if (comment.text.isBlank()) deleteRow(comment) else saveRow(comment)
+    suspend fun save(comment: PinnedComment) = if (comment.text.isBlank()) deleteRow(comment) else saveRow(comment)
 }
