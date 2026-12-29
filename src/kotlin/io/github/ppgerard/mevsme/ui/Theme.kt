@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.ppgerard.mevsme.data.Theme
 
 // Neutral greys and one blue accent (Okabe-Ito). Colour is decoration only: every meaning also has a label, a shape
 // or a position, and the accent is much darker (light theme) or lighter (dark theme) than what surrounds it.
@@ -52,9 +53,12 @@ private val Type = Typography().run {
 }
 
 @Composable
-fun MeVsMeTheme(content: @Composable () -> Unit) {
+fun Theme.isDark() = if (this == Theme.PHONE) isSystemInDarkTheme() else this == Theme.DARK
+
+@Composable
+fun MeVsMeTheme(dark: Boolean, content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) Dark else Light,
+        colorScheme = if (dark) Dark else Light,
         typography = Type,
         shapes = Shapes(small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(20.dp)),
         content = content,

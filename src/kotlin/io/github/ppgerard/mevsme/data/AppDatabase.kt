@@ -37,6 +37,7 @@ import java.time.LocalDate
     autoMigrations = [
         AutoMigration(1, 2), // adds the comments
         AutoMigration(2, 3), // adds the rest countdown and the date of the last export to the settings
+        AutoMigration(3, 4), // adds the theme to the settings
     ],
 )
 @ColumnTypeConverters(Converters::class)
@@ -45,7 +46,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun gym(): GymDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val FILE = "mevsme.db"
 
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */

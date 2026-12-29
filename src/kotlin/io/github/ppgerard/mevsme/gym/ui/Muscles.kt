@@ -13,7 +13,7 @@ enum class MuscleGroup(val label: String, vararg val muscles: Muscle) {
     SHOULDERS("Shoulders", FRONT_DELTS, SIDE_DELTS, REAR_DELTS, ROTATOR_CUFF),
     ARMS("Arms", BICEPS, TRICEPS, FOREARMS),
     LEGS("Legs", QUADS, HAMSTRINGS, GLUTES, ADDUCTORS, CALVES),
-    CORE("Core", ABS),
+    ABS_("Abs", ABS),
 }
 
 /** "Chest + front delts, triceps": the primary muscles, then the secondary ones. */

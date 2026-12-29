@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.Flow
 
 enum class WeightUnit { KG, LB }
 
+/** PHONE: light or dark, as the phone is. */
+enum class Theme { PHONE, LIGHT, DARK }
+
 /** The settings of the app: a single row, [id] is always 1. */
 @Entity(
     tableName = "settings",
@@ -29,6 +32,7 @@ data class Settings(
     @ColumnInfo(defaultValue = "120") val restSeconds: Int = 120,
     val restEndsAt: Instant? = null,
     val lastExportAt: Instant? = null,
+    @ColumnInfo(defaultValue = "PHONE") val theme: Theme = Theme.PHONE,
 )
 
 @Dao

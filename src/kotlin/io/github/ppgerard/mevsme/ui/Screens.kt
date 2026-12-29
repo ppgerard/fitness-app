@@ -31,6 +31,7 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.added
 import io.github.ppgerard.mevsme.gym.ui.ExerciseScreen
 import io.github.ppgerard.mevsme.gym.ui.ExercisesScreen
+import io.github.ppgerard.mevsme.gym.ui.HistoryScreen
 import io.github.ppgerard.mevsme.gym.ui.PickScreen
 import io.github.ppgerard.mevsme.gym.ui.ResumeBar
 import io.github.ppgerard.mevsme.gym.ui.RoutineScreen
@@ -42,6 +43,7 @@ import io.github.ppgerard.mevsme.gym.ui.WorkoutsScreen
 /** The main sections, in the bar at the bottom. */
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     WORKOUT("Workout", R.drawable.ic_workout),
+    HISTORY("History", R.drawable.ic_history),
     EXERCISES("Exercises", R.drawable.ic_exercises),
 }
 
@@ -77,6 +79,7 @@ fun Screens(db: AppDatabase, write: Write) {
         composable(Tab.WORKOUT.name) {
             WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
+        composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
         composable(Tab.EXERCISES.name) { ExercisesScreen(gym, { bar(Tab.EXERCISES) }, open = { nav.navigate("exercise/$it") }) }
         screen("exercise") { id -> ExerciseScreen(gym, id, back) }
         composable("routines") { RoutinesScreen(db, write, back, open = { nav.navigate("routine/$it") }) }

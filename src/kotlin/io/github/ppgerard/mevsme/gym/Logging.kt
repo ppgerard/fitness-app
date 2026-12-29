@@ -46,7 +46,7 @@ fun parseWeight(text: String): Double? = text.trim().replace(',', '.').toDoubleO
 fun formatWeight(weight: Double): String = String.format(Locale.ROOT, "%.2f", weight).trimEnd('0').trimEnd('.')
 
 /** "60 × 8", "-20 × 6", "12" for bodyweight reps, "45 s". The unit is told when it is not [unit]. */
-fun LoggedSet.short(unit: WeightUnit): String {
+fun LoggedSet.short(unit: WeightUnit?): String {
     val load = weight?.let { formatWeight(it) + if (this.unit != unit) " ${this.unit!!.name.lowercase()}" else "" }
     val amount = reps?.toString() ?: "$seconds s"
     return listOfNotNull(load, amount).joinToString(" × ")

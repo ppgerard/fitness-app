@@ -2,6 +2,7 @@ package io.github.ppgerard.mevsme.gym
 
 import androidx.room3.Dao
 import androidx.room3.Delete
+import androidx.room3.Embedded
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
@@ -14,6 +15,9 @@ import kotlinx.coroutines.flow.Flow
 
 /** A set taken out of a session, with what was logged and said, to put it back. */
 data class RemovedSet(val sessionExerciseId: Long, val number: Int, val set: LoggedSet?, val comment: SetComment?)
+
+/** A finished session, with its number of logged sets and the names of the exercises done. */
+data class PastSession(@Embedded val session: Session, val sets: Int, val exercises: String?)
 
 data class LastDone(val workoutId: Long, val day: LocalDate)
 
@@ -126,6 +130,16 @@ interface GymDao {
     @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") fun observeOpenSession(): Flow<Session?>
     @Transaction @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY block, place") fun observeEntries(sessionId: Long): Flow<List<SessionEntry>>
     @Transaction @Query("SELECT * FROM session_exercise WHERE id = :sessionExerciseId") suspend fun entry(sessionExerciseId: Long): SessionEntry?
+    /** The finished sessions, the last one first. */
+    @Query(
+        """SELECT s.*,
+            (SELECT COUNT(*) FROM logged_set l JOIN session_exercise e ON e.id = l.sessionExerciseId WHERE e.sessionId = s.id) AS sets,
+            (SELECT GROUP_CONCAT(name, ', ') FROM
+                (SELECT x.name FROM session_exercise e JOIN exercise x ON x.id = e.exerciseId
+                 WHERE e.sessionId = s.id AND EXISTS (SELECT 1 FROM logged_set l WHERE l.sessionExerciseId = e.id) ORDER BY e.block, e.place)) AS exercises
+        FROM session s WHERE s.endedAt IS NOT NULL ORDER BY s.startedAt DESC""",
+    )
+    fun observePast(): Flow<List<PastSession>>
     @Insert suspend fun insertSessionExercises(rows: List<SessionExercise>)
     @Delete suspend fun delete(exercise: SessionExercise)
     @Query("UPDATE session_exercise SET plannedSets = :sets WHERE id = :id") suspend fun setPlannedSets(id: Long, sets: Int)

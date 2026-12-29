@@ -9,6 +9,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - The app starts empty and works for anybody: nothing in it is specific to one user.
 - Calendar of all sports, and a summary of the week (sessions, time, distance).
 - Body weight over time.
+- Light or dark theme: as the phone, or chosen in the settings.
 - Backup: manual export to a file, and restore from it. The home screen shows the age of the last export.
 
 ### Pain and injury log
@@ -27,6 +28,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   During a workout, sets can be added and removed without changing the routine.
 - A routine opens locked: it changes only after "Edit" is pressed.
 - Last time's sets are shown while logging. No target, no suggestion.
+- Past workouts are listed. One opens locked; "Edit" lets you correct its sets and comments, add or remove sets and exercises, or delete it.
 - One history per exercise, shared by all routines.
 - Every logged set counts: warm-up sets are not logged. A set that was never filled in is not a logged set.
 

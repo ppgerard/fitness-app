@@ -7,4 +7,5 @@ Last verified: 2026-12-29
 - Since 0.2.1 the app stays awake during the rest (foreground service) and vibrates by itself, as an alarm: silent mode and the settings of the notifications
   have no effect on it. The alarm clock is kept for when the service is stopped. It works on this phone (2026-12-29).
 - The lock screen shows the time left, on this phone too. If it does not on another Xiaomi: there is a switch per app for notifications on the lock screen, and others for the start in the background ("Autostart")
-  and the battery ("No restrictions"). The app's settings link to them. The names are not checked.
+  and the battery ("No restrictions"). The app cannot read these switches, so it does not speak of them; its own settings show a link only when its notifications are off.
+  The names are not checked. To say in the install notes for friends.

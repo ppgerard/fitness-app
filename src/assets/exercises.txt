@@ -74,7 +74,7 @@ Standing Calf Raise Machine | weight | calves |
 Seated Calf Raise Machine | weight | calves |
 Incline Leg Press Calf Raise | weight | calves |
 
-# Core
+# Abs
 Cable Crunch | weight | abs |
 Hanging Knee Raise | bodyweight | abs |
 Hanging Leg Raise | bodyweight | abs |

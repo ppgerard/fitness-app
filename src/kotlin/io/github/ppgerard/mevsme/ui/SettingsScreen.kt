@@ -3,7 +3,6 @@ package io.github.ppgerard.mevsme.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,17 +27,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.Backup
 import io.github.ppgerard.mevsme.data.BackupContent
 import io.github.ppgerard.mevsme.data.Settings
+import io.github.ppgerard.mevsme.data.Theme
 import io.github.ppgerard.mevsme.data.WeightUnit
+import io.github.ppgerard.mevsme.gym.rest.RestAlarm
 import io.github.ppgerard.mevsme.gym.ui.ago
 import io.github.ppgerard.mevsme.gym.ui.count
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+
+private val THEMES = mapOf(Theme.PHONE to "As the phone", Theme.LIGHT to "Light", Theme.DARK to "Dark")
 
 @Composable
 fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
@@ -49,21 +53,23 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
             Block("Weights in", "An exercise can use the other unit. A logged set keeps the unit it was entered in.") {
                 Segments(WeightUnit.entries, settings.unit, { it.name.lowercase() }) { unit -> write { db.settings().edit { it.copy(unit = unit) } } }
             }
-            BackupBlock(db, settings, write)
+            Block("Theme", null) {
+                Segments(Theme.entries, settings.theme, { THEMES.getValue(it) }) { theme -> write { db.settings().edit { it.copy(theme = theme) } } }
+            }
             RestAlertBlock()
+            BackupBlock(db, settings, write)
         }
     }
 }
 
-/** Some phones block an app until the user allows it, in settings that only the user can change. */
+/** Shown only when the notifications are off: nothing to set otherwise. */
 @Composable
 private fun RestAlertBlock() {
     val context = LocalContext.current
-    Block("Rest alert", "During a rest, the lock screen shows the time left, and the phone vibrates at the end. If yours does not: allow the notifications on the lock screen, then the start in the background, and remove the battery limits.") {
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
-            OutlinedButton({ context.startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) }, Modifier.weight(1f)) { Text("Notifications") }
-            OutlinedButton({ context.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }, Modifier.weight(1f)) { Text("App settings") }
-        }
+    var allowed by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) { allowed = RestAlarm.allowed(context); onPauseOrDispose {} }
+    if (!allowed) Block("Rest on the lock screen", "The notifications of the app are off: the phone vibrates at the end of a rest, but the lock screen does not show the time left.") {
+        OutlinedButton({ context.startActivity(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Allow the notifications") }
     }
 }
 

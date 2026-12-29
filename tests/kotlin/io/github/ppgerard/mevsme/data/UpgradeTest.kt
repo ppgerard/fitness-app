@@ -53,11 +53,12 @@ class UpgradeTest {
             execSQL("INSERT INTO set_comment (sessionExerciseId, number, text) VALUES (1, 1, 'Pain here')")
             close()
         }
-        helper.runMigrationsAndValidate(3).close()
+        helper.runMigrationsAndValidate(3).apply { execSQL("UPDATE settings SET restSeconds = 90"); close() }
+        helper.runMigrationsAndValidate(4).close()
 
         val db = current()
         val gym = db.gym()
-        assertEquals(Settings(unit = WeightUnit.LB, activeRoutineId = 1), db.settings().stored())
+        assertEquals(Settings(unit = WeightUnit.LB, activeRoutineId = 1, restSeconds = 90, theme = Theme.PHONE), db.settings().stored())
         assertEquals(listOf(Exercise(1, "Press", ExerciseKind.WEIGHT, WeightUnit.LB), Exercise(2, "Row")), gym.exercises())
         assertEquals(mapOf(Muscle.CHEST to true, Muscle.TRICEPS to false), gym.muscles(1).associate { it.muscle to it.isPrimary })
         assertEquals(listOf(listOf(Planned(1, 3), Planned(2, 2))), gym.plan(1))

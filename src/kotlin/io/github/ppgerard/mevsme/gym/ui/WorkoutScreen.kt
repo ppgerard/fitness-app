@@ -63,11 +63,11 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
- * A plan opens locked, so that nothing changes by mistake: "Edit" unlocks it. An empty one opens ready to be filled.
- * To call once the plan is known.
+ * A plan or a finished workout opens locked, so that nothing changes by mistake: "Edit" unlocks it. An empty plan opens
+ * [unlocked], ready to be filled. To call once this is known.
  */
 @Composable
-fun rememberEditing(empty: Boolean) = rememberSaveable { mutableStateOf(empty) }
+fun rememberEditing(unlocked: Boolean) = rememberSaveable { mutableStateOf(unlocked) }
 
 @Composable
 fun EditButton(editing: Boolean, change: (Boolean) -> Unit) {
@@ -172,7 +172,7 @@ fun Modifier.bracket(shown: Boolean): Modifier {
 }
 
 @Composable
-private fun Title(label: String, name: String, modifier: Modifier = Modifier) = Row(modifier) {
+fun Title(label: String, name: String, modifier: Modifier = Modifier) = Row(modifier) {
     Text(label, Modifier.widthIn(min = 28.dp), MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
     Text(name, style = MaterialTheme.typography.titleMedium)
 }
