@@ -1,9 +1,12 @@
 package io.github.ppgerard.mevsme.gym.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -16,12 +19,12 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.Routine
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 class RoutineScreensTest : ScreenTest() {
@@ -31,9 +34,9 @@ class RoutineScreensTest : ScreenTest() {
     @Test fun `a workout is filled, with a superset`() {
         runBlocking { gym.addWorkout(gym.addRoutine("Two days"), "Upper") }
         waitFor("No exercise yet")
-        tap("Edit")
+        tap("View")
         tap("Upper")
-        waitFor("Edit workout")
+        waitFor("Edit workout") // empty, so ready to be filled
         tapIcon("Add exercises")
         tap("Cable row")
         tap("Bench press")
@@ -58,8 +61,11 @@ class RoutineScreensTest : ScreenTest() {
         assertEquals(listOf(listOf(Planned(press, 2))), plan())
 
         nameField().performTextReplacement("Upper 1")
+        tap("Done")
+        waitGone("Edit workout")
+        waitFor("Upper 1")
         tapIcon("Back")
-        waitFor("Edit routine")
+        waitFor("Two days")
         tapIcon("Back")
         waitFor("Upper 1")
         screen.onNodeWithText("Two days").assertIsDisplayed()
@@ -86,12 +92,14 @@ class RoutineScreensTest : ScreenTest() {
         }
         val before = runBlocking { gym.plan(workout) }
         waitFor("Legs")
+        tap("View")
         tap("Edit")
         waitFor("Edit routine")
         dragUp("Move Legs", 90)
         assertEquals(listOf("Legs", "Upper"), runBlocking { gym.workouts(gym.routines().single().id) }.map { it.name })
 
         tap("Upper")
+        tap("Edit")
         waitFor("Edit workout")
         dragUp("Move B", 100)
         assertEquals(before.reversed(), runBlocking { gym.plan(workout) })
@@ -107,12 +115,36 @@ class RoutineScreensTest : ScreenTest() {
         waitFor("Four days: upper")
         waitGone("Three days: upper")
 
+        tap("View")
         tap("Edit")
         waitFor("Edit routine")
         button("Delete this routine").performScrollTo().performClick()
         tap("Delete")
         waitFor("Three days: upper")
         assertEquals(listOf("Three days"), runBlocking { gym.routines() }.map { it.name })
+    }
+
+    @Test fun `a routine and a workout open locked`() {
+        runBlocking { gym.addWorkout(gym.addRoutine("Routine"), "Upper").also { id -> gym.setPlan(id, listOf(gym.exercises().map { Planned(it.id, 3) })) } }
+        fun changes() = screen.onAllNodes(hasSetTextAction() or hasText("Delete", substring = true) or hasContentDescription("Move", substring = true) or hasContentDescription("New", substring = true) or
+            hasContentDescription("Add", substring = true) or hasContentDescription("sets for", substring = true) or hasContentDescription("Options", substring = true)).fetchSemanticsNodes().size
+        tap("View")
+        waitFor("Edit")
+        assertEquals(0, changes())
+        tap("Edit")
+        waitFor("Done")
+        assertEquals("Name, order, new, delete", 4, changes())
+
+        tap("Upper")
+        waitFor("Edit")
+        screen.onAllNodesWithText("3 sets").assertCountEquals(2)
+        assertEquals("Locked on its own", 0, changes())
+        tap("Edit")
+        waitFor("Done")
+        assertEquals("Name, order, 2 x 2 for the sets, 2 for the options, new, delete", 10, changes())
+        tap("Done")
+        waitFor("Edit")
+        assertEquals(0, changes())
     }
 
     @Test fun `an exercise is created while filling a workout`() {

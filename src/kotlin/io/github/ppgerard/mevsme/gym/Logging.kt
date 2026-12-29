@@ -7,24 +7,6 @@ import kotlin.math.abs
 
 data class SetRef(val sessionExerciseId: Long, val number: Int)
 
-/**
- * The set to propose after the last one logged. In a superset: the next exercise that still has a set to do, so the
- * exercises alternate, also when their numbers of sets differ. Then the next block, and at the end what was skipped.
- */
-fun nextSet(exercises: List<SessionExercise>, logged: Collection<LoggedSet>): SetRef? {
-    val done = logged.groupBy({ it.sessionExerciseId }, { it.number })
-    fun missing(e: SessionExercise): SetRef? = (1..e.plannedSets).firstOrNull { it !in done[e.id].orEmpty() }?.let { SetRef(e.id, it) }
-    val blocks = exercises.groupBy { it.block }.toSortedMap().values.map { block -> block.sortedBy { it.place } }
-    val last = logged.maxByOrNull { it.loggedAt }?.sessionExerciseId
-    val current = blocks.indexOfFirst { block -> block.any { it.id == last } }
-    if (current >= 0) {
-        val block = blocks[current]
-        val place = block.indexOfFirst { it.id == last }
-        (block.drop(place + 1) + block.take(place + 1)).firstNotNullOfOrNull(::missing)?.let { return it }
-    }
-    return (blocks.drop(current + 1) + blocks.take(current + 1)).firstNotNullOfOrNull { block -> block.mapNotNull(::missing).minByOrNull { it.number } }
-}
-
 /** What is typed for a set, as text. An empty field takes last time's value, shown in grey in it; the RIR never does. */
 data class SetInput(val weight: String = "", val amount: String = "", val rir: String = "")
 

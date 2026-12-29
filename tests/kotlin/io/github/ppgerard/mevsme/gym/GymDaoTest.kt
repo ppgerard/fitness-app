@@ -133,6 +133,33 @@ class GymDaoTest {
         assertTrue(gym.sets(row.id).isEmpty())
     }
 
+    @Test fun `a set is removed from the session only, the next ones move up, and it is put back`() = runBlocking {
+        val workout = workout(listOf(Planned(exercise("Press"), 5)))
+        val id = session(workout, monday)
+        val row = gym.sessionExercises(id).single().id
+        val sets = listOf(1, 2, 3, 5).map { LoggedSet(row, it, 60.0 + it, KG, reps = 8, loggedAt = monday) }
+        sets.forEach { gym.logSet(it) }
+        gym.save(SetComment(row, 2, "Pain"))
+        gym.save(SetComment(row, 5, "Easy"))
+        val before = gym.entry(row)
+
+        val removed = gym.removeSet(row, 2)!!
+        assertEquals(sets[1] to "Pain", removed.set to removed.comment?.text)
+        assertEquals(listOf(1 to 61.0, 2 to 63.0, 4 to 65.0), gym.sets(row).map { it.number to it.weight })
+        assertEquals(listOf(SetComment(row, 4, "Easy")), gym.comments(row))
+        assertEquals(4, gym.entry(row)!!.count)
+        gym.putBack(removed)
+        assertEquals(before, gym.entry(row))
+
+        assertNull("No such set", gym.removeSet(row, 6))
+        repeat(4) { gym.removeSet(row, 1) }
+        assertNull("The only set stays", gym.removeSet(row, 1))
+        assertEquals(listOf(1 to 65.0), gym.sets(row).map { it.number to it.weight })
+        gym.addSet(row)
+        assertEquals(2, gym.entry(row)!!.count)
+        assertEquals("The routine does not change", 5, gym.plan(workout)[0][0].sets)
+    }
+
     @Test fun `a set must fit the kind of its exercise`() = runBlocking {
         val kinds = ExerciseKind.entries
         val workout = workout(*kinds.map { listOf(Planned(exercise(it.name, it), 3)) }.toTypedArray())

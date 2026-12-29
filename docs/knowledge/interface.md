@@ -11,7 +11,12 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - No animation between screens.
 - The icon of a "New" button carries its label: the button hides its text from screen readers.
 - Workout screen: one line per set, last time's values next to it, a large check mark to log it. The boxes propose last time's values in grey:
-  a check without typing logs them. The set to do next has a frame. RIR is never proposed.
+  a check without typing logs them. RIR is never proposed. No mark on the next set: the order of the exercises is free.
+- Touching a number selects it, so that typing replaces it.
+- A set is slid to the left or right to remove it, with "Undo". It takes 40 % of the width, and shows when releasing will remove it.
+  Written by hand (`Removable` in `SessionScreen.kt`): with the slide of the library, a number field keeps the move for itself.
+- A routine and its workouts open locked, without any control that changes them. "Edit" unlocks, "Done" locks. An empty one opens unlocked.
+- Do not ask for the height of the lines in advance (`IntrinsicSize`) around parts that slide: with the slide of the library, the screen froze.
 - Every change is saved at once; only the exercise form has a Save button.
 - What cannot be undone asks first, and the button says what it does ("Replace", "Delete").
 - The icon comes from `tools/logo.jpg`, by `tools/make-icon.py`. It reads at 1 cm and in greyscale. A closer crop on the heads was tried: it loses the muscles.

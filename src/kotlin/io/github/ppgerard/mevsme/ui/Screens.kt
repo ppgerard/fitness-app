@@ -110,6 +110,7 @@ fun Page(
     bar: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     button: @Composable () -> Unit = {},
+    message: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
@@ -122,6 +123,7 @@ fun Page(
         },
         bottomBar = bar,
         floatingActionButton = button,
+        snackbarHost = message,
         content = content,
     )
 }

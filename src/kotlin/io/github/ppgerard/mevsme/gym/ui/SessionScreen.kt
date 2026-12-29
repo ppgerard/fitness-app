@@ -1,13 +1,19 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.FocusInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -15,6 +21,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,36 +46,51 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
@@ -80,14 +102,13 @@ import io.github.ppgerard.mevsme.gym.Field
 import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.gym.Session
-import io.github.ppgerard.mevsme.gym.SessionExercise
+import io.github.ppgerard.mevsme.gym.SessionEntry
 import io.github.ppgerard.mevsme.gym.SetComment
 import io.github.ppgerard.mevsme.gym.SetInput
 import io.github.ppgerard.mevsme.gym.SetRef
 import io.github.ppgerard.mevsme.gym.entry
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.label
-import io.github.ppgerard.mevsme.gym.nextSet
 import io.github.ppgerard.mevsme.gym.rest.RestBar
 import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
@@ -96,7 +117,11 @@ import io.github.ppgerard.mevsme.ui.Write
 import java.time.Duration
 import java.time.Instant
 import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 
 /** The time since the start, in minutes. */
 @Composable
@@ -127,49 +152,59 @@ fun ResumeBar(session: Session, resume: () -> Unit) {
 fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openExercise: (Long) -> Unit) {
     val gym = db.gym()
     val session by remember { gym.observeSession(id) }.collectAsState(null)
-    val rows by remember { gym.observeSessionExercises(id) }.collectAsState(null)
-    val sets by remember { gym.observeSets(id) }.collectAsState(emptyList())
-    val comments by remember { gym.observeComments(id) }.collectAsState(emptyList())
+    val entries by remember { gym.observeEntries(id) }.collectAsState(null)
     val pinned by remember { gym.observePinned() }.collectAsState(emptyList())
     val settings by remember { db.settings().observe() }.collectAsState(null)
     val exercises = rememberExercises(gym)
     var finishing by rememberSaveable { mutableStateOf(false) }
-    var removing by remember { mutableStateOf<SessionExercise?>(null) }
+    var removing by remember { mutableStateOf<SessionEntry?>(null) }
+    val message = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val touched = remember { mutableMapOf<Long, Int>() } // the set removed or put back last, by exercise
     val current = session ?: return
-    val all = rows ?: return
+    val all = entries ?: return
     val unit = settings?.unit ?: WeightUnit.KG
-    val next = remember(all, sets) { nextSet(all, sets) }
-    val planned = all.sumOf { it.plannedSets }
+    val logged = all.sumOf { it.sets.size }
+    val removeSet: (SessionEntry, String, Int) -> Unit = { entry, label, number -> write {
+        gym.removeSet(entry.row.id, number)?.let { removed ->
+            touched[entry.row.id] = number
+            scope.launch {
+                message.currentSnackbarData?.dismiss()
+                if (message.showSnackbar("$label: set $number removed", "Undo", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) write {
+                    touched[entry.row.id] = number
+                    gym.putBack(removed)
+                }
+            }
+        }
+    } }
 
-    Page(current.name, back, bar = { RestBar(settings ?: Settings(), db.settings(), write) }, actions = { Button({ finishing = true }, Modifier.padding(end = 12.dp)) { Text("Finish") } }) { padding ->
+    Page(current.name, back, message = { SnackbarHost(message) }, bar = { RestBar(settings ?: Settings(), db.settings(), write) }, actions = { Button({ finishing = true }, Modifier.padding(end = 12.dp)) { Text("Finish") } }) { padding ->
         LazyColumn(
             Modifier.padding(padding).consumeWindowInsets(padding).imePadding(), contentPadding = PaddingValues(12.dp, 0.dp, 12.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { Text("${minutes(current.startedAt)} · ${sets.size} of ${count(planned, "set")}", Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant) }
-            val blocks = all.groupBy { it.block }.toSortedMap().values.toList()
-            items(blocks, key = { it.first().id }) { block ->
-                val superset = block.size > 1
+            item { Text("${minutes(current.startedAt)} · $logged of ${count(all.sumOf { it.count }, "set")}", Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant) }
+            val blocks = all.groupBy { it.row.block }.toSortedMap().values.toList()
+            items(blocks, key = { it.first().row.id }) { block ->
                 Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Row(Modifier.height(IntrinsicSize.Min).padding(12.dp)) {
-                        if (superset) Bracket()
-                        Column(Modifier.padding(start = if (superset) 8.dp else 0.dp), Arrangement.spacedBy(20.dp)) {
-                            block.forEachIndexed { place, row -> key(row.id) {
-                                val exercise = exercises[row.exerciseId] ?: return@forEachIndexed
-                                val last by produceState(emptyList<LoggedSet>(), row.id) { value = gym.lastSets(row.exerciseId, id) }
-                                val lastComments by produceState(emptyList<SetComment>(), row.id) { value = gym.lastComments(row.exerciseId, id) }
-                                val notes = Notes(
-                                    comments.filter { it.sessionExerciseId == row.id }.associate { it.number to it.text }, lastComments.associate { it.number to it.text },
-                                    pinned.filter { it.exerciseId == row.exerciseId }.associate { it.setNumber to it.text },
-                                    { number, text -> write { gym.save(SetComment(row.id, number, text)) } }, { number, text -> write { gym.save(PinnedComment(row.exerciseId, number, text)) } },
-                                )
-                                ExerciseLog(
-                                    label(blocks.indexOf(block), place, block.size), exercise, row, exercise.unit ?: unit, sets.filter { it.sessionExerciseId == row.id }, last, notes,
-                                    next?.takeIf { it.sessionExerciseId == row.id }?.number,
-                                    log = { write { gym.logSet(it) } }, unlog = { write { gym.deleteSet(row.id, it) } }, changeSets = { write { gym.changePlannedSets(row.id, it) } },
-                                    edit = { openExercise(row.exerciseId) }, remove = { removing = row },
-                                )
-                            } }
-                        }
+                    Column(Modifier.padding(12.dp).bracket(block.size > 1), Arrangement.spacedBy(20.dp)) {
+                        block.forEachIndexed { place, entry -> key(entry.row.id) {
+                            val row = entry.row
+                            val exercise = exercises[row.exerciseId] ?: return@forEachIndexed
+                            val last by produceState(emptyList<LoggedSet>(), row.id) { value = gym.lastSets(row.exerciseId, id) }
+                            val lastComments by produceState(emptyList<SetComment>(), row.id) { value = gym.lastComments(row.exerciseId, id) }
+                            val notes = Notes(
+                                entry.comments.associate { it.number to it.text }, lastComments.associate { it.number to it.text },
+                                pinned.filter { it.exerciseId == row.exerciseId }.associate { it.setNumber to it.text },
+                                { number, text -> write { gym.save(SetComment(row.id, number, text)) } }, { number, text -> write { gym.save(PinnedComment(row.exerciseId, number, text)) } },
+                            )
+                            val label = label(blocks.indexOf(block), place, block.size)
+                            ExerciseLog(
+                                label, exercise, entry, exercise.unit ?: unit, last, notes, touched[row.id],
+                                log = { write { gym.logSet(it) } }, unlog = { write { gym.deleteSet(row.id, it) } },
+                                addSet = { touched.remove(row.id); write { gym.addSet(row.id) } }, removeSet = { removeSet(entry, label, it) },
+                                edit = { openExercise(row.exerciseId) }, remove = { removing = entry },
+                            )
+                        } }
                     }
                 }
             }
@@ -177,15 +212,14 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
         }
     }
 
-    removing?.let { row ->
-        val logged = sets.count { it.sessionExerciseId == row.id }
-        val text = (if (logged > 0) "${count(logged, "logged set")} will be deleted. " else "") + "The routine does not change."
-        ConfirmDialog("Remove ${exercises[row.exerciseId]?.name}?", text, "Remove", { removing = null }) { write { gym.delete(row) } }
+    removing?.let { entry ->
+        val text = (if (entry.sets.isNotEmpty()) "${count(entry.sets.size, "logged set")} will be deleted. " else "") + "The routine does not change."
+        ConfirmDialog("Remove ${exercises[entry.row.exerciseId]?.name}?", text, "Remove", { removing = null }) { write { gym.delete(entry.row) } }
     }
     if (finishing) {
-        val left = all.sumOf { row -> (1..row.plannedSets).count { n -> sets.none { it.sessionExerciseId == row.id && it.number == n } } }
+        val left = all.sumOf { it.count - it.sets.size }
         when {
-            sets.isEmpty() && comments.isEmpty() -> ConfirmDialog("Nothing was logged", "This session will not be kept.", "Discard", { finishing = false }) { write { gym.delete(current) }; back() }
+            logged == 0 && all.all { it.comments.isEmpty() } -> ConfirmDialog("Nothing was logged", "This session will not be kept.", "Discard", { finishing = false }) { write { gym.delete(current) }; back() }
             else -> ConfirmDialog(
                 "Finish ${current.name}?", if (left == 0) "All the sets are logged." else "${count(left, "set")} not logged: they will not count.", "Finish", { finishing = false },
             ) { write { gym.finish(id, Instant.now()) }; back() }
@@ -193,19 +227,32 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
     }
 }
 
+/**
+ * An identity for each line of sets. It follows the line when another one is removed or put back at the number [at], and
+ * so does what is typed in it: the numbers change, the identities do not.
+ */
+fun List<Int>.resized(count: Int, at: Int?): List<Int> = toMutableList().apply {
+    while (size > count) removeAt(if (at != null && at in 1..size) at - 1 else lastIndex)
+    while (size < count) add(if (at != null && at in 1..size) at - 1 else size, (maxOrNull() ?: 0) + 1)
+}
+
 /** One exercise of the session: a line per set. */
 @Composable
 private fun ExerciseLog(
-    label: String, exercise: Exercise, row: SessionExercise, unit: WeightUnit, sets: List<LoggedSet>, last: List<LoggedSet>, notes: Notes, next: Int?,
-    log: (LoggedSet) -> Unit, unlog: (Int) -> Unit, changeSets: (Int) -> Unit, edit: () -> Unit, remove: () -> Unit,
+    label: String, exercise: Exercise, entry: SessionEntry, unit: WeightUnit, last: List<LoggedSet>, notes: Notes, touched: Int?,
+    log: (LoggedSet) -> Unit, unlog: (Int) -> Unit, addSet: () -> Unit, removeSet: (Int) -> Unit, edit: () -> Unit, remove: () -> Unit,
 ) {
     val body = exercise.kind == ExerciseKind.BODYWEIGHT
     var menu by remember { mutableStateOf(false) }
     var chosenHelp by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var pinning by rememberSaveable { mutableStateOf(false) }
     var commented by rememberSaveable { mutableStateOf<Int?>(null) } // the set whose comments are being written
-    val assisted = body && chosenHelp ?: ((sets.lastOrNull() ?: last.firstOrNull())?.weight ?: 0.0).let { it < 0 }
-    val count = maxOf(row.plannedSets, sets.maxOfOrNull { it.number } ?: 0)
+    val assisted = body && chosenHelp ?: ((entry.sets.lastOrNull() ?: last.firstOrNull())?.weight ?: 0.0).let { it < 0 }
+    val count = entry.count
+    var lines by rememberSaveable { mutableStateOf(emptyList<Int>().resized(count, null)) }
+    if (lines.size != count) lines = lines.resized(count, touched)
+    // Without a set, an exercise has nothing to do here: removing the only one asks to remove the exercise.
+    val takeOut: (Int) -> Unit = { number -> if (count > 1) { commented = null; removeSet(number) } else remove() }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, Modifier.padding(end = 8.dp), MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -216,7 +263,7 @@ private fun ExerciseLog(
                     val item: @Composable (String, () -> Unit) -> Unit = { text, action -> DropdownMenuItem({ Text(text) }, { menu = false; action() }) }
                     item(if (notes.pinned[0] == null) "Pin a note" else "Edit the pinned note") { pinning = true }
                     if (body) item(if (assisted) "The weight is added" else "The weight is a help") { chosenHelp = !assisted }
-                    if (row.plannedSets > 1 && sets.none { it.number == count }) item("Remove the last set") { changeSets(-1) }
+                    if (count > 1) item("Remove the last set") { takeOut(count) }
                     item("Edit the exercise", edit)
                     item("Remove from this session", remove)
                 }
@@ -233,9 +280,12 @@ private fun ExerciseLog(
             Head("RIR", Modifier.weight(0.7f))
             Head("", Modifier.width(48.dp))
         }
-        for (number in 1..count) {
-            SetRow(label, SetRef(row.id, number), exercise.kind, unit, sets.find { it.number == number }, last.find { it.number == number }, assisted, number == next, log, { unlog(number) }) {
-                commented = if (commented == number) null else number
+        lines.forEachIndexed { i, line -> key(line) {
+            val number = i + 1
+            Removable("$label set $number", { takeOut(number); count > 1 }) {
+                SetRow(label, SetRef(entry.row.id, number), exercise.kind, unit, entry.sets.find { it.number == number }, last.find { it.number == number }, assisted, log, { unlog(number) }) {
+                    commented = if (commented == number) null else number
+                }
             }
             val edit = { commented = number }
             if (commented == number) {
@@ -247,10 +297,62 @@ private fun ExerciseLog(
                 notes.last[number]?.let { NoteLine("Last time", it, edit) }
                 notes.today[number]?.let { NoteLine("Today", it, edit) }
             }
-        }
+        } }
         // Last time had more sets than today: what was said about them is not lost.
         notes.last.filterKeys { it > count }.forEach { (number, text) -> NoteLine("Last time, set $number", text) {} }
-        TextButton({ changeSets(+1) }, Modifier.align(Alignment.CenterHorizontally)) { Text("+ Add a set") }
+        TextButton(addSet, Modifier.align(Alignment.CenterHorizontally)) { Text("+ Add a set") }
+    }
+}
+
+/** How far a line must be slid to be removed, as a part of its width. A quick short move is not enough. */
+private const val SLIDE = 0.4f
+
+/**
+ * A line that is removed by sliding it to the left or to the right. When [remove] says no, it comes back.
+ * It sees the finger before what it holds: a number field would keep the slide for itself.
+ */
+@Composable
+private fun Removable(name: String, remove: () -> Boolean, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
+    val removeNow by rememberUpdatedState(remove)
+    val shift = remember { Animatable(0f) }
+    var width by remember { mutableIntStateOf(1) }
+    val side by remember { derivedStateOf { sign(shift.value) } }
+    val far by remember { derivedStateOf { abs(shift.value) > SLIDE * width } }
+    Box(
+        Modifier.clip(MaterialTheme.shapes.small).onSizeChanged { width = it.width }
+            .semantics { customActions = listOf(CustomAccessibilityAction("Remove $name") { removeNow() }) }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val finger = awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial).id
+                    var moved = Offset.Zero
+                    var slid = 0f
+                    var sliding = false
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.find { it.id == finger }?.takeIf { it.pressed } ?: break
+                        val move = change.positionChange()
+                        moved += move
+                        if (!sliding && abs(moved.y) > viewConfiguration.touchSlop && abs(moved.y) >= abs(moved.x)) break // the list scrolls
+                        if (sliding) slid += move.x else sliding = abs(moved.x) > viewConfiguration.touchSlop
+                        if (sliding) {
+                            change.consume()
+                            val to = slid
+                            scope.launch { shift.snapTo(to) }
+                        }
+                    }
+                    if (sliding) scope.launch {
+                        val removed = abs(slid) > SLIDE * width && run { shift.animateTo(sign(slid) * width); removeNow() }
+                        if (!removed) shift.animateTo(0f)
+                    }
+                }
+            },
+    ) {
+        if (side != 0f) Row(
+            Modifier.matchParentSize().background(if (far) colors.inverseSurface else colors.surfaceVariant).padding(horizontal = 16.dp),
+            if (side > 0) Arrangement.Start else Arrangement.End, Alignment.CenterVertically,
+        ) { Text("Remove", color = if (far) colors.inverseOnSurface else colors.onSurfaceVariant, fontWeight = if (far) FontWeight.Bold else FontWeight.Normal) }
+        Box(Modifier.offset { IntOffset(shift.value.roundToInt(), 0) }) { content() }
     }
 }
 
@@ -291,11 +393,11 @@ private fun LoggedSet.input() = SetInput(weight?.let { formatWeight(abs(it)) }.o
 
 /**
  * One set. Not logged: outlined box, last time's values in grey. Logged: full box with a check mark, tinted line.
- * The next one to do has a frame. A logged set that is typed over is stored again only when it is checked again.
+ * A logged set that is typed over is stored again only when it is checked again.
  */
 @Composable
 private fun SetRow(
-    label: String, ref: SetRef, kind: ExerciseKind, unit: WeightUnit, logged: LoggedSet?, last: LoggedSet?, assisted: Boolean, isNext: Boolean,
+    label: String, ref: SetRef, kind: ExerciseKind, unit: WeightUnit, logged: LoggedSet?, last: LoggedSet?, assisted: Boolean,
     log: (LoggedSet) -> Unit, unlog: () -> Unit, comment: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -324,8 +426,7 @@ private fun SetRow(
         Unit
     }
     Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(if (checked) colors.primaryContainer else Color.Transparent)
-            .then(if (isNext) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.small) else Modifier).padding(vertical = 3.dp),
+        Modifier.fillMaxWidth().background(if (checked) colors.primaryContainer else colors.surfaceContainerLow).padding(vertical = 3.dp),
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
         val name = "$label set ${ref.number}"
@@ -334,7 +435,7 @@ private fun SetRow(
             Alignment.Center,
         ) {
             Box(Modifier.size(26.dp).border(1.dp, colors.outline, CircleShape), Alignment.Center) {
-                Text("${ref.number}", style = MaterialTheme.typography.labelLarge, fontWeight = if (isNext) FontWeight.Black else FontWeight.Normal)
+                Text("${ref.number}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Normal)
             }
         }
         Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -360,19 +461,25 @@ private fun SetRow(
 /** Digits, a point or a comma, six at most. */
 private val digits = InputTransformation.byValue { before, typed -> if (typed.length <= 6 && typed.all { it.isDigit() || it in ".," }) typed else before }
 
-/** A large number to type. Selected as a whole when touched, so that typing replaces it. [done] runs from the keyboard. */
+/** A large number to type. Each touch selects it as a whole, so that typing replaces it. [done] runs from the keyboard. */
 @Composable
 private fun RowScope.NumberField(
     text: TextFieldState, hint: String?, description: String, width: Float, focus: FocusRequester, missing: Boolean, type: KeyboardType, done: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
-    var focused by remember { mutableStateOf(false) }
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
+    LaunchedEffect(text) {
+        touches.interactions.filter { it is FocusInteraction.Focus || it is PressInteraction.Release }.collect {
+            withFrameNanos {} // a touch also places the cursor: the selection comes after
+            text.edit { selectAll() }
+        }
+    }
     val style = MaterialTheme.typography.titleMedium.copy(color = colors.onSurface, textAlign = TextAlign.Center)
     BasicTextField(
         text,
-        Modifier.weight(width).height(46.dp).focusRequester(focus).semantics { contentDescription = description }
-            .onFocusChanged { if (it.isFocused && !focused) text.edit { selectAll() }; focused = it.isFocused },
-        inputTransformation = digits, textStyle = style, lineLimits = TextFieldLineLimits.SingleLine, cursorBrush = SolidColor(colors.primary),
+        Modifier.weight(width).height(46.dp).focusRequester(focus).semantics { contentDescription = description },
+        interactionSource = touches, inputTransformation = digits, textStyle = style, lineLimits = TextFieldLineLimits.SingleLine, cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = if (done != null) ImeAction.Done else ImeAction.Next),
         onKeyboardAction = { default -> if (done != null) done() else default() },
         decorator = { field ->

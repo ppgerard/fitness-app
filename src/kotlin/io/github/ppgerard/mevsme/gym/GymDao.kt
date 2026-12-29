@@ -12,6 +12,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
 
+/** A set taken out of a session, with what was logged and said, to put it back. */
+data class RemovedSet(val sessionExerciseId: Long, val number: Int, val set: LoggedSet?, val comment: SetComment?)
+
 data class LastDone(val workoutId: Long, val day: LocalDate)
 
 @Dao
@@ -121,12 +124,11 @@ interface GymDao {
     @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") suspend fun openSession(): Session?
     @Query("SELECT * FROM session WHERE id = :id") fun observeSession(id: Long): Flow<Session?>
     @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") fun observeOpenSession(): Flow<Session?>
-    @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY block, place") fun observeSessionExercises(sessionId: Long): Flow<List<SessionExercise>>
-    @Query("SELECT l.* FROM logged_set l JOIN session_exercise e ON e.id = l.sessionExerciseId WHERE e.sessionId = :sessionId ORDER BY l.number")
-    fun observeSets(sessionId: Long): Flow<List<LoggedSet>>
+    @Transaction @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY block, place") fun observeEntries(sessionId: Long): Flow<List<SessionEntry>>
+    @Transaction @Query("SELECT * FROM session_exercise WHERE id = :sessionExerciseId") suspend fun entry(sessionExerciseId: Long): SessionEntry?
     @Insert suspend fun insertSessionExercises(rows: List<SessionExercise>)
     @Delete suspend fun delete(exercise: SessionExercise)
-    @Query("UPDATE session_exercise SET plannedSets = MAX(1, plannedSets + :by) WHERE id = :id") suspend fun changePlannedSets(id: Long, by: Int)
+    @Query("UPDATE session_exercise SET plannedSets = :sets WHERE id = :id") suspend fun setPlannedSets(id: Long, sets: Int)
     @Query("UPDATE session SET endedAt = :now WHERE id = :id") suspend fun finish(id: Long, now: Instant)
     @Query("SELECT * FROM session_exercise WHERE sessionId = :sessionId ORDER BY block, place") suspend fun sessionExercises(sessionId: Long): List<SessionExercise>
 
@@ -154,6 +156,39 @@ interface GymDao {
     suspend fun deleteSet(sessionExerciseId: Long, number: Int)
     @Query("SELECT * FROM logged_set WHERE sessionExerciseId = :sessionExerciseId ORDER BY number")
     suspend fun sets(sessionExerciseId: Long): List<LoggedSet>
+
+    @Query("DELETE FROM logged_set WHERE sessionExerciseId = :sessionExerciseId") suspend fun clearSets(sessionExerciseId: Long)
+    @Query("DELETE FROM set_comment WHERE sessionExerciseId = :sessionExerciseId") suspend fun clearComments(sessionExerciseId: Long)
+
+    /** Adds a line at the end, in this session only. */
+    @Transaction
+    suspend fun addSet(sessionExerciseId: Long) { entry(sessionExerciseId)?.let { setPlannedSets(sessionExerciseId, it.count + 1) } }
+
+    /** Takes a set out of this session only: the next ones move up. The only set of an exercise stays, and null is returned. */
+    @Transaction
+    suspend fun removeSet(sessionExerciseId: Long, number: Int): RemovedSet? {
+        val entry = entry(sessionExerciseId)?.takeIf { it.count > 1 && number in 1..it.count } ?: return null
+        renumber(entry, entry.count - 1) { if (it == number) null else if (it > number) it - 1 else it }
+        return RemovedSet(sessionExerciseId, number, entry.sets.find { it.number == number }, entry.comments.find { it.number == number })
+    }
+
+    @Transaction
+    suspend fun putBack(removed: RemovedSet) {
+        val entry = entry(removed.sessionExerciseId) ?: return
+        renumber(entry, entry.count + 1) { if (it >= removed.number) it + 1 else it }
+        removed.set?.let { saveSetRow(it) }
+        removed.comment?.let { saveRow(it) }
+    }
+
+    /** Gives the sets and their comments other numbers. Those that get none are deleted. */
+    @Transaction
+    suspend fun renumber(entry: SessionEntry, planned: Int, change: (Int) -> Int?) {
+        clearSets(entry.row.id)
+        clearComments(entry.row.id)
+        entry.sets.forEach { set -> change(set.number)?.let { saveSetRow(set.copy(number = it)) } }
+        entry.comments.forEach { comment -> change(comment.number)?.let { saveRow(comment.copy(number = it)) } }
+        setPlannedSets(entry.row.id, planned)
+    }
 
     /** Logs a set, or replaces the one with the same number. */
     @Transaction
@@ -186,8 +221,6 @@ interface GymDao {
     suspend fun pinned(exerciseId: Long): List<PinnedComment>
 
     @Query("SELECT * FROM pinned_comment") fun observePinned(): Flow<List<PinnedComment>>
-    @Query("SELECT c.* FROM set_comment c JOIN session_exercise e ON e.id = c.sessionExerciseId WHERE e.sessionId = :sessionId ORDER BY c.number")
-    fun observeComments(sessionId: Long): Flow<List<SetComment>>
 
     /** The comments of the last time this exercise was in a session before this one, even when no set was done: "too much pain". */
     @Query(

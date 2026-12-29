@@ -1,10 +1,12 @@
 package io.github.ppgerard.mevsme.gym
 
 import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
+import androidx.room3.Relation
 import io.github.ppgerard.mevsme.data.WeightUnit
 import java.time.Instant
 import java.time.LocalDate
@@ -150,6 +152,16 @@ data class LoggedSet(
     ],
 )
 data class SetComment(val sessionExerciseId: Long, val number: Int, val text: String)
+
+/** An exercise of a session with its sets and comments. Read together, so that they change together when a set is removed. */
+data class SessionEntry(
+    @Embedded val row: SessionExercise,
+    @Relation(parentColumns = ["id"], entityColumns = ["sessionExerciseId"]) val sets: List<LoggedSet>,
+    @Relation(parentColumns = ["id"], entityColumns = ["sessionExerciseId"]) val comments: List<SetComment>,
+) {
+    /** The lines to show: the sets planned, and those done beyond. */
+    val count get() = maxOf(row.plannedSets, sets.maxOfOrNull { it.number } ?: 0)
+}
 
 /** A comment that stays until changed, in all routines: on the exercise when [setNumber] is 0, else on that set. */
 @Entity(

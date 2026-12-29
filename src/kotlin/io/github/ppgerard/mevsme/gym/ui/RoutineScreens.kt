@@ -46,7 +46,7 @@ import io.github.ppgerard.mevsme.ui.Write
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** All the routines. Tap one to use it, the pencil to edit it. */
+/** All the routines. Tap one to use it, the arrow to see what it holds. */
 @Composable
 fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long) -> Unit) {
     val gym = db.gym()
@@ -73,7 +73,7 @@ fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long)
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton({ open(routine.id) }) { Icon(painterResource(R.drawable.ic_edit), "Edit ${routine.name}") }
+                        IconButton({ open(routine.id) }) { Icon(painterResource(R.drawable.ic_next), "Open ${routine.name}") }
                     }
                 }
             }
@@ -86,10 +86,12 @@ fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long)
 @Composable
 fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWorkout: (Long) -> Unit) {
     val routines by remember { gym.observeRoutines() }.collectAsState(null)
-    val workouts by remember { gym.observeWorkouts() }.collectAsState(emptyList())
+    val workouts by remember { gym.observeWorkouts() }.collectAsState(null)
     val plans = rememberPlans(gym)
     val routine = routines?.find { it.id == id } ?: return
-    val mine = workouts.filter { it.routineId == id }
+    val all = workouts ?: return
+    val mine = all.filter { it.routineId == id }
+    var editing by rememberEditing(mine.isEmpty())
     var order by remember(mine) { mutableStateOf(mine) } // follows the finger; stored when it is lifted
     var naming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -107,18 +109,21 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
         if (from != to) write { gym.moveWorkout(id, from, to) }
     }
 
-    Page("Edit routine", back, button = { BigButton("Workout", "New workout") { naming = true } }) { padding ->
+    Page(
+        if (editing) "Edit routine" else routine.name, back, actions = { EditButton(editing) { editing = it } },
+        button = { if (editing) BigButton("Workout", "New workout") { naming = true } },
+    ) { padding ->
         LazyColumn(Modifier.padding(padding), list, PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { NameField(routine.name) { name -> write { gym.update(routine.copy(name = name)) } } }
+            if (editing) item { NameField(routine.name) { name -> write { gym.update(routine.copy(name = name)) } } }
             if (mine.isEmpty()) item { Empty(R.drawable.ic_workout, "No workout yet", "Add one for each day of this routine, such as Upper or Legs.") }
             items(order, key = { it.id }) { workout ->
                 ReorderableItem(drag, workout.id) {
                     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { openWorkout(workout.id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton({}, Modifier.draggableHandle(onDragStopped = { drop(workout.id) })) {
+                            if (editing) IconButton({}, Modifier.draggableHandle(onDragStopped = { drop(workout.id) })) {
                                 Icon(painterResource(R.drawable.ic_drag), "Move ${workout.name}")
                             }
-                            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                            Column(Modifier.weight(1f).padding(if (editing) 0.dp else 8.dp, 8.dp)) {
                                 Text(workout.name, style = MaterialTheme.typography.titleMedium)
                                 Text(plans[workout.id].orEmpty().summary(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -127,7 +132,7 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
                     }
                 }
             }
-            item { DeleteButton("Delete this routine") { deleting = true } }
+            if (editing) item { DeleteButton("Delete this routine") { deleting = true } }
         }
     }
     if (naming) NameDialog("New workout", "Upper", { naming = false }) { name -> write { openWorkout(gym.addWorkout(id, name)) } }

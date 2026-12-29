@@ -3,7 +3,10 @@ package io.github.ppgerard.mevsme.gym.ui
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -15,6 +18,9 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.data.WeightUnit.KG
@@ -63,7 +69,7 @@ class SessionScreenTest : ScreenTest() {
         screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Log $set"))
         tapIcon("Log $set")
     }
-    private fun logged() = runBlocking { gym.observeSets(gym.openSession()!!.id).first() }.sortedBy { it.loggedAt }.map { it.short(KG) + (it.rir?.let { r -> " @$r" } ?: "") }
+    private fun logged() = runBlocking { gym.observeEntries(gym.openSession()!!.id).first() }.flatMap { it.sets }.sortedBy { it.loggedAt }.map { it.short(KG) + (it.rir?.let { r -> " @$r" } ?: "") }
     private fun waitLogged(vararg sets: String) {
         val error = runCatching { screen.waitUntil(5_000) { logged() == sets.toList() } }.exceptionOrNull()
         assertEquals("$error", sets.toList(), logged())
@@ -146,6 +152,59 @@ class SessionScreenTest : ScreenTest() {
         tap("Discard")
         waitFor("Start")
         assertNull(runBlocking { gym.openSession() })
+    }
+
+    private fun text(field: String) = screen.onNodeWithContentDescription(field).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+    private fun sets() = runBlocking { gym.sessionExercises(gym.openSession()!!.id) }.map { it.plannedSets }
+
+    @Test fun `a set is slid away, in the session only, and put back`() {
+        startSession()
+        val plan = runBlocking { gym.plan(gym.workouts(gym.routines().single().id).single().id) }
+        check("A1 set 1")
+        waitLogged("60 × 8")
+        type("Reps, A1 set 2", "7") // typed, not logged yet
+
+        fun slide(by: Int) { screen.onNodeWithContentDescription("Weight, A1 set 1").performTouchInput { swipe(center, center + Offset(by.dp.toPx(), 0f), 300) } }
+        slide(-80)
+        screen.waitForIdle()
+        assertEquals("Too short: nothing is removed", listOf(2, 1, 1), sets())
+        slide(200) // from a number field, which would keep the move for itself
+        waitFor("A1: set 1 removed")
+        waitGone("0 min · 1 of 4 sets")
+        waitLogged(*emptyArray())
+        assertEquals(listOf(1, 1, 1), sets())
+        assertEquals("What was typed follows its set", "7", text("Reps, A1 set 1"))
+
+        tap("Undo")
+        waitLogged("60 × 8")
+        assertEquals(listOf(2, 1, 1), sets())
+        waitFor("0 min · 1 of 4 sets")
+        assertEquals(listOf("8", "7"), listOf(text("Reps, A1 set 1"), text("Reps, A1 set 2")))
+        assertEquals("The routine does not change", plan, runBlocking { gym.plan(gym.workouts(gym.routines().single().id).single().id) })
+    }
+
+    @Test fun `sliding the only set of an exercise asks to remove the exercise`() {
+        startSession()
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Log A2 set 1"))
+        screen.onNodeWithContentDescription("Log A2 set 1").performTouchInput { swipe(center, center - Offset(300.dp.toPx(), 0f), 300) }
+        waitFor("Remove Pull up?")
+        tap("Cancel")
+        waitGone("Remove Pull up?")
+        check("A1 set 1")
+        type("Reps, A2 set 1", "10")
+        check("A2 set 1") // the line came back
+        waitLogged("60 × 8", "10")
+    }
+
+    @Test fun `a touched number is replaced by what is typed`() {
+        startSession()
+        check("A1 set 1")
+        waitLogged("60 × 8")
+        // One touch only: this environment has no magnifier, which Android shows at the second touch of the same cell.
+        screen.onNodeWithContentDescription("Weight, A1 set 1").performTouchInput { click(centerRight - Offset(4f, 0f)) }
+        screen.waitForIdle()
+        screen.onNodeWithContentDescription("Weight, A1 set 1").performTextInput("65")
+        assertEquals("65", text("Weight, A1 set 1"))
     }
 
     private fun write(field: String, text: String) {

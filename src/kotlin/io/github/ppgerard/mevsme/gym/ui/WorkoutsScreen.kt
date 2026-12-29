@@ -99,7 +99,7 @@ fun WorkoutsScreen(
         LazyColumn(
             Modifier.padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { RoutineHeader(routine, edit = { openRoutine(routine.id) }, change = openRoutines) }
+            item { RoutineHeader(routine, view = { openRoutine(routine.id) }, change = openRoutines) }
             if (mine.isEmpty()) item {
                 Empty(R.drawable.ic_workout, "No workout yet", "Add the workouts of this routine.") {
                     Button({ openRoutine(routine.id) }, Modifier.padding(top = 12.dp)) { Text("Add workouts") }
@@ -125,13 +125,13 @@ fun NewRoutineDialog(db: AppDatabase, write: Write, close: () -> Unit, open: (Lo
     }
 
 @Composable
-private fun RoutineHeader(routine: Routine, edit: () -> Unit, change: () -> Unit) {
+private fun RoutineHeader(routine: Routine, view: () -> Unit, change: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Routine", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(routine.name, style = MaterialTheme.typography.titleLarge)
         }
-        TextButton(edit) { Text("Edit") }
+        TextButton(view) { Text("View") }
         TextButton(change) {
             Icon(painterResource(R.drawable.ic_swap), null, Modifier.size(18.dp))
             Text("Change", Modifier.padding(start = 6.dp))
