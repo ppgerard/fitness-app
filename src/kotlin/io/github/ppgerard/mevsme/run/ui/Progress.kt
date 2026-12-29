@@ -50,6 +50,7 @@ import io.github.ppgerard.mevsme.ui.Bar
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayChart
 import io.github.ppgerard.mevsme.ui.LineChart
+import io.github.ppgerard.mevsme.ui.WHOLE
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
 import io.github.ppgerard.mevsme.ui.ticks
@@ -65,7 +66,7 @@ private const val WEEKS = 12
 /** The days over which the time in zones adds up. */
 private const val DAYS = 28L
 
-/** What the runs say together: the weeks, the VMA, the best times, the pace against the heart rate, the zones. */
+/** What the runs say together: the weeks, the VMA, the best times, the pace against the heart rate, the step rate, the zones. */
 @Composable
 fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) -> Unit, openPaces: () -> Unit) {
     val today = LocalDate.now()
@@ -78,6 +79,10 @@ fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) ->
         val beats = remember(runs) { runs.asReversed().mapNotNull { past -> past.run.metresPerBeat?.let { past.session.day to it } } }
         if (beats.isNotEmpty()) Block("Metres per heartbeat", "Your pace against your heart rate. The line goes up when the same effort takes you further. Hills, heat and intervals pull it down.") {
             DayChart(beats, { String.format(Locale.ROOT, "%.2f m", it) }, Modifier.padding(top = 8.dp))
+        }
+        val steps = remember(runs) { runs.asReversed().mapNotNull { past -> past.run.cadence?.let { past.session.day to it.toDouble() } } }
+        if (steps.isNotEmpty()) Block("Step rate", "The steps per minute of each run, on average. It also goes up with the pace: compare runs of the same kind.") {
+            DayChart(steps, { "${it.roundToInt()} /min" }, Modifier.padding(top = 8.dp), WHOLE)
         }
         if (runs.any { it.run.heart != null }) Zones(db, hearts.associate { it.bpm to it.seconds }, "The last 4 weeks.", write)
     }

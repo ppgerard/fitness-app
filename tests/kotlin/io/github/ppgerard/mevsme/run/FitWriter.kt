@@ -44,8 +44,8 @@ class FitWriter(private val order: ByteOrder = ByteOrder.LITTLE_ENDIAN) {
     }
 }
 
-/** What the watch writes at a second: null when it has nothing. */
-class Sample(val second: Int, val metres: Double? = null, val heart: Int? = null, val altitude: Double? = null, val lat: Double? = null, val lon: Double? = null, val cadence: Int? = null)
+/** What the watch writes at a second: null when it has nothing. [cadence] is counted on one leg. */
+class Sample(val second: Int, val metres: Double? = null, val heart: Int? = null, val altitude: Double? = null, val lat: Double? = null, val lon: Double? = null, val cadence: Double? = null)
 
 /** A run as a file. [stops] are pauses told by the watch; [laps] are the seconds where a lap ends. */
 fun runFile(
@@ -61,7 +61,7 @@ fun runFile(
             message(
                 20, Triple(TIME, FitWriter.Type.UINT32, begin + it.second), Triple(5, FitWriter.Type.UINT32, it.metres?.let { m -> Math.round(m * 100) }), Triple(3, FitWriter.Type.UINT8, it.heart),
                 Triple(2, FitWriter.Type.UINT16, it.altitude?.let { a -> Math.round((a + 500) * 5) }), Triple(0, FitWriter.Type.SINT32, semicircles(it.lat)), Triple(1, FitWriter.Type.SINT32, semicircles(it.lon)),
-                Triple(4, FitWriter.Type.UINT8, it.cadence),
+                Triple(4, FitWriter.Type.UINT8, it.cadence?.toInt()), Triple(53, FitWriter.Type.UINT8, it.cadence?.let { c -> Math.round(c % 1 * 128) }),
             )
         }
         stops.forEach { stop ->

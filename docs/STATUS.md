@@ -8,16 +8,16 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 
 ## Where we are
 - Scope agreed: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0005.
-- Two local branches, not pushed: `feat/usable-at-the-gym` (gym, version 0.7.0) and, on top of it, `feat/running` (running, version 0.8.0).
-- Milestones 1a and 1b (gym): all the code is done. 0.7.0 is signed and built, not yet on the real phone.
-- Milestone 2 (running): import of FIT files, one run in detail, calendar, week and pain log, progress, VMA and interval paces. 115 tests pass.
-  Built as a separate app, "MeVsMe test", which sits next to the real one with its own data (`docs/howto/build.md`).
+- Two local branches, not pushed: `feat/usable-at-the-gym` (gym, version 0.7.0) and, on top of it, `feat/running` (running, version 0.8.1).
+- Milestones 1a and 1b (gym): all the code is done. 0.7.0 is signed, and its file is on the real phone.
+- Milestone 2 (running): import of FIT files, one run in detail, calendar, week and pain log, progress, VMA and interval paces, step rate. 117 tests pass.
+  Built as a separate app, "MeVsMe test", which sits next to the real one with its own data (`docs/howto/build.md`). Its file, 0.8.1, is on the real phone.
 - Not proven:
   - a real file of the Suunto 9 Peak Pro. Only public sample files were read, one of them from an older Suunto (`docs/knowledge/watch-data.md`);
   - sharing a run from the Suunto app to MeVsMe;
   - a full workout on the real phone (closes 1a), the reminder after 3 hours there, two weeks of use without FitNotes (closes 1b).
 - The real routines (3 routines, 12 workouts, 32 exercises, 24 supersets) are in `private/mevsme-routines.db`, to load with Settings > Restore.
-- Database version 7 in 0.7.0, 9 in 0.8.0: an older version of the app cannot open the data of a newer one, nor its backups.
+- Database version 7 in 0.7.0, 9 in 0.8.1: an older version of the app cannot open the data of a newer one, nor its backups.
 - Oldest Android supported: 8.0. The app starts with an empty history: no FitNotes import.
 
 ## Next
@@ -38,7 +38,7 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 - A run is stored with its original file (decision 0005): about 15 MB a year for 3 hours a week.
 
 ## Waiting for you
-- Copy to the phone, plugged in and in File transfer mode: `private/to-phone/MeVsMe-0.7.0.apk` (update of the real app) and `private/to-phone/MeVsMe-test-0.8.0.apk` (new app).
+- On the phone, install `MeVsMe-0.7.0.apk` (update of the real app) and `MeVsMe-test-0.8.1.apk` (new app). `MeVsMe-test-0.8.0.apk` lacks the step rate: ignore or delete it.
   To have your data in the test app: Export in MeVsMe, then Restore in MeVsMe test.
 - Export one or two runs from the Suunto app as FIT files, and put a copy in `private/fit/`.
 - Decide: a map behind the route, with internet, or not.

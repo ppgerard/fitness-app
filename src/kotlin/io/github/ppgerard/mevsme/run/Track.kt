@@ -11,14 +11,14 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** What the watch recorded at a [second] of the run. [metres] is the distance since the start. */
+/** What the watch recorded at a [second] of the run. [metres] is the distance since the start, [cadence] the steps per minute of both legs. */
 class Point(val second: Int, val metres: Double, val heart: Int?, val altitude: Double?, val lat: Double?, val lon: Double?, val cadence: Int?)
 
 /** A part of a run, between two times: a kilometre, a lap. [seconds] leaves out the pauses. */
-class Part(val from: Double, val to: Double, val metres: Double, val seconds: Double, val heart: Int?)
+class Part(val from: Double, val to: Double, val metres: Double, val seconds: Double, val heart: Int?, val cadence: Int? = null)
 
 /** What the curves show at a distance. [pace] is in seconds per km. */
-class Moment(val metres: Double, val pace: Double, val heart: Int?, val altitude: Double?)
+class Moment(val metres: Double, val pace: Double, val heart: Int?, val cadence: Int?, val altitude: Double?)
 
 /**
  * A run, second by second. Two clocks: [seconds] since the start, on which the best times are taken (a pause counts), and
@@ -48,8 +48,11 @@ class Track(
     /** When a distance was reached. */
     fun secondAt(metres: Double) = line(metres, { it.metres }, { it.second.toDouble() })
 
-    /** Seconds in motion at each heart rate. The time until the next point has the heart rate of the point. */
-    fun hearts(from: Double = 0.0, to: Double = seconds.toDouble()): Map<Int, Double> {
+    /** Seconds in motion at each heart rate. */
+    fun hearts(from: Double = 0.0, to: Double = seconds.toDouble()) = times(from, to) { it.heart }
+
+    /** Seconds in motion at each value. The time until the next point has the value of the point. */
+    private inline fun times(from: Double, to: Double, value: (Point) -> Int?): Map<Int, Double> {
         val sums = TreeMap<Int, Double>()
         val first = points.binarySearch { if (it.second <= from) -1 else 1 }.let { -it - 2 }.coerceAtLeast(0)
         for (i in first until points.lastIndex) {
@@ -57,12 +60,13 @@ class Track(
             val b = points[i + 1]
             if (a.second >= to) break
             val time = movingAt(minOf(b.second.toDouble(), to)) - movingAt(maxOf(a.second.toDouble(), from))
-            if (a.heart != null && time > 0) sums.merge(a.heart, time, Double::plus)
+            val here = value(a)
+            if (here != null && time > 0) sums.merge(here, time, Double::plus)
         }
         return sums
     }
 
-    fun part(from: Double, to: Double) = Part(from, to, metresAt(to) - metresAt(from), movingAt(to) - movingAt(from), hearts(from, to).mean())
+    fun part(from: Double, to: Double) = Part(from, to, metresAt(to) - metresAt(from), movingAt(to) - movingAt(from), hearts(from, to).mean(), times(from, to) { it.cadence }.mean())
 
     /** Each kilometre, then what is left. */
     fun kilometres(): List<Part> {
@@ -89,7 +93,7 @@ class Track(
             val to = secondAt(minOf(total, metres + half))
             val part = part(from, to)
             val height = if (heights.isEmpty()) null else heights[heights.binarySearch { if (it.metres < metres) -1 else 1 }.let { -it - 1 }.coerceAtMost(heights.lastIndex)].altitude
-            Moment(metres, part.seconds / part.metres * 1000, part.heart, height)
+            Moment(metres, part.seconds / part.metres * 1000, part.heart, part.cadence, height)
         }
     }
 
@@ -159,7 +163,7 @@ fun readRun(bytes: ByteArray, phone: ZoneId): Track {
             altitude = record.scaled(78, 5.0, 500.0) ?: record.scaled(2, 5.0, 500.0) ?: altitude
             lat = record[0]?.let { it * DEGREES } ?: lat
             lon = record[1]?.let { it * DEGREES } ?: lon
-            cadence = record[4]?.toInt()?.takeIf { it > 0 }?.let { it * 2 } ?: cadence // counted on one leg
+            cadence = record[4]?.takeIf { it > 0 }?.let { ((it + (record.scaled(53, 128.0) ?: 0.0)) * 2).roundToInt() } ?: cadence // counted on one leg, with its half steps apart
         }
     }
     val begin = minOf(session[2]?.toLong() ?: Long.MAX_VALUE, readings.keys.firstOrNull() ?: Long.MAX_VALUE)
@@ -177,14 +181,14 @@ fun readRun(bytes: ByteArray, phone: ZoneId): Track {
     // First with its own totals, to compare them with those of the watch.
     val track = Track(Instant.ofEpochSecond(FIT_EPOCH + begin), clock?.let(ZoneOffset::ofTotalSeconds) ?: phone, points, pauses, laps, points.last().metres, 0, null, null, null, null, null)
     val hearts = track.hearts()
-    val steps = points.mapNotNull { it.cadence }
+    val whole = track.part(0.0, track.seconds.toDouble())
     return Track(
         track.start, track.zone, points, pauses, laps,
         metres = agreed(session.scaled(9, 100.0), points.last().metres, 0.01),
-        moving = agreed(session.scaled(8, 1000.0), track.part(0.0, track.seconds.toDouble()).seconds, 0.01).roundToInt(),
+        moving = agreed(session.scaled(8, 1000.0), whole.seconds, 0.01).roundToInt(),
         heart = hearts.mean()?.let { agreed(session[16], it.toDouble(), 0.03).roundToInt() },
         maxHeart = hearts.keys.maxOrNull()?.let { agreed(session[17], it.toDouble(), 0.03).roundToInt() },
-        cadence = if (steps.isEmpty()) null else steps.average().roundToInt(),
+        cadence = whole.cadence,
         ascent = (session[22] ?: messages.filter { it.kind == LAP }.mapNotNull { it[21] }.takeIf { it.isNotEmpty() }?.sum())?.roundToInt(),
         calories = session[11]?.roundToInt(),
     )

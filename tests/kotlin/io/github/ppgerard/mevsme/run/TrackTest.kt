@@ -50,6 +50,17 @@ class TrackTest {
         assertNull(run.farthest(3600))
     }
 
+    @Test fun `the step rate is a mean over the time in motion, for each part too`() {
+        // 10 minutes at 160 steps, 5 at 175 (a half step on one leg), and a pause between, when the watch counts some steps
+        val samples = (0..600).map { Sample(it, it * 3.0, cadence = 80.0) } + (601..700).map { Sample(it, 1800.0, cadence = 20.0) } + (701..1000).map { Sample(it, 1800 + (it - 700) * 4.0, cadence = 87.5) }
+        val run = readRun(runFile(start, samples, laps = listOf(700), stops = listOf(600..700)), paris)
+        assertEquals("(600 x 160 + 300 x 175) / 900", 165, run.cadence)
+        assertEquals(listOf<Int?>(160, 175), run.laps().map { it.cadence })
+        assertEquals(listOf<Int?>(160, 175), run.moments(100).let { listOf(it[10], it[90]) }.map { it.cadence })
+        assertEquals("3000 m in 900 s at 165 steps", 1.21, Run(1, 3000.0, 900, cadence = 165).step!!, 0.005)
+        assertNull(Run(1, 3000.0, 900).step)
+    }
+
     @Test fun `the curves have the pace, the heart rate and the altitude at each step`() {
         val samples = (0..600).map { Sample(it, if (it <= 300) 2.0 * it else 600 + 4.0 * (it - 300), if (it < 300) 120 else 160, 100 + it / 10.0) }
         val moments = readRun(runFile(start, samples), paris).moments(100)
@@ -90,7 +101,7 @@ class TrackTest {
     }
 
     @Test fun `values spread over several messages of a second come together, and missing distances are filled in`() {
-        val run = readRun(runFile(start, listOf(Sample(0, 0.0, 100), Sample(0, lat = 45.0, lon = 5.0), Sample(4, heart = 120), Sample(8, 20.0, 130, 251.4, cadence = 85), Sample(9))), paris)
+        val run = readRun(runFile(start, listOf(Sample(0, 0.0, 100), Sample(0, lat = 45.0, lon = 5.0), Sample(4, heart = 120), Sample(8, 20.0, 130, 251.4, cadence = 85.0), Sample(9))), paris)
         assertEquals(listOf(0.0, 10.0, 20.0, 20.0), run.points.map { it.metres })
         assertEquals(45.0, run.points.first().lat!!, 1e-6)
         assertEquals(100, run.points.first().heart)

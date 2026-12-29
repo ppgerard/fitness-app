@@ -70,6 +70,21 @@ class RunScreensTest : ScreenTest() {
         assertEquals(0, runs().size)
     }
 
+    @Test fun `the step rate shows on the run, its kilometres and the progress`() {
+        val samples = (0..1200).map { Sample(it, it * 3.0, 150, cadence = if (it < 600) 82.0 else 86.0) }
+        share("steps.fit" to runFile(start, samples))
+        waitFor("Step rate")
+        screen.onNode(hasText("Steps / min") and hasText("168")).assertExists()
+        screen.onNode(hasText("Step length") and hasText("1.07 m")).assertExists() // 180 m in a minute
+        screen.onNodeWithText("168 /min on average").assertExists()
+        screen.onNode(hasText("1") and hasText("5:33") and hasText("164")).assertExists()
+        screen.onNode(hasText("3") and hasText("5:33") and hasText("172")).assertExists()
+        tapIcon("Back")
+        tap("Running")
+        tap("Progress")
+        waitFor("168 /min")
+    }
+
     @Test fun `a run counts in the calendar and in the week, next to the gym`() {
         val day = LocalDate.now()
         fun at(hour: Int) = day.atTime(hour, 0).toInstant(ZoneOffset.UTC)

@@ -41,6 +41,7 @@ import io.github.ppgerard.mevsme.run.Vma
 import io.github.ppgerard.mevsme.run.clock
 import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.run.pace
+import io.github.ppgerard.mevsme.run.step
 import io.github.ppgerard.mevsme.run.summary
 import io.github.ppgerard.mevsme.run.track
 import io.github.ppgerard.mevsme.ui.Block
@@ -50,6 +51,7 @@ import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.ROUND_TIMES
 import io.github.ppgerard.mevsme.ui.Total
+import io.github.ppgerard.mevsme.ui.WHOLE
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
 import io.github.ppgerard.mevsme.ui.ticks
@@ -99,7 +101,7 @@ private fun Totals(past: PastRun) = Surface(Modifier.fillMaxWidth(), MaterialThe
         listOfNotNull(
             "Distance" to distance(run.metres), "Time" to clock(run.seconds.toDouble()), run.pace?.let { "Pace" to it },
             run.heart?.let { "Heart rate" to "$it bpm" }, run.maxHeart?.let { "Highest" to "$it bpm" }, run.ascent?.let { "Climb" to "$it m" },
-            run.cadence?.let { "Steps / min" to "$it" }, run.calories?.let { "Energy" to "$it kcal" },
+            run.cadence?.let { "Steps / min" to "$it" }, run.step?.let { "Step length" to step(it) }, run.calories?.let { "Energy" to "$it kcal" },
         ).chunked(3).forEach { line ->
             Row {
                 line.forEach { (label, value) -> Total(label, value) }
@@ -123,12 +125,14 @@ private fun Details(track: Track, vma: Vma?, zones: @Composable () -> Unit) {
         Block("Pace", null) {
             LineChart(moments.map { it.metres to it.pace }, { clock(it) + " /km" }, place, idle = pace(track.metres, track.moving.toDouble())!! + " on average", scale = ticks(moments.minOf { it.pace }, slowest, ROUND_TIMES), down = true)
         }
+        val steps = moments.mapNotNull { moment -> moment.cadence?.let { moment.metres to it.toDouble() } }
+        if (steps.size > 1) Block("Step rate", null) { LineChart(steps, { "${it.roundToInt()} /min" }, place, idle = track.cadence?.let { "$it /min on average" }, steps = WHOLE) }
         val hearts = moments.mapNotNull { moment -> moment.heart?.let { moment.metres to it.toDouble() } }
-        if (hearts.size > 1) Block("Heart rate", null) { LineChart(hearts, { "${it.roundToInt()} bpm" }, place, idle = track.heart?.let { "$it bpm on average" }) }
+        if (hearts.size > 1) Block("Heart rate", null) { LineChart(hearts, { "${it.roundToInt()} bpm" }, place, idle = track.heart?.let { "$it bpm on average" }, steps = WHOLE) }
         if (hearts.size > 1) zones()
         val heights = moments.mapNotNull { moment -> moment.altitude?.let { moment.metres to it } }
         if (heights.size > 1) Block("Altitude", null) {
-            LineChart(heights, { "${it.roundToInt()} m" }, place, idle = track.ascent?.let { "$it m of climb" } ?: "${heights.maxOf { it.second }.roundToInt()} m at the highest")
+            LineChart(heights, { "${it.roundToInt()} m" }, place, idle = track.ascent?.let { "$it m of climb" } ?: "${heights.maxOf { it.second }.roundToInt()} m at the highest", steps = WHOLE)
         }
     }
     if (laps.isNotEmpty()) Block("Laps", if (vma == null) "As marked on the watch. A longer bar is a faster lap." else "As marked on the watch. The bars are in percent of your VMA of today, ${speed(vma.kmh)}.") { Parts(laps, laps.indices.map { "${it + 1}" }, whole = false, vma) }
@@ -141,21 +145,23 @@ private fun Parts(parts: List<Part>, names: List<String>, whole: Boolean, vma: V
     val fastest = parts.maxOf { it.metres / it.seconds }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val heart = parts.any { it.heart != null }
+    val steps = parts.any { it.cadence != null }
     @Composable
-    fun line(name: String, distance: String, time: String, pace: String, bpm: String, bar: (@Composable () -> Unit)?) =
-        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    fun line(name: String, distance: String, time: String, pace: String, bpm: String, cadence: String, bar: (@Composable () -> Unit)?) =
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             val style = MaterialTheme.typography.bodyMedium
             val color = if (bar == null) muted else Color.Unspecified
-            OneLine(name, Modifier.width(if (whole) 52.dp else 22.dp), muted, style)
+            OneLine(name, Modifier.width(if (whole) 48.dp else 18.dp), muted, style)
             Box(Modifier.weight(1f), Alignment.CenterStart) { bar?.invoke() }
-            if (!whole) { OneLine(distance, Modifier.width(62.dp), color, style); OneLine(time, Modifier.width(48.dp), color, style) }
-            OneLine(pace, Modifier.width(44.dp), color, if (bar == null) style else style.copy(fontWeight = FontWeight.Bold))
-            if (heart) OneLine(bpm, Modifier.width(34.dp), color, style)
+            if (!whole) { OneLine(distance, Modifier.width(58.dp), color, style); OneLine(time, Modifier.width(44.dp), color, style) }
+            OneLine(pace, Modifier.width(42.dp), color, if (bar == null) style else style.copy(fontWeight = FontWeight.Bold))
+            if (heart) OneLine(bpm, Modifier.width(32.dp), color, style)
+            if (steps) OneLine(cadence, Modifier.width(36.dp), color, style)
         }
     Column(Modifier.padding(top = 8.dp)) {
-        line(if (whole) "km" else "", "", "time", "/km", "bpm", null)
+        line(if (whole) "km" else "", "", "time", "/km", "bpm", "steps", null)
         parts.forEachIndexed { i, part ->
-            line(names[i], distance(part.metres), clock(part.seconds), clock(part.seconds / part.metres * 1000), part.heart?.toString() ?: "–") {
+            line(names[i], distance(part.metres), clock(part.seconds), clock(part.seconds / part.metres * 1000), part.heart?.toString() ?: "–", part.cadence?.toString() ?: "–") {
                 val primary = MaterialTheme.colorScheme.primary
                 Box(
                     Modifier.fillMaxWidth((part.metres / part.seconds / fastest).toFloat()).height(if (vma == null) 12.dp else 20.dp)

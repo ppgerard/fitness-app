@@ -17,6 +17,11 @@ fun pace(metres: Double, seconds: Double): String? = if (metres < 1) null else c
 /** The name of a distance of [DISTANCES]. */
 fun distanceName(metres: Int): String = when (metres) { 21_098 -> "Half marathon"; 42_195 -> "Marathon"; else -> if (metres < 1000) "$metres m" else "${metres / 1000} km" }
 
+/** The length of a step, in metres: the speed is the step rate times this length. */
+val Run.step: Double? get() = if (cadence == null || seconds == 0) null else metres / (cadence * seconds / 60.0)
+/** "1.14 m". */
+fun step(metres: Double): String = String.format(Locale.ROOT, "%.2f m", metres)
+
 val Run.pace get() = pace(metres, seconds.toDouble())
 /** "10.24 km · 52:10 · 5:07 /km". */
 val Run.summary get() = listOfNotNull(distance(metres), clock(seconds.toDouble()), pace).joinToString(" · ")

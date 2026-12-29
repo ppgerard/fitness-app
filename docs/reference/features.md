@@ -58,11 +58,12 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 
 ## Running
 - Import of the watch's FIT files (`../knowledge/watch-data.md`): several at once with "Import", or one shared or opened from another app. The same run twice is stored once.
-- One run: totals, time in heart rate zones, curves (pace, heart rate, altitude), laps, splits per km, and its route.
+- One run: totals, time in heart rate zones, curves (pace, step rate, heart rate, altitude), laps, splits per km, and its route.
+  The step rate (steps per minute of both legs) shows on each lap and each kilometre too, and the length of a step in the totals.
   The route has no map behind it for now: a map needs internet (card in "Not now").
   Laps show their percent of the VMA. A run can be deleted, not corrected.
 - Progress: distance, time and number of runs of the last 12 weeks; best times by distance (400 m to the marathon), each with its run;
-  pace against heart rate, as metres per heartbeat; time in heart rate zones over 4 weeks. The highest heart rate comes from the runs, or is typed.
+  pace against heart rate, as metres per heartbeat; mean step rate of each run; time in heart rate zones over 4 weeks. The highest heart rate comes from the runs, or is typed.
 - VMA: from a 6-minute test, VMA in km/h = metres / 100. The app finds the fastest 6 minutes of a run; you say it was a test.
   Estimated from best times in between, and marked as an estimate. VO2max is shown next to it, as about 3.5 x VMA.
   Interval paces are a table of times for 200 m, 400 m and 1 km, from 60 to 120 % of VMA.

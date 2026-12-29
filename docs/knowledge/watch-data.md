@@ -10,6 +10,8 @@ Watch: Suunto 9 Peak Pro, with the Suunto app on Android.
   distance, time in motion, heart rate and climb agree. Only one of them is from a Suunto (Ambit 3); **no file of the 9 Peak Pro was read yet**.
   - That Suunto file writes the heart rate and the position in separate messages, has no pause event and no total distance, and its totals leave out the last lap.
     So a total of the watch is kept only when it agrees with the points (1 %; 3 % for the heart rate), else the points are right.
+  - The step rate is written for one leg, sometimes with the half steps in another field: the app shows both legs. Its mean is over the time in motion,
+    walking included, and agrees with `fitdecode`. The Ambit 3 sample has whole numbers for one leg, so steps of 2 per minute.
   - A silence of more than 10 s is a pause, told by the watch or not. The pace uses the time in motion; the best times use the clock, so a rest makes no record.
   - A run is known by its start: the same file twice gives one run.
   - Not read: files with several sports (triathlon), and old Garmin files with speed and distance packed in one field.

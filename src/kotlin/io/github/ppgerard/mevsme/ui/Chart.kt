@@ -46,6 +46,8 @@ private val DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 
 /** The steps between round numbers, and between round times. */
 val ROUND = (-2..5).flatMap { power -> listOf(1.0, 2.0, 5.0).map { it * 10.0.pow(power) } }
+/** For what is told without decimals: else two marks would have the same name. */
+val WHOLE = ROUND.filter { it >= 1 }
 val ROUND_TIMES = listOf(1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0, 3600.0)
 
 /** Round values that frame [min] and [max], three to six of them. */
@@ -59,8 +61,8 @@ fun ticks(min: Double, max: Double, steps: List<Double> = ROUND): List<Double> {
 
 /** One value over time, oldest first. Until it is touched, the last point is told. */
 @Composable
-fun DayChart(points: List<Pair<LocalDate, Double>>, text: (Double) -> String, modifier: Modifier = Modifier) =
-    LineChart(points.map { (day, value) -> day.toEpochDay().toDouble() to value }, text, { LocalDate.ofEpochDay(it.toLong()).format(DAY) }, modifier)
+fun DayChart(points: List<Pair<LocalDate, Double>>, text: (Double) -> String, modifier: Modifier = Modifier, steps: List<Double> = ROUND) =
+    LineChart(points.map { (day, value) -> day.toEpochDay().toDouble() to value }, text, { LocalDate.ofEpochDay(it.toLong()).format(DAY) }, modifier, steps = steps)
 
 /**
  * A line. Above it, the value under the finger, with its [place]; before, [idle], or the last point when it is null. A single
@@ -70,7 +72,7 @@ fun DayChart(points: List<Pair<LocalDate, Double>>, text: (Double) -> String, mo
 @Composable
 fun LineChart(
     points: List<Pair<Double, Double>>, text: (Double) -> String, place: (Double) -> String, modifier: Modifier = Modifier,
-    idle: String? = null, scale: List<Double> = ticks(points.minOf { it.second }, points.maxOf { it.second }), down: Boolean = false, columns: Boolean = false, end: (Double) -> String = place,
+    idle: String? = null, steps: List<Double> = ROUND, scale: List<Double> = ticks(points.minOf { it.second }, points.maxOf { it.second }, steps), down: Boolean = false, columns: Boolean = false, end: (Double) -> String = place,
 ) {
     if (points.isEmpty()) return
     val colors = MaterialTheme.colorScheme
