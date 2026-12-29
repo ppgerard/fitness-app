@@ -39,6 +39,7 @@ import io.github.ppgerard.mevsme.gym.bests
 import io.github.ppgerard.mevsme.gym.convert
 import io.github.ppgerard.mevsme.gym.load
 import io.github.ppgerard.mevsme.gym.oneRepMax
+import io.github.ppgerard.mevsme.gym.roughWeight
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.LineChart
@@ -85,7 +86,7 @@ private fun OneRepMaxBlock(times: List<PastExercise>, unit: WeightUnit) {
     }
     Block("Estimated 1RM", "The weight you could lift once: an estimate, from your sets of $MAX_REPS_TO_ESTIMATE reps at most, RIR included.") {
         if (curve.isEmpty()) Text("No such set yet.", Modifier.padding(top = 12.dp))
-        else LineChart(curve, { String.format(Locale.ROOT, "%.1f", it).removeSuffix(".0") + " " + unit.name.lowercase() }, Modifier.padding(top = 12.dp))
+        else LineChart(curve, { roughWeight(it, unit) }, Modifier.padding(top = 12.dp))
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ppgerard.mevsme.body.BodyWeight
 import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
@@ -18,6 +19,8 @@ import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.gym.Planned
 import java.time.Instant
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,6 +61,7 @@ class UpgradeTest {
         helper.runMigrationsAndValidate(3).apply { execSQL("UPDATE settings SET restSeconds = 90"); close() }
         helper.runMigrationsAndValidate(4).close()
         helper.runMigrationsAndValidate(5).close()
+        helper.runMigrationsAndValidate(6).close()
 
         val db = current()
         val gym = db.gym()
@@ -71,6 +75,9 @@ class UpgradeTest {
         assertEquals("Pain here", gym.comments(1).single().text)
         gym.save(PinnedComment(1, text = "Seat 4"))
         assertEquals("The new tables work", "Seat 4", gym.pinned(1).single().text)
+        val weight = BodyWeight(LocalDate.of(2027, 1, 4), 160.5, WeightUnit.LB)
+        db.body().save(weight)
+        assertEquals(listOf(weight), db.body().observeWeights().first())
         db.close()
     }
 

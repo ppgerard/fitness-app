@@ -45,6 +45,9 @@ fun parseWeight(text: String): Double? = text.trim().replace(',', '.').toDoubleO
 /** 60.0 is "60", 22.5 is "22.5". */
 fun formatWeight(weight: Double): String = String.format(Locale.ROOT, "%.2f", weight).trimEnd('0').trimEnd('.')
 
+/** "72.4 kg", for a curve: a weight that was computed is not told to the gram. */
+fun roughWeight(weight: Double, unit: WeightUnit): String = String.format(Locale.ROOT, "%.1f", weight).removeSuffix(".0") + " " + unit.name.lowercase()
+
 /** "60 × 8", "45 s"; with bodyweight "12", "+10 × 6", "-20 × 6". The unit is told when it is not [unit]. */
 fun LoggedSet.short(unit: WeightUnit?, load: Load): String {
     val weight = weight?.let { signed(load) + if (this.unit != unit) " ${this.unit!!.name.lowercase()}" else "" }

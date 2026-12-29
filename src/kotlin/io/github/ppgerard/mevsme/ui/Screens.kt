@@ -30,6 +30,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.body.ui.BodyScreen
+import io.github.ppgerard.mevsme.body.ui.WeightScreen
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.added
 import io.github.ppgerard.mevsme.gym.ui.ExerciseHistoryScreen
@@ -50,6 +52,7 @@ import io.github.ppgerard.mevsme.gym.ui.WorkoutsScreen
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     WORKOUT("Workout", R.drawable.ic_workout),
     HISTORY("History", R.drawable.ic_history),
+    BODY("Body", R.drawable.ic_body),
     EXERCISES("Exercises", R.drawable.ic_exercises),
 }
 
@@ -89,6 +92,8 @@ fun Screens(db: AppDatabase, write: Write) {
             WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
         composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
+        composable(Tab.BODY.name) { BodyScreen(db, { bar(Tab.BODY) }, enterWeight = { nav.navigate("weight") }) }
+        composable("weight") { WeightScreen(db, write, back) }
         composable(Tab.EXERCISES.name) { ExercisesScreen(gym, { bar(Tab.EXERCISES) }, open = { if (it == 0L) editExercise(0) else openExercise(it) }) }
         screen("exercise") { id -> ExercisePage(gym, id, back, edit = { editExercise(id) }, history = { openHistory(id) }) }
         screen("exercise-history") { id -> ExerciseHistoryScreen(db, id, back, openSession = { nav.navigate("session/$it") }) }
