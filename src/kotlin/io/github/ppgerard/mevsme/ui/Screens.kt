@@ -1,6 +1,8 @@
 package io.github.ppgerard.mevsme.ui
 
+import android.content.Context
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
@@ -30,6 +32,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -75,9 +78,13 @@ import io.github.ppgerard.mevsme.run.ui.RunScreen
 import io.github.ppgerard.mevsme.run.ui.RunsScreen
 import io.github.ppgerard.mevsme.swim.ui.SwimScreen
 import io.github.ppgerard.mevsme.swim.ui.SwimsScreen
+import io.github.ppgerard.mevsme.watch.AutomaticImport
+import io.github.ppgerard.mevsme.watch.IntervalsIcu
 import io.github.ppgerard.mevsme.watch.WatchImport
+import io.github.ppgerard.mevsme.watch.ui.AutomaticImportScreen
 import io.github.ppgerard.mevsme.watch.ui.ToldRunScreen
 import io.github.ppgerard.mevsme.watch.ui.ToldSwimScreen
+import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.map
 
@@ -102,11 +109,15 @@ val LocalToday = compositionLocalOf<LocalDate> { error("Given by Screens") }
 /** What surrounds a main section: the tabs, and the way to the settings. */
 class Frame(val openSettings: () -> Unit, val bar: @Composable () -> Unit)
 
-/** All the screens of the app, and how one leads to another. [shared] are the files given by another app, to read once. */
+/** All the screens of the app, and how one leads to another. [shared] are the files given by another app, to read once. [website] gives the account of a key. */
 @Composable
-fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), clock: () -> LocalDate = LocalDate::now, sharedRead: () -> Unit = {}) {
+fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), clock: () -> LocalDate = LocalDate::now, website: (String) -> IntervalsIcu = ::IntervalsIcu, sharedRead: () -> Unit = {}) {
     var today by remember { mutableStateOf(clock()) }
-    LifecycleResumeEffect(Unit) { today = clock(); onPauseOrDispose {} }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val automatic = remember { AutomaticImport(db, context.getSharedPreferences("automatic-import", Context.MODE_PRIVATE), write, scope, website) }
+    LifecycleResumeEffect(Unit) { today = clock(); automatic.checkAgain(Instant.now()); onPauseOrDispose {} }
+    automatic.news?.let { news -> LaunchedEffect(news) { Toast.makeText(context, news, Toast.LENGTH_LONG).show(); automatic.news = null } }
     val gym = db.gym()
     val hidden = remember { db.settings().observe().map { it?.hidden.orEmpty() } }.collectAsState(null).value ?: return
     val tabs = Tab.entries.filter { it !in hidden }
@@ -114,8 +125,8 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
     val nav = rememberNavController()
     val go: (Tab) -> Unit = { nav.navigate(it.name) { popUpTo(first.name) { saveState = true }; launchSingleTop = true; restoreState = true } }
     val back: () -> Unit = { nav.popBackStack() }
-    val files = LocalContext.current.contentResolver
-    val import = remember { WatchImport(db, files, write) }
+    val import = remember { WatchImport(db, context.contentResolver, write) }
+    val setUp: () -> Unit = { nav.navigate("automatic-import") }
     LaunchedEffect(shared) { if (shared.isNotEmpty()) { import.read(shared); sharedRead() } }
     import.report?.let { report ->
         val single = report.single
@@ -145,9 +156,9 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
         main(Tab.WORKOUT) { frame ->
             WorkoutsScreen(db, write, frame, resume, openRoutines = { nav.navigate("routines") }, editRoutine = { nav.navigate("edit-routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
-        main(Tab.RUNNING) { frame -> RunsScreen(db, import, write, frame, tell = { nav.navigate("told-run/0") }, open = { nav.navigate("session/$it") }, openPaces = { nav.navigate("paces") }) }
+        main(Tab.RUNNING) { frame -> RunsScreen(db, import, write, frame, setUp, tell = { nav.navigate("told-run/0") }, open = { nav.navigate("session/$it") }, openPaces = { nav.navigate("paces") }) }
         composable("paces") { PacesScreen(db, back) }
-        main(Tab.SWIMMING) { frame -> SwimsScreen(db, import, frame, tell = { nav.navigate("told-swim/0") }, open = { nav.navigate("session/$it") }) }
+        main(Tab.SWIMMING) { frame -> SwimsScreen(db, import, frame, setUp, tell = { nav.navigate("told-swim/0") }, open = { nav.navigate("session/$it") }) }
         screen("told-run") { id -> ToldRunScreen(db, id, write, back) }
         screen("told-swim") { id -> ToldSwimScreen(db, id, write, back) }
         screen("map") { id -> MapScreen(db, id, back) }
@@ -172,7 +183,8 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
         screen("workout") { id ->
             WorkoutScreen(gym, id, write, back, addExercises = { nav.navigate("pick/$id") }, openExercise, editExercise)
         }
-        composable("settings") { SettingsScreen(db, write, back) }
+        composable("settings") { SettingsScreen(db, write, back, automatic.isConnected, setUp) }
+        composable("automatic-import") { AutomaticImportScreen(automatic, back) }
         screen("session") { id ->
             val sport by remember { gym.observeSession(id).map { it?.sport } }.collectAsState(null)
             when (sport) {

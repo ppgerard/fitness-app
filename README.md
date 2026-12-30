@@ -1,6 +1,6 @@
 # MeVsMe
 
-Android app to log and follow gym, running and swimming, with all data kept on the phone. No account, no ads, no server.
+Android app to log and follow gym, running and swimming, with all data kept on the phone. No ads, no server, and no account needed.
 
 - **Gym**: your routines, supersets, last time's sets while you log, a rest countdown that alerts with the screen off, records and estimated 1RM, sets per muscle.
 - **Running**: import the FIT files of your watch. Map, pace, heart rate and its zones, step rate, best times, VMA and interval paces.
@@ -19,11 +19,13 @@ Some countries ask for one more setting, see `docs/knowledge/android-distributio
 
 ## First steps
 - **Gym**: in Workout, create a routine and its workouts, or start an empty workout.
-- **Runs and swims**: export a FIT file from the app of your watch, then share it with MeVsMe, or save it and tap Add. Without the watch, enter them by hand. Read so far: files of Suunto and Garmin watches.
+- **Runs and swims**: export a FIT file from the app of your watch, then share it with MeVsMe, or save it and tap Add. Or let them come by themselves: Settings > Automatic import. Without the watch, enter them by hand. Read so far: files of Suunto and Garmin watches.
 - **Backup**: your data is only on your phone. In Settings, export it to a file now and then, and keep that file somewhere else.
 
 ## What leaves the phone
-Only the map behind a run: its area is downloaded from [OpenFreeMap](https://openfreemap.org), which then sees where it is. A setting turns it off.
+Nothing that you log. Two things use the internet, and each can be off:
+- the map behind a run: its area is downloaded from [OpenFreeMap](https://openfreemap.org), which then sees where it is;
+- the automatic import, once you set it up: the app reads your account on [intervals.icu](https://intervals.icu), where your watch sends its files.
 
 ## Develop
 Build and test: `docs/howto/`. What the app does, in full: `docs/reference/features.md`.

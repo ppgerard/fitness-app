@@ -33,6 +33,7 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.ui.Screens
+import io.github.ppgerard.mevsme.watch.IntervalsIcu
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -57,6 +58,9 @@ abstract class ScreenTest {
     /** The files another app shares with this one. */
     protected var shared by mutableStateOf(emptyList<Uri>())
 
+    /** The account of a key. No test reaches the true website. */
+    protected open fun website(key: String): IntervalsIcu = error("Not in this test")
+
     protected var today: LocalDate = LocalDate.now()
     /** The phone is put away, then taken out again. */
     protected fun leaveAndComeBack() = screen.activityRule.scenario.run { moveToState(Lifecycle.State.CREATED); moveToState(Lifecycle.State.RESUMED) }.let {}
@@ -69,7 +73,7 @@ abstract class ScreenTest {
             gym.save(Exercise(name = "Bench press"), setOf(Muscle.CHEST), setOf(Muscle.TRICEPS))
             gym.save(Exercise(name = "Cable row"), setOf(Muscle.LATS), emptySet())
         }
-        screen.setContent { Screens(db, { change -> runBlocking { change() } }, shared, { today }) { shared = emptyList() } }
+        screen.setContent { Screens(db, { change -> runBlocking { change() } }, shared, { today }, ::website) { shared = emptyList() } }
         waitFor("No routine yet")
     }
 

@@ -7,19 +7,20 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   A set keeps the unit it was entered in.
 - No chart or screen relies on hue alone: line style, marker, label or position as well.
 - The app starts empty and works for anybody: nothing in it is specific to one user.
+- What follows in time slides with a finger, and has arrows: the weeks of the runs and swims, the months of the calendars, the periods of the totals. So do two pages side by side (Runs and Progress).
 - Calendar of all sports, one month at a time. A workout, a run and a swim have different shapes, and all show on the same day. A tap on a day lists what was done under the calendar.
 - Totals of each sport (sessions, time, sets or distance) over a week, or 1, 3, 6 or 12 months, with the periods before. Over months, also per week on average.
 - Each tab can be hidden in the settings, except the last one. Its data stays.
 - Body weight over time: one a day at most, each kept in its unit. The curve is in the unit of the settings.
 - Light or dark theme: as the phone, or chosen in the settings.
-- Backup: manual export to a file, and restore from it. The home screen shows the age of the last export.
+- Backup: manual export to a file, and restore from it. Once there is one, the home screen shows its age.
 
 ### Pain and injury log
 - A pain has a body part, a side, a start date and a comment. It can be linked to a set, a workout, a run or a swim. The link says in words what it was, and stays true
   when the workout is corrected or deleted.
-- After every later session, of any sport, the app asks whether it came back, until it is marked as resolved.
-  The question is on the workout just finished, on the run or on the swim; without an answer, it waits in the section Body until the next session.
-- History by body part: when it started, when it came back, after what.
+- After every later session, of any sport, the app asks how it was: it hurt, no pain, or healed. One answer; "healed" ends the pain, and the app stops asking.
+  The question is on the workout just finished, on the run or on the swim, and in the section Body until the next session. The answer can be corrected.
+- History by body part: when it started, how it was with each session, when it healed.
 
 ### No fap tracker
 - In the section Body, once it is switched on in the settings. It must motivate: the days since the last relapse, the next goal (1 day to 1 year, then each year), one sentence for the day.
@@ -59,13 +60,14 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - The pinned machine setup belongs to the exercise, so all routines share it.
 
 ### Progress
-- Personal records: best weight for each number of reps, in any workout. A beaten one is announced when the set is checked, and the finished workout shows them all;
+- Personal records: heaviest weight for each number of reps, in any workout; a set is left out when a longer one has as much weight. A beaten one is announced when the set is checked, and the finished workout shows them all;
   the first time of an exercise beats nothing. The history of an exercise lists its records.
 - Estimated 1RM per exercise over time, from sets of 10 reps at most (`../knowledge/strength-formulas.md`). Not for bodyweight and timed exercises.
 - Sets per muscle, over a week or per week over some months: 1 for each primary muscle of the exercise, 0.5 for each secondary one. A week starts on Monday. The open workout is not counted.
 - Muscles are pre-filled for common exercises and editable.
 
 ## Running
+- Automatic import, once it is set up: the new runs and swims of the watch come each time the app opens, through the website intervals.icu (decision 0007).
 - Import of the watch's FIT files (`../knowledge/watch-data.md`): several at once with "Add", or one shared or opened from another app. The same run twice is stored once.
 - One run, in this order: map, totals, kilometres (or laps), pace, heart rate, step rate, heart rate zones, altitude, VMA. On each curve, the average and the best stay visible.
   The step rate (steps per minute of both legs) shows on each lap and each kilometre too, and the length of a step in the totals.
@@ -74,7 +76,8 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Without the watch, a run is entered by hand: day, distance, time, average heart rate if known, trail or not. It can be corrected. It counts in the calendar, the totals and the weeks,
   and in the best times only when its distance is one of the list (up to 2 % longer), as nothing is known of its parts.
 - Progress: distance, time and number of runs of the last 12 weeks; best times by distance (400 m to the marathon), each with its run;
-  pace against heart rate, as metres per heartbeat; mean step rate of each run; time in heart rate zones over 4 weeks. The highest heart rate comes from the runs, or is typed.
+  pace against heart rate, as metres per heartbeat; mean step rate of each run; time in heart rate zones over 4 weeks.
+  The zones are those set on the watch, read from its last file. When it does not tell them, they start at 50 to 90 % of the highest heart rate, which comes from the runs, or is typed.
 - VMA: from a 6-minute test, VMA in km/h = metres / 100. The app finds the fastest 6 minutes of a run; you say it was a test.
   Estimated from best times in between, and marked as an estimate. VO2max is shown next to it, as about 3.5 x VMA.
   Interval paces are a table of times for 200 m, 400 m and 1 km, from 60 to 120 % of VMA.

@@ -92,8 +92,8 @@ private fun BestsBlock(times: List<PastExercise>, kind: ExerciseKind) {
     val days = times.associate { it.row.id to it.day }
     val time = kind.count == Count.TIME
     Block(
-        if (time) "Heaviest set for each time" else "Heaviest set for each number of reps",
-        if (time) "A time is not listed when you held as much weight for longer." else "A number of reps is not listed when you lifted as much weight for more reps.",
+        if (time) "Heaviest weight for each time" else "Heaviest weight for each number of reps",
+        if (time) "Your best sets only: 50 kg for 30 s is not listed once you held 50 kg for 40 s." else "Your best sets only: 50 kg × 8 is not listed once you did 50 kg × 9.",
     ) {
         bests(times.asReversed().flatMap { it.sets }).forEach { set ->
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
