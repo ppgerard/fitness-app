@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +56,7 @@ private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 /** The outings of a sport, by month, and what they say together. They come from the files of the watch. Null [all]: not read yet. */
 @Composable
 fun <T : Outing> OutingsScreen(
-    look: Look, all: List<T>?, import: WatchImport, frame: Frame, tell: () -> Unit, theme: @Composable (@Composable () -> Unit) -> Unit,
+    look: Look, all: List<T>?, import: WatchImport, frame: Frame, setUp: () -> Unit, tell: () -> Unit, theme: @Composable (@Composable () -> Unit) -> Unit,
     progress: @Composable (List<T>) -> Unit, card: @Composable (T) -> Unit,
 ) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { import.read(it) }
@@ -64,8 +65,9 @@ fun <T : Outing> OutingsScreen(
         var choosing by remember { mutableStateOf(false) }
         BigButton(if (import.busy) "Reading..." else "Add", "Add a ${look.one}") { if (!import.busy) choosing = true }
         DropdownMenu(choosing, { choosing = false }) {
-            DropdownMenuItem({ Text("Import from the watch") }, { choosing = false; pick.launch(arrayOf("*/*")) }, leadingIcon = { Icon(painterResource(R.drawable.ic_history), null) })
+            DropdownMenuItem({ Text("Import a file of the watch") }, { choosing = false; pick.launch(arrayOf("*/*")) }, leadingIcon = { Icon(painterResource(R.drawable.ic_history), null) })
             DropdownMenuItem({ Text("Enter by hand") }, { choosing = false; tell() }, leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) })
+            DropdownMenuItem({ Text("Automatic import") }, { choosing = false; setUp() }, leadingIcon = { Icon(painterResource(R.drawable.ic_swap), null) })
         }
     } } }
     Page(look.name, frame = frame, button = button) { padding -> theme {
@@ -73,7 +75,7 @@ fun <T : Outing> OutingsScreen(
         if (all.isEmpty()) Empty(
             look.icon, "No ${look.one} yet",
             "In the Suunto app, open a ${look.one}, then the three dots, and export it as a FIT file. Share it with MeVsMe, or save it and tap Add. Without the watch, enter it by hand.", Modifier.padding(padding),
-        ) else Sides(listOf(look.one.replaceFirstChar(Char::uppercase) + "s", "Progress"), Modifier.padding(padding), pager) { if (it == 0) Months(look, all, card) else progress(all) }
+        ) { TextButton(setUp) { Text("Set up the automatic import") } } else Sides(listOf(look.one.replaceFirstChar(Char::uppercase) + "s", "Progress"), Modifier.padding(padding), pager) { if (it == 0) Months(look, all, card) else progress(all) }
     } }
 }
 

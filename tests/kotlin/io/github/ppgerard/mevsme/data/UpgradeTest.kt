@@ -32,6 +32,7 @@ import io.github.ppgerard.mevsme.run.steady
 import io.github.ppgerard.mevsme.swim.Stroke
 import io.github.ppgerard.mevsme.swim.Swim
 import io.github.ppgerard.mevsme.swim.swimFile
+import io.github.ppgerard.mevsme.watch.Fetched
 import io.github.ppgerard.mevsme.watch.importActivity
 import io.github.ppgerard.mevsme.watch.packed
 import java.io.File
@@ -104,6 +105,7 @@ class UpgradeTest {
             close()
         }
         helper.runMigrationsAndValidate(14).close()
+        helper.runMigrationsAndValidate(15).close()
 
         val db = current()
         val gym = db.gym()
@@ -132,6 +134,8 @@ class UpgradeTest {
         db.swim().setStroke(swim.id, Stroke.BACKSTROKE)
         assertEquals(Swim(swim.id, 200.0, 240, 25.0, Stroke.BACKSTROKE), db.swim().observeSwim(swim.id).first()!!.swim)
         assertEquals("The settings the app did not have", listOf(true, "", false, "", 0), db.settings().get().let { listOf(it.showMap, it.hiddenTabs, it.showNoFap, it.noFapReason, it.urgesHeld) })
+        db.fetched().save(Fetched("i1", weight.day))
+        assertEquals(weight.day, db.fetched().last())
         db.body().save(Relapse(weight.day))
         assertEquals(listOf(Relapse(weight.day)), db.body().observeRelapses().first())
         assertEquals(listOf(2L, 3L), db.run().incomplete())

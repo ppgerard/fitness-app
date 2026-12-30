@@ -35,6 +35,8 @@ import io.github.ppgerard.mevsme.swim.Swim
 import io.github.ppgerard.mevsme.swim.SwimBest
 import io.github.ppgerard.mevsme.swim.SwimDao
 import io.github.ppgerard.mevsme.swim.SwimFile
+import io.github.ppgerard.mevsme.watch.Fetched
+import io.github.ppgerard.mevsme.watch.FetchedDao
 import java.time.Instant
 import java.time.LocalDate
 
@@ -50,6 +52,7 @@ import java.time.LocalDate
         BodyWeight::class, Pain::class, PainAnswer::class, Relapse::class,
         Run::class, RunFile::class, RunBest::class, RunHeart::class,
         Swim::class, SwimFile::class, SwimBest::class,
+        Fetched::class,
     ],
     autoMigrations = [
         AutoMigration(1, 2), // adds the comments
@@ -65,6 +68,7 @@ import java.time.LocalDate
         AutoMigration(11, 12), // adds the relapses, and their tracker to the settings
         AutoMigration(12, 13), // adds the reason and the urges held to the settings
         AutoMigration(13, 14), // adds the heart rate zones of the watch to the runs
+        AutoMigration(14, 15), // adds what was read from intervals.icu
     ],
 )
 @ColumnTypeConverters(Converters::class)
@@ -74,9 +78,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun body(): BodyDao
     abstract fun run(): RunDao
     abstract fun swim(): SwimDao
+    abstract fun fetched(): FetchedDao
 
     companion object {
-        const val VERSION = 14
+        const val VERSION = 15
         const val FILE = "mevsme.db"
 
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */

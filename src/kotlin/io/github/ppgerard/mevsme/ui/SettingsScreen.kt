@@ -55,7 +55,7 @@ import java.time.ZoneId
 private val THEMES = mapOf(Theme.PHONE to "Auto", Theme.LIGHT to "Light", Theme.DARK to "Dark")
 
 @Composable
-fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
+fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected: Boolean, setUp: () -> Unit) {
     val stored by remember { db.settings().observe() }.collectAsState(null)
     val settings = stored ?: Settings()
     Page("Settings", back) { padding ->
@@ -67,8 +67,11 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
                 Segments(Theme.entries, settings.theme, { THEMES.getValue(it) }) { theme -> write { db.settings().edit { it.copy(theme = theme) } } }
             }
             TabsBlock(settings.hidden) { tab, shown -> write { db.settings().edit { it.with(tab, shown) } } }
-            if (Tab.RUNNING !in settings.hidden) Block("Map behind a run", "The area of the run is downloaded from openfreemap.org, which then sees where it is. Nothing else leaves the phone.") {
+            if (Tab.RUNNING !in settings.hidden) Block("Map behind a run", "The area of the run is downloaded from openfreemap.org, which then sees where it is. The route itself stays on the phone.") {
                 Choice(R.drawable.ic_map, "Show the map", settings.showMap) { show -> write { db.settings().edit { it.copy(showMap = show) } } }
+            }
+            if (!settings.hidden.containsAll(listOf(Tab.RUNNING, Tab.SWIMMING))) Block("Automatic import", "The new runs and swims of your watch, each time the app opens. They come through intervals.icu, a free website.") {
+                OutlinedButton(setUp, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(if (isConnected) "Connected" else "Set it up") }
             }
             if (Tab.BODY !in settings.hidden) Block("No fap tracker", "In the section Body: the days since the last relapse, and the calendar of them all.") {
                 Choice(R.drawable.ic_shield, "Show the tracker", settings.showNoFap) { show -> write { db.settings().edit { it.copy(showNoFap = show) } } }

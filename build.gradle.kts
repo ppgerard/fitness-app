@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.ppgerard.mevsme" // permanent: with another one, the phone sees a new, empty app
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "0.12.0"
+        versionCode = 17
+        versionName = "0.13.0"
         // The map is code for each kind of processor: the phones, and the virtual phone of the computer.
         ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     }
@@ -119,5 +119,5 @@ dependencies {
     testImplementation(libs.room.testing)
 }
 
-// The test classes do not depend on each other: several run at the same time.
-tasks.withType<Test>().configureEach { maxParallelForks = 3 }
+// The test classes do not depend on each other. Three at the same time go over the 4 GB of tools/build.sh.
+tasks.withType<Test>().configureEach { maxParallelForks = 2 }

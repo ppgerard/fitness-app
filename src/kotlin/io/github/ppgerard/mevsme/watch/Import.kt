@@ -13,6 +13,7 @@ import io.github.ppgerard.mevsme.swim.readSwim
 import io.github.ppgerard.mevsme.ui.Write
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -73,24 +74,26 @@ class WatchImport(private val db: AppDatabase, private val files: ContentResolve
         }
     }
 
-    private fun bytes(uri: Uri): ByteArray = files.openInputStream(uri)?.use { stream ->
-        // An activity is at most a few MB: a film chosen by mistake must not fill the memory.
-        val bytes = ByteArrayOutputStream()
-        val part = ByteArray(64 * 1024)
-        while (true) {
-            val size = stream.read(part)
-            if (size < 0) break
-            bytes.write(part, 0, size)
-            if (bytes.size() > LARGEST) throw UnreadableFile("it is too large for a file of a watch")
-        }
-        bytes.toByteArray()
-    } ?: throw IOException()
+    private fun bytes(uri: Uri): ByteArray = files.openInputStream(uri)?.use { it.readAtMost(LARGEST) } ?: throw IOException()
 
     private fun name(uri: Uri): String = runCatching {
         files.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull() ?: uri.lastPathSegment ?: "File"
 }
 
-private const val LARGEST = 20_000_000
+/** An activity is at most a few MB: a film chosen by mistake must not fill the memory. */
+fun InputStream.readAtMost(most: Int): ByteArray {
+    val bytes = ByteArrayOutputStream()
+    val part = ByteArray(64 * 1024)
+    while (true) {
+        val size = read(part)
+        if (size < 0) break
+        bytes.write(part, 0, size)
+        if (bytes.size() > most) throw UnreadableFile("it is too large for a file of a watch")
+    }
+    return bytes.toByteArray()
+}
+
+const val LARGEST = 20_000_000
 /** Android reads the rows of a database through a window of 2 MB. The file of a Suunto takes about 1.5 KB per minute of run, once compressed. */
 private const val LARGEST_ROW = 1_900_000
