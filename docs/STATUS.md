@@ -1,59 +1,54 @@
 # Status: MeVsMe
 
 Board: https://github.com/users/ppgerard/projects/2
-Updated: 2026-12-29
+Updated: 2026-12-30
 
 ## Goal
 Log and follow gym, running and swimming in one Android app that keeps all data on the phone.
 
 ## Where we are
-- Scope agreed: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0007.
-- Seven local branches, not pushed, each on top of the one before: `feat/usable-at-the-gym` (0.7.0), `feat/running` (0.9.0), `feat/swimming` (0.10.0), `feat/no-fap` (0.12.0), `feat/remarks-0.12`, `feat/automatic-import` (0.13.0), `feat/remarks-0.13` (0.14.1).
-- Milestones 1a and 1b (gym): all the code is done. Your remarks on 0.7.0 are done on `feat/running`.
-- Milestone 2 (running): all the code is done, your remarks on 0.8.1 included. A real run of the watch reads right.
-- From running on, the app is built as "MeVsMe test", which sits next to the real one with its own data (`docs/howto/build.md`).
-- Milestone 3 (swimming): all the code is done, checked on two public pool files and on invented swims.
-- The no fap tracker is done, made to motivate (goals, own reason, help with an urge). Runs and swims can be entered by hand. 173 tests pass. With three years of invented data (828 workouts, 396 runs), every page shows in about half a second on the virtual phone.
-- Your remarks on 0.12.0 are done, with the slides of weeks, months, periods and pages. The runs and swims can come by themselves through intervals.icu (decision 0007), on its own branch.
-- Your remarks on 0.13.0 are done, in 0.14.1: weights shown in the unit chosen, history included; supersets made in one window, in a workout too; "Save" on a workout of a routine; sets per muscle of a workout and
-  of a routine, with a star of the muscle groups; the distance per week goes back in time; a comment button under the number of each set.
+- Scope: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0009.
+- The code of the gym, running, swimming, no fap and automatic import is done, merged into `main` and pushed (0.14.1).
+- Version 0.15.0 is ready for friends, on the branch `feat/french` (which holds `feat/open-to-friends` too), not merged:
+  - the whole app in French or in English, as the phone or as chosen in the settings (decision 0009);
+  - the install guide in both languages (`INSTALL.md`, `INSTALL.fr.md`); version, last version and licences in the settings;
+  - without the automatic import, which the website allows only with a sign-in page (decision 0008). "MeVsMe test" keeps it.
+- Checked: 183 tests, also as on Android 8, 12 and 13. On virtual phones with Android 16 and 8.0: first start, update from 0.7.0 with its data kept, a workout, the rest, an export, a file imported, the map; every page in French, in large text.
+- The routines (3 routines, 12 workouts, 32 exercises, 24 supersets) are in `private/to-phone/mevsme-routines.db`, to load with Settings > Restore. `MeVsMe-fake-data.db`, next to it, fills the test app with invented data.
+- Database version 7 in 0.7.0, 15 since 0.13.0: an older version of the app cannot open the data of a newer one, nor its backups.
 - Not proven:
-  - the automatic import with a true account: it needs yours;
-  - a pool swim recorded by the watch: no file was read. How it writes the rests is the open question (`docs/knowledge/watch-data.md`);
-  - a trail run recorded by the watch: the app relies on the FIT format, no real file was read;
+  - 0.15.0 on the real phone, and on a phone of another brand;
+  - the automatic import with a true account;
+  - a pool swim and a trail run recorded by the watch: no file was read (`docs/knowledge/watch-data.md`);
   - sharing a run straight from the Suunto app to MeVsMe;
-  - the map on the real phone;
   - a full workout on the real phone (closes 1a), the reminder after 3 hours there, two weeks of use without FitNotes (closes 1b).
-- The real routines (3 routines, 12 workouts, 32 exercises, 24 supersets) are in `private/mevsme-routines.db`, to load with Settings > Restore.
-- Database version 7 in 0.7.0, 10 in 0.9.0, 11 in 0.10.0, 12 in 0.11.0, 13 in 0.12.0, 15 from 0.13.0 on: an older version of the app cannot open the data of a newer one, nor its backups.
-- Oldest Android supported: 8.0. The app starts with an empty history: no FitNotes import.
 
 ## Next
-1. Remarks on 0.14.1, which holds all of the above. `private/to-phone/MeVsMe-fake-data.db` fills the test app with invented data (Settings > Restore).
-2. The automatic import with your account of intervals.icu. If it works, "Test Health Connect" is not needed.
-3. "First release", once running is accepted and on your word. Before it: the right to use the picture of the icon, and the name given to the map server (decision 0006).
-4. A real pool swim of the watch (card in "Waiting"): the watch never recorded one so far.
-
-## Choices made, to confirm or change
-- MeVsMe test is a third app, signed and fast like the real one, so that running can be tried without touching your workouts.
-- The map comes from OpenFreeMap: free, no account, no key. Its server sees the area of the run, not the route nor the name of the app. A setting turns it off.
-- Trail runs are runs. They are left out of the best times, the VMA, the metres per heartbeat and the step rate over time.
-- In the calendar, a workout is a disc, a run a ring, a swim a wave under the number. They combine on the same day.
-- The time of a swim is the time spent swimming; the rests are told apart. A best time counts the rests inside it. The best times are kept for each stroke, which you choose.
-- "1, 3, 6, 12 months" end today, instead of following the months of the calendar.
-- "Pace against heart rate" is one number, the metres run per heartbeat, on a curve.
-- The last 6-minute test gives the VMA, unless a later run gives a higher estimate. Estimates use the best times of the last 90 days.
-- A run is stored with its original file (decision 0005): about 15 MB a year for 3 hours a week.
-- The automatic import reads at each opening of the app, not in the background. Its key is not in the backups.
-- A weight converted from the other unit is shown, not proposed in the box of a set: 60 kg would propose 132.3 lb, which no plates make.
-- In the star, a set counts once for a group, however many of its muscles work: the back would else win by its four muscles.
-- By hand, a run or a swim has a day but no hour, and counts for the best times over its whole distance only.
-- No fap: a goal once reached stays after a relapse. No notification, as the tracker is private.
+1. Your word on "Waiting for you", then the release.
+2. The remarks of the friends.
+3. The sign-in page of intervals.icu, once the app is registered there.
 
 ## Waiting for you
-- Remarks on 0.14.1, and the automatic import with your own account.
-- Merge the gym once accepted: `git switch main && git merge --no-ff feat/usable-at-the-gym && git push`
-- Then, in this order, the same with `feat/running`, `feat/swimming`, `feat/no-fap`, `feat/remarks-0.12`, `feat/automatic-import` and `feat/remarks-0.13`.
+Try `private/to-phone/MeVsMe-0.15.0.apk` first: it installs over 0.7.0 and keeps its data. Then, in this order:
+1. Merge and push: `git switch main && git merge --no-ff feat/french && git push`
+2. Make the repo public, so that friends can open the page. Everybody then sees the code and its whole history (searched: no personal data, no address, no key):
+   `gh repo edit ppgerard/fitness-app --visibility public --accept-visibility-change-consequences`
+3. Publish the release: `gh release create v0.15.0 private/to-phone/MeVsMe-0.15.0.apk --target main --title "MeVsMe 0.15.0" --notes-file private/release-notes-0.15.0.md`
+4. Send friends the link of the guide: https://github.com/ppgerard/fitness-app/blob/main/INSTALL.fr.md
+
+When you like:
+- Register the app at https://intervals.icu/oauth/apply, for the automatic import of the shared app. It asks for your contact details and a word on privacy: only you can send it.
+- The automatic import with your own account, in MeVsMe test.
+- A licence for the code. Without one, others can read it but not reuse it: nothing to do if that suits you.
+- Delete the local branches already merged:
+  `git branch -d feat/usable-at-the-gym feat/running feat/swimming feat/no-fap feat/remarks-0.12 feat/automatic-import feat/remarks-0.13`
+
+## Decided while you were away
+- French says "tu". A routine is a "programme", a set a "série", a swim a "nage".
+- The exercises that come with the app take the language of the first start. Yours keep their names.
+- The body drawing stays as it is; the muscular ones wait in a card.
+- 0.15.0 also corrects two faults found during the night: on Android 12, a rest could close the app if its right to alarms was taken away; "Écarté" came after Z in the list of exercises, and "ecarte" did not find it.
+- A second virtual phone, with Android 8.0 (`docs/howto/build.md`), takes 3.2 GB of the disk, plus its own data.
 
 ## Running
 (nothing)
