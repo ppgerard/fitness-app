@@ -25,7 +25,7 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
   A finger on the chart shows the value under it in a bubble, which has its own room and covers nothing. The value used to replace the average: disliked (2026-12-29).
 - Columns (weekly distance) start at 0. A pace goes up when it gets faster.
 - What concerns the body and not one sport (weight, pains) has its own section, "Body". One screen enters a value and lists the past ones: a tap on one corrects it.
-- The question about a pain has two buttons, No and Yes, and can be corrected. "It is resolved" stands apart: a pain that did not come back once is not over.
+- The question about a pain has one answer among three: "It hurt", "No pain", "Healed". "It is resolved" used to stand apart from Yes and No: two answers to one question, unclear (2026-12-29).
 - Calendar (`ui/Calendar.kt`): one month at a time, the last one with a session first. A disc is a workout, a ring is a run, a wave under the number is a swim, and they combine: shapes, so
   that they read without colours (checked in greyscale, in both themes). Today is underlined. A tap on a day shows its sessions under the calendar, on the same page; the same tap again shows the whole month.
 - The totals over months are periods that end today, not months of the calendar: on the 2nd of a month, the last month is still full.
@@ -34,13 +34,18 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
   The buttons come only with the details, which would push them from under the finger.
 - On the map, the start is a circle, the end a square, the kilometres are numbered. The fingers move it only on the whole screen: on the page, they scroll.
 - Map styles tried: OpenFreeMap "liberty" for light; "fiord" for dark, since the roads of "dark" hardly show.
-- The bars of the kilometres are speeds from 0, the pace is written on them, and the fastest one is full, darker, and named: without its name, its colour was a riddle.
+- The bars of the kilometres are speeds from 0, the pace is written on them, and the fastest one is full, darker, in bold. A name on it ("fastest km") was tried and dropped: too much.
 - A card shows once all its data is read. The workout cards grew in three steps when the app opened, and a tap on "Start" in that instant was lost (found by a test, 2026-12-29).
 - An estimated VMA is written "≈" and "estimated", with the run it comes from: it is never read as a test.
 - The bars of the weekly sets keep one order, with the muscles at 0: two weeks compare at a glance, and a muscle left out shows. The number is at the end of the bar.
 - The history of an exercise has two parts, Workouts (first, for a workout) and Records (1RM curve, best weights).
 - "Finish" stays on the screen: it becomes the past workout, locked, with the records beaten. There is no separate summary screen.
 - A list keeps its place when something comes above it: do not draw one before its order is known.
+- What answers to a tap stays where it is, on and off, with the same words. The switch "Trail run" made a card come and go above it, so that the next tap missed it, or hit another switch (2026-12-29).
+  A switch is a whole line (`Choice` in `ui/Parts.kt`).
+- What follows in time slides (`ui/Slides.kt`): right for what is before. The arrows stay, as nothing shows that a page slides. A finger on a chart reads the chart, it does not slide the page.
+  The two pages of History do not slide: there, the months and the periods do.
+- A button says what it acts on: "Switch routine" and "Edit routine", under "Active routine". "View" and "Change" said nothing.
 - "Same muscles first" was tried for Replace and dropped: the usual list, already filtered, is simpler.
 - A set is slid to the left or right to remove it, with "Undo". It takes 40 % of the width, and shows when releasing will remove it.
   Written by hand (`Removable` in `SessionScreen.kt`): with the slide of the library, a number field keeps the move for itself.

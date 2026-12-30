@@ -10,3 +10,4 @@ This README lists ACTIVE decisions only, one line each.
 | 0004 | A backup is the database file itself | 2026-12-29 |
 | 0005 | One table of sessions for all sports, and the file of a run kept in the database | 2026-12-29 |
 | 0006 | The map behind a run comes from OpenFreeMap, through MapLibre | 2026-12-29 |
+| 0007 | New runs and swims come by themselves through intervals.icu | 2026-12-29 |

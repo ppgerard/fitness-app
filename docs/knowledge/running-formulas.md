@@ -26,20 +26,19 @@ VO2max (ml/kg/min) = 3.5 x VMA. Léger and Mercier, "Gross energy cost of horizo
 VO2 = 3.5 x speed on a track, between 8 and 25 km/h. It takes an average running economy, so it is shown as an approximation.
 
 ## Heart rate zones
-Zones 1 to 5 start at 50, 60, 70, 80 and 90 % of the highest heart rate. From Edwards, The Heart Rate Monitor Book, 1994 (book not read; zones as reported in
-https://pmc.ncbi.nlm.nih.gov/articles/PMC12081865/). The Suunto watch also uses percents of the highest heart rate, but its default limits were not found.
-In the file of the 9 Peak Pro, the middle zones began higher than those of the app, so the two do not give the same times for a run.
-The limits are in the file (`watch-data.md`): the app could take them.
-The highest heart rate is the one held for 10 seconds in a run, to leave out jumps of the sensor on the wrist, or the one typed by the user.
+The app takes the zones set on the watch, from its last file (`watch-data.md`): chosen by the user on 2026-12-29, for now. They change in the app when they change on the watch.
+The time in each zone then agrees with the count of the watch within 14 s on a run of 29 minutes. The watch writes the heart rate every 1 or 2 seconds: each value holds until the next one, 10 s at most.
+Without zones in the file, zones 1 to 5 start at 50, 60, 70, 80 and 90 % of the highest heart rate. From Edwards, The Heart Rate Monitor Book, 1994 (book not read; zones as reported in
+https://pmc.ncbi.nlm.nih.gov/articles/PMC12081865/). The highest heart rate is the one held for 10 seconds in a run, to leave out jumps of the sensor on the wrist, or the one typed by the user.
 
-**Which zones to use: open** (asked on 2026-12-29). Zones say something about the effort when they hang on the two thresholds of the runner, not on fixed percents.
+**Better zones, later**: they say something about the effort when they hang on the two thresholds of the runner, not on fixed percents.
 - Suunto describes its five zones from the heart rate at the anaerobic threshold: zone 2 from 83 %, 3 from 89 %, 4 from 94 %, 5 above it; the aerobic threshold is between zones 2 and 3.
   The threshold is the mean of the last 20 minutes of 30 minutes as fast as possible.
   Source: https://www.suunto.com/en-si/sports/News-Articles-container-page/Figure-out-your-training-zones-and-supercharge-your-fitness/ .
   The guide of the 9 Peak Pro speaks of percents of the highest heart rate instead, without numbers.
 - "Towards Accurate Reference Values for Heart Rate and Speed Zones by Aerobic Fitness and Sex in Long-Distance Runners", Sports, 2026 (PMID 41590971, abstract read): 1411 trained runners on a treadmill.
-  The first threshold is at 85.1 ± 4.6 % of the highest heart rate, the second at 93.5 ± 2.5 %. So the zone 5 of the app (90 %) begins below the second threshold of most runners,
-  and its zone 3 (70 to 80 %) is still below the first one.
+  The first threshold is at 85.1 ± 4.6 % of the highest heart rate, the second at 93.5 ± 2.5 %. So zone 5 at 90 % begins below the second threshold of most runners,
+  and zone 3 at 70 to 80 % is still below the first one.
 
 ## Pace on the curve
 Measured on 100 m of the distance written by the watch, at both ends of the run too. What is before the second distance of the watch is left out: the 9 Peak Pro writes no distance for 8 seconds, then 34 m at once,
