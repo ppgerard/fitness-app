@@ -42,6 +42,13 @@ class LengthsTest {
         assertEquals(1264.0, swim.seconds.toDouble(), 1.0)
     }
 
+    @Test fun `a wait before the first length is not a rest`() {
+        val swim = read(swimFile(start, List(8) { 30.0 }, mapOf(0 to 20.0, 4 to 45.0)))
+        assertEquals(start, swim.start)
+        assertEquals(listOf(100.0, 100.0), swim.sets().map { it.metres })
+        assertEquals(45.0, swim.rest, 1.0)
+    }
+
     @Test fun `a best time is made of whole lengths, and a rest inside counts`() {
         val swim = read(swimFile(start, listOf(30.0, 24.0, 23.0, 30.0, 20.0, 20.0), mapOf(4 to 60.0)))
         assertEquals("The two after the rest", 40.0, swim.best(50)!!, 1e-6)

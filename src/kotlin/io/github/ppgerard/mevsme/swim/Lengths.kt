@@ -18,7 +18,7 @@ class Length(val seconds: Double, val rest: Double)
 /** Lengths swum without a stop. [rest] is the stop after them, null for the last ones. */
 class SwimSet(val metres: Double, val seconds: Double, val rest: Double?) { val pace get() = seconds / metres * 100 }
 
-/** A swim, length by length. [moving] is the time spent swimming, [seconds] the time from the first length to the end of the last one. */
+/** A swim, length by length. [moving] is the time spent swimming, [seconds] the time from the start of the watch to the end of the last length. */
 class Lengths(val start: Instant, val zone: ZoneId, val pool: Double?, val all: List<Length>, val metres: Double, val moving: Int, val seconds: Int) {
     private val each = if (all.isEmpty()) 0.0 else metres / all.size
     val rest get() = all.sumOf { it.rest }
@@ -71,7 +71,7 @@ fun readSwim(activity: Activity, phone: ZoneId): Lengths {
 
     // Some watches round each start down, and the next one from there: over a long set the starts fall behind by many seconds.
     // The durations are right, so the end of a set is its start plus the time swum.
-    var end: Double = begin
+    var end: Double = swum.firstOrNull()?.begin ?: begin // you can wait at the wall once the watch runs
     val lengths = swum.mapIndexed { i, it ->
         val stopped = i > 0 && it.begin - swum[i - 1].let { last -> last.begin + last.seconds } >= STOP
         val rest = if (stopped) maxOf(it.begin - end, 1.0) else 0.0
