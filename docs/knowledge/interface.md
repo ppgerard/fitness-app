@@ -13,6 +13,10 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - Never colour alone. A choice among a few is a dark pill, light in the dark theme, with bold text (`Segments`). A primary muscle is full and marked "1"; a secondary one is an outline and marked "½".
 - The body drawing (`gym/ui/BodyMap.kt`) shows muscles wherever they matter: exercise list, exercise, weekly sets.
 - No animation between screens.
+- A text is written `tr("English", "Français")` (decision 0009). French says "tu", and is longer: a label under a number holds about 13 characters in large text ("Un pas", not "Longueur du pas").
+  The same word everywhere: séance (workout), programme (routine), série (set), course (run), nage (swim), style (stroke), cadence (step rate), allure (pace).
+  The space before ? ! : ; % and the curved apostrophe are added by `tr`. A plural goes through `count`: French has no plural at 0. Dates go through `dates`.
+- Check a new screen in French too: Settings > Language.
 - Check each screen with large text too (`adb shell settings put system font_scale 1.3`, `wm density 520`): the real phone writes larger than the virtual one,
   and cut the label of a button (2026-12-29). A one-line label uses `OneLine` (`ui/Parts.kt`), which shrinks instead of losing a word.
 - The icon of a "New" button carries its label: the button hides its text from screen readers.

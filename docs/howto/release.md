@@ -1,5 +1,5 @@
 # Release a version
-Last verified: 2026-12-29
+Last verified: 2026-12-30
 
 1. On `main`, with everything merged: raise `versionCode` and `versionName` in `build.gradle.kts`.
 2. Run the tests, then build: `tools/build.sh testDebugUnitTest`, then `tools/build.sh assembleRelease`.

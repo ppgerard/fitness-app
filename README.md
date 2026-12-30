@@ -7,7 +7,7 @@ Android app to log and follow gym, running and swimming, with all data kept on t
 - **Swimming**: import your pool swims. Sets and rests, pace per 100 m, best times of each stroke.
 - **All together**: one calendar, totals over a week to a year, body weight, and a log of pains that asks if they came back.
 
-Each section can be hidden in the settings. Light and dark themes. The app is in English.
+Each section can be hidden in the settings. Light and dark themes. In English and in French.
 
 ![A workout being logged, a run on its map, the balance of the muscle groups, and the calendar of all sports](docs/pictures/app.webp)
 

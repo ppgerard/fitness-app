@@ -125,7 +125,7 @@ class LanguageTest {
         const val TRIPLE = "\"\"\""
         /** Written the same way in both languages, names and units. */
         val SAME = setOf(
-            "Distance", "Total", "Auto", "English", "Français", "Notifications", "Licences", "Import", "Trail", "Altitude", "VO2max, ml/kg/min", "Maximum", "Marathon", "No fap", "Superset", "Records", "Muscles",
+            "Stop", "Distance", "Total", "Auto", "English", "Français", "Notifications", "Licences", "Import", "Trail", "Altitude", "VO2max, ml/kg/min", "Maximum", "Marathon", "No fap", "Superset", "Records", "Muscles",
             "Biceps", "Triceps", "Reps", "rep", "Reps,", "RIR", "RIR,", "h  min", "Apache 2.0", "MapLibre", "Figtree", "Barlow", "OpenFreeMap © OpenMapTiles · Data from OpenStreetMap",
             // Stored in English, told by sessionName().
             "Run", "Swim", "Free workout",

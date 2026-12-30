@@ -3,7 +3,9 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 
 ## All sports
 - One app, one section per sport. The workout screen shows only gym functions.
-- English; km, min/km. Weights in lb or kg: one setting for the app, which an exercise can override.
+- English or French: as the phone, or chosen in the settings. Dates, numbers and notifications follow. What you typed stays as typed; the exercises that come with the app keep
+  the names of the language of the first start.
+- km, min/km. Weights in lb or kg: one setting for the app, which an exercise can override.
   Every weight shows in that unit, the past ones too, so that they compare. A set is stored as it was typed: going back to its unit gives the same number.
 - No chart or screen relies on hue alone: line style, marker, label or position as well.
 - The app starts empty and works for anybody: nothing in it is specific to one user.

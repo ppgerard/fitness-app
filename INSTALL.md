@@ -15,7 +15,7 @@ If the phone refuses:
 
 ## First steps
 - Allow the notifications: they show the rest between two sets on the lock screen.
-- In the settings (top right), choose kg or lb, and hide the tabs you do not need.
+- In the settings (top right), choose kg or lb, and hide the tabs you do not need. The app is in English or in French, as your phone; you can choose there too.
 - **Gym**: create a routine and its workouts, or start an empty workout. More than 60 exercises are there, and you can add yours.
 - **Runs and swims**: see below.
 
