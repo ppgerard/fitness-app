@@ -91,9 +91,11 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
     val routine = routines?.find { it.id == id } ?: return
     val all = workouts ?: return
     val plans = read ?: return
+    val muscles = rememberMuscles(gym) ?: return
     val mine = all.filter { it.routineId == id }
     var editing by rememberEditing(edit || mine.isEmpty())
     var order by remember(mine) { mutableStateOf(mine) } // follows the finger; stored when it is lifted
+    var name by rememberSaveable { mutableStateOf(routine.name) }
     var naming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
@@ -115,7 +117,7 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
         button = { if (editing) BigButton("Workout", "New workout") { naming = true } },
     ) { padding ->
         LazyColumn(Modifier.padding(padding), list, PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (editing) item { NameField(routine.name) { name -> write { gym.update(routine.copy(name = name)) } } }
+            if (editing) item { NameField(name) { name = it; if (it.isNotBlank()) write { gym.update(routine.copy(name = it.trim())) } } }
             if (mine.isEmpty()) item { Empty(R.drawable.ic_workout, "No workout yet", "Add one for each day of this routine, such as Upper or Legs.") }
             items(order, key = { it.id }) { workout ->
                 ReorderableItem(drag, workout.id) {
@@ -133,6 +135,9 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
                     }
                 }
             }
+            val sets = mine.flatMap { plans[it.id].orEmpty().flatten() }
+            if (sets.isNotEmpty()) item { BalanceBlock(sets, muscles) }
+            if (sets.isNotEmpty()) item { MuscleBlock(sets, muscles, "Sets per muscle", "With each workout done once.") }
             if (editing) item { DeleteButton("Delete this routine") { deleting = true } }
         }
     }
@@ -143,16 +148,13 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
     }
 }
 
-/** Stores the name as it is typed. An empty name is not stored. */
+/** A name must not be empty: whoever stores it checks. */
 @Composable
-fun NameField(stored: String, save: (String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(stored) }
-    OutlinedTextField(
-        name, { name = it; if (it.isNotBlank()) save(it.trim()) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true,
-        isError = name.isBlank(), supportingText = if (name.isBlank()) ({ Text("Give it a name") }) else null,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-    )
-}
+fun NameField(name: String, change: (String) -> Unit) = OutlinedTextField(
+    name, change, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true,
+    isError = name.isBlank(), supportingText = if (name.isBlank()) ({ Text("Give it a name") }) else null,
+    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+)
 
 @Composable
 fun DeleteButton(text: String, delete: () -> Unit) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.Center) {

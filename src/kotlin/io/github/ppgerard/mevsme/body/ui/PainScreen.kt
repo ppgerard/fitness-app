@@ -97,7 +97,7 @@ private suspend fun AppDatabase.origin(sessionId: Long, entryId: Long, set: Int)
     swim().observeSwim(sessionId).first()?.let { return "$name · ${swum(it.swim.metres)}" }
     val entry = gym().entry(entryId) ?: return name
     val exercise = gym().exercise(entry.row.exerciseId)!!
-    val logged = entry.sets.find { it.number == set }?.let { " (${it.short(null, exercise.kind.load)})" }.orEmpty()
+    val logged = entry.sets.find { it.number == set }?.let { " (${it.short(exercise.shownIn(settings().get().unit), exercise.kind.load)})" }.orEmpty()
     return "$name · ${exercise.name}" + if (set > 0) ", set $set$logged" else ""
 }
 

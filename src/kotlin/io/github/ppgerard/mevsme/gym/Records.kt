@@ -35,6 +35,9 @@ fun LoggedSet.oneRepMax(): Double? {
     return if (possible > MAX_REPS_TO_ESTIMATE) null else if (possible == 1) lifted else lifted * (1 + possible / 30.0)
 }
 
+/** A weight as it is shown in a unit: as it was typed in its own, else converted, to the tenth. */
+fun shownWeight(weight: Double, from: WeightUnit, to: WeightUnit) = if (from == to) weight else Math.round(convert(weight, from, to) * 10) / 10.0
+
 /** A weight from one unit to another. */
 fun convert(weight: Double, from: WeightUnit, to: WeightUnit) = if (from == to) weight else if (to == WeightUnit.KG) weight * KG_PER_LB else weight / KG_PER_LB
 

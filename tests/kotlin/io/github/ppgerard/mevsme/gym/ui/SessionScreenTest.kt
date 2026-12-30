@@ -4,7 +4,10 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -72,7 +76,7 @@ class SessionScreenTest : ScreenTest() {
         screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Log $set"))
         tapIcon("Log $set")
     }
-    private fun logged() = runBlocking { gym.observeEntries(gym.openSession()!!.id).first() }.flatMap { it.sets }.sortedBy { it.loggedAt }.map { it.short(KG, Load.WEIGHT) + (it.rir?.let { r -> " @$r" } ?: "") }
+    private fun logged() = runBlocking { gym.observeEntries(gym.openSession()!!.id).first() }.flatMap { it.sets }.sortedBy { it.loggedAt }.map { it.short(it.unit ?: KG, Load.WEIGHT, named = it.unit == LB) + (it.rir?.let { r -> " @$r" } ?: "") }
     private fun waitLogged(vararg sets: String) {
         val error = runCatching { screen.waitUntil(5_000) { logged() == sets.toList() } }.exceptionOrNull()
         assertEquals("$error", sets.toList(), logged())
@@ -131,13 +135,58 @@ class SessionScreenTest : ScreenTest() {
         waitLogged("60 × 9")
     }
 
-    @Test fun `the unit of the app is used, and last time keeps its own`() {
+    @Test fun `every weight is shown in the unit of the app, and stays stored as it was typed`() {
         runBlocking { db.settings().edit { it.copy(unit = LB) } }
-        startSession(lastTime = "60 kg × 8")
+        startSession(lastTime = "132.3 × 8") // 60 kg
+        check("A1 set 1")
+        screen.waitForIdle()
+        assertEquals("No plates make 132.3 lb: it is not proposed", emptyList<String>(), logged())
         type("Weight, A1 set 1", "135")
         check("A1 set 1")
-        screen.waitUntil(5_000) { logged().isNotEmpty() }
-        assertEquals("The weight in kg is not taken for lb", "135 lb × 8", logged().single())
+        waitLogged("135 lb × 8")
+
+        // The unit changes during the workout: what is logged is converted on the screen only.
+        runBlocking { db.settings().edit { it.copy(unit = KG) } }
+        waitFor("60 × 8")
+        screen.waitUntil(5_000) { text("Weight, A1 set 1") == "61.2" }
+        type("Reps, A1 set 1", "9")
+        check("A1 set 1")
+        waitLogged("135 lb × 9")
+        // An exercise with its own unit keeps it.
+        runBlocking { gym.update(gym.exerciseNamed("Bench press")!!.copy(unit = LB)) }
+        waitFor("132.3 × 8")
+        screen.waitUntil(5_000) { text("Weight, A1 set 1") == "135" }
+    }
+
+    @Test fun `a superset is changed during the workout, and the routine stays`() {
+        startSession()
+        check("A1 set 1")
+        waitLogged("60 × 8")
+        fun rows() = runBlocking { gym.sessionExercises(gym.openSession()!!.id).map { row -> "${row.block}${row.place} " + gym.exercise(row.exerciseId)!!.name } }
+        val plan = runBlocking { gym.plan(gym.workouts(gym.routines().single().id).single().id) }
+
+        tap("Edit superset")
+        waitFor("The routine does not change.", part = true)
+        tap("Pull up", 1) // in the window, over the workout
+        tap("Plank", 1)
+        tap("Save")
+        screen.waitUntil(5_000) { rows() == listOf("00 Bench press", "01 Plank", "10 Pull up") }
+        waitLogged("60 × 8")
+
+        tapIcon("Options for A2")
+        tap("Edit superset", 1)
+        tap("Split it: each exercise alone")
+        waitGone("Superset")
+        assertEquals(listOf("00 Bench press", "10 Plank", "20 Pull up"), rows())
+
+        tapIcon("Options for B")
+        tap("Make a superset")
+        button("Save").assertIsNotEnabled() // one exercise alone is no superset
+        tap("Bench press", 1)
+        tap("Save")
+        waitFor("Superset")
+        assertEquals("In the order they were tapped, at the place of the one it starts from", listOf("00 Plank", "01 Bench press", "10 Pull up"), rows())
+        assertEquals(plan, runBlocking { gym.plan(gym.workouts(gym.routines().single().id).single().id) })
     }
 
     @Test fun `sets and exercises are added and removed in the session only`() {
@@ -338,14 +387,23 @@ class SessionScreenTest : ScreenTest() {
         startSession()
         tapIcon("Comment on A1 set 2")
         waitFor("Comment, shown next time")
+        fun written(set: String) = hasContentDescription("Comment on $set") and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Written")
+        assertEquals(0, screen.onAllNodes(written("A1 set 2")).fetchSemanticsNodes().size)
         write("Comment, shown next time", "Pain here")
         waitFor("Today")
+        waitFor(written("A1 set 2"))
         tapIcon("Comment on A1 set 1")
         write("Pinned to set 1, every time", "Slow")
         waitFor("Slow")
         tapIcon("Options for A1")
-        tap("Pin a note")
-        write("Pinned note: seat, grip...", "Seat 4")
+        assertEquals(0, screen.onAllNodes(hasText("Pin a note") or hasText("Remove the last set")).fetchSemanticsNodes().size)
+        tap("Edit the exercise")
+        screen.onNode(hasSetTextAction() and hasText("Pinned note: seat, grip...")).performScrollTo().performTextInput("Seat 4")
+        tap("Save")
+        waitFor("Finish")
+        tap("Seat 4") // a tap on the note leads to where it is written
+        waitFor("Edit exercise")
+        tapIcon("Back")
         waitFor("Seat 4")
 
         // No set was logged, but the comments are worth keeping.

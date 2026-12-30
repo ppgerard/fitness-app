@@ -102,10 +102,6 @@ interface GymDao {
     /** The blocks of a workout, in order. A block of several exercises is a superset. */
     suspend fun plan(workoutId: Long): Plan = plannedRows(workoutId).toPlan()
 
-    /** Changes the stored plan, not the one on the screen: quick taps add up. */
-    @Transaction
-    suspend fun editPlan(workoutId: Long, change: (Plan) -> Plan) = setPlan(workoutId, change(plan(workoutId)))
-
     @Transaction
     suspend fun addRoutine(name: String): Long = insert(Routine(name = name, position = (routines().maxOfOrNull { it.position } ?: -1) + 1))
 
@@ -126,6 +122,13 @@ interface GymDao {
         require(blocks.all { block -> block.isNotEmpty() && block.all { it.sets >= 1 } }) { "Empty block or no set" }
         clearPlan(workoutId)
         insertPlan(blocks.flatMapIndexed { b, block -> block.mapIndexed { p, it -> RoutineExercise(workoutId, b, p, it.exerciseId, it.sets) } })
+    }
+
+    /** A workout changed on its screen: its name and its exercises, at once. */
+    @Transaction
+    suspend fun save(workout: RoutineWorkout, plan: Plan) {
+        update(workout)
+        setPlan(workout.id, plan)
     }
 
     /** When each workout was last done. A session without any logged set does not count. */
@@ -199,6 +202,15 @@ interface GymDao {
         else rows.filter { it.block > row.block }.forEach { update(it.copy(block = it.block + 1)) }
         setPlannedSets(row.id, (old.sets.map { it.number } + old.comments.map { it.number }).max())
         insertSessionExercises(listOf(new))
+    }
+
+    /** Makes a superset of the [chosen] exercises of a session, as [grouped] does. The routine does not change. */
+    @Transaction
+    suspend fun groupInSession(sessionId: Long, from: Long, chosen: List<Long>) {
+        val rows = sessionExercises(sessionId).associateBy { it.id }
+        rows.values.groupBy { it.block }.values.map { block -> block.map { it.id } }.grouped(from, chosen).forEachIndexed { b, block ->
+            block.forEachIndexed { p, id -> rows.getValue(id).let { if (it.block != b || it.place != p) update(it.copy(block = b, place = p)) } }
+        }
     }
 
     /** Adds exercises to this session only: the routine does not change. */

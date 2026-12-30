@@ -1,7 +1,9 @@
 package io.github.ppgerard.mevsme.gym
 
+import java.io.Serializable
+
 /** An exercise and its number of sets, as planned in a workout. */
-data class Planned(val exerciseId: Long, val sets: Int)
+data class Planned(val exerciseId: Long, val sets: Int) : Serializable
 
 /** The exercises of a workout in order. A block is one exercise, or several in a superset. */
 typealias Plan = List<List<Planned>>
@@ -16,20 +18,25 @@ fun Plan.added(exerciseIds: List<Long>): Plan = this + exerciseIds.map { listOf(
 fun Plan.moved(from: Int, to: Int): Plan =
     if (from !in indices || to !in indices) this else toMutableList().apply { add(to, removeAt(from)) }
 
-fun Plan.movedInSuperset(block: Int, from: Int, to: Int): Plan = edit(block) { exercises ->
-    if (from !in exercises.indices || to !in exercises.indices) exercises else exercises.toMutableList().apply { add(to, removeAt(from)) }
+/**
+ * Puts the [chosen] exercises together in one block, in their order: a superset. It takes the place of the block of [from], whose exercises
+ * that are not chosen come just after it, each alone. Without [from], it takes the place of the first block that holds one of the chosen.
+ * Each exercise has its own [T], as it can be there twice.
+ */
+fun <T> List<List<T>>.grouped(from: T?, chosen: List<T>): List<List<T>> {
+    val at = indexOfFirst { block -> if (from != null) from in block else block.any { it in chosen } }
+    return flatMapIndexed { i, block ->
+        val left = block - chosen.toSet()
+        if (i != at) listOf(left) else listOf(chosen) + if (from != null) left.map { listOf(it) } else listOf(left)
+    }.filter { it.isNotEmpty() }
 }
 
-/** Joins a block and the next one into one superset. */
-fun Plan.joined(block: Int): Plan =
-    if (block + 1 !in indices || block < 0) this else take(block) + listOf(this[block] + this[block + 1]) + drop(block + 2)
+/** Where an exercise is in a plan. */
+data class Place(val block: Int, val place: Int) : Serializable
 
-/** Takes an exercise out of its superset and puts it just after. */
-fun Plan.separated(block: Int, place: Int): Plan {
-    val exercises = getOrNull(block) ?: return this
-    if (exercises.size < 2 || place !in exercises.indices) return this
-    return take(block) + listOf(exercises.filterIndexed { i, _ -> i != place }, listOf(exercises[place])) + drop(block + 1)
-}
+val Plan.places get() = mapIndexed { b, block -> block.indices.map { Place(b, it) } }
+
+fun Plan.grouped(from: Place?, chosen: List<Place>): Plan = places.grouped(from, chosen).map { block -> block.map { this[it.block][it.place] } }
 
 fun Plan.removed(block: Int, place: Int): Plan = edit(block) { it.filterIndexed { i, _ -> i != place } }.filter { it.isNotEmpty() }
 

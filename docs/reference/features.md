@@ -4,14 +4,14 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 ## All sports
 - One app, one section per sport. The workout screen shows only gym functions.
 - English; km, min/km. Weights in lb or kg: one setting for the app, which an exercise can override.
-  A set keeps the unit it was entered in.
+  Every weight shows in that unit, the past ones too, so that they compare. A set is stored as it was typed: going back to its unit gives the same number.
 - No chart or screen relies on hue alone: line style, marker, label or position as well.
 - The app starts empty and works for anybody: nothing in it is specific to one user.
 - What follows in time slides with a finger, and has arrows: the weeks of the runs and swims, the months of the calendars, the periods of the totals. So do two pages side by side (Runs and Progress).
 - Calendar of all sports, one month at a time. A workout, a run and a swim have different shapes, and all show on the same day. A tap on a day lists what was done under the calendar.
 - Totals of each sport (sessions, time, sets or distance) over a week, or 1, 3, 6 or 12 months, with the periods before. Over months, also per week on average.
 - Each tab can be hidden in the settings, except the last one. Its data stays.
-- Body weight over time: one a day at most, each kept in its unit. The curve is in the unit of the settings.
+- Body weight over time: one a day at most. The list and the curve are in the unit of the settings.
 - Light or dark theme: as the phone, or chosen in the settings.
 - Backup: manual export to a file, and restore from it. Once there is one, the home screen shows its age.
 
@@ -36,12 +36,14 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   They are fixed once a set is logged. A set also records the RIR.
 - Supersets: exercises done in alternation, usually with a short rest between them. Their numbers of sets may differ (3 and 2).
   Exercises and sets can be done and logged in any order: the app does not point at the next one.
-  They are shown by a bracket and labels (A1, A2), never by colour alone.
+  They are shown by a bracket and labels (A1, A2), never by colour alone. One window makes and changes them, in a routine and in a workout being done or past:
+  the exercises are tapped in the order they are done. In a workout, the routine does not change.
 - A routine sets the number of sets of each exercise; the same exercise can have another number in another workout.
   During a workout, sets can be added and removed, and an exercise replaced (the list opens filtered on its main muscle), without changing the routine.
 - In a live workout, an exercise folds once all its sets are checked. A tap opens it again.
 - A workout still open after 3 hours: a notification asks if it is finished. It then ends at the last set logged.
-- A routine opens locked: it changes only after "Edit" is pressed.
+- A routine opens locked: it changes only after "Edit" is pressed. What is changed in one of its workouts is stored by "Save" only; leaving without it asks.
+- A workout of a routine shows its sets per muscle, which follow what is edited. A routine shows those of all its workouts, and how they are shared between the muscle groups, as a star.
 - Last time's sets and comments are shown while logging. They come from the same workout only: an exercise done first in one workout and last in
   another does not compare. A free workout has no last time. No target, no suggestion.
 - Past workouts are listed. One opens locked; "Edit" lets you correct its sets and comments, add or remove sets and exercises, or delete it.
@@ -56,7 +58,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 
 ### Comments
 - On a set of a workout ("pain here", "stopped because..."): shown at the next workout.
-- Pinned on an exercise or on one of its sets (seat height, ...): stays until changed, and is editable from the workout screen.
+- Pinned on an exercise or on one of its sets (seat height, ...): stays until changed, and shows in the workout. The one of an exercise is written on its page, "Edit the exercise"; the one of a set, with its comment.
 - The pinned machine setup belongs to the exercise, so all routines share it.
 
 ### Progress
@@ -64,6 +66,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   the first time of an exercise beats nothing. The history of an exercise lists its records.
 - Estimated 1RM per exercise over time, from sets of 10 reps at most (`../knowledge/strength-formulas.md`). Not for bodyweight and timed exercises.
 - Sets per muscle, over a week or per week over some months: 1 for each primary muscle of the exercise, 0.5 for each secondary one. A week starts on Monday. The open workout is not counted.
+  Above them, a star shows the share of each muscle group: chest, shoulders, arms, back, legs, abs. A set counts once in a group.
 - Muscles are pre-filled for common exercises and editable.
 
 ## Running
@@ -75,7 +78,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   Laps show their percent of the VMA. A run of the watch can be deleted, not corrected.
 - Without the watch, a run is entered by hand: day, distance, time, average heart rate if known, trail or not. It can be corrected. It counts in the calendar, the totals and the weeks,
   and in the best times only when its distance is one of the list (up to 2 % longer), as nothing is known of its parts.
-- Progress: distance, time and number of runs of the last 12 weeks; best times by distance (400 m to the marathon), each with its run;
+- Progress: distance of each week, 12 weeks at a time, back to the first run; best times by distance (400 m to the marathon), each with its run;
   pace against heart rate, as metres per heartbeat; mean step rate of each run; time in heart rate zones over 4 weeks.
   The zones are those set on the watch, read from its last file. When it does not tell them, they start at 50 to 90 % of the highest heart rate, which comes from the runs, or is typed.
 - VMA: from a 6-minute test, VMA in km/h = metres / 100. The app finds the fastest 6 minutes of a run; you say it was a test.
@@ -92,4 +95,4 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   every 50 m. A swim of the watch can be deleted, not corrected.
 - Without the watch, a swim is entered by hand: day, distance, time, stroke. Same rules as for a run.
 - The stroke is selected by hand, one for the whole swim, or "Mixed". The app never guesses it, not even from the watch.
-- Progress: distance of the last 12 weeks; best times of each stroke over 50, 100, 200, 400, 800, 1000 and 1500 m, each with its swim. They are made of whole lengths of the pool.
+- Progress: distance of each week, 12 weeks at a time; best times of each stroke over 50, 100, 200, 400, 800, 1000 and 1500 m, each with its swim. They are made of whole lengths of the pool.

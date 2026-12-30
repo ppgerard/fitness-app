@@ -3,9 +3,7 @@ package io.github.ppgerard.mevsme.gym.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,17 +22,14 @@ import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
-import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.PastSession
 import io.github.ppgerard.mevsme.gym.Period
+import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.SetCount
 import io.github.ppgerard.mevsme.gym.Sport
 import io.github.ppgerard.mevsme.gym.days
 import io.github.ppgerard.mevsme.gym.formatWeight
-import io.github.ppgerard.mevsme.gym.setsPerMuscle
-import io.github.ppgerard.mevsme.gym.ui.MuscleGroup
 import io.github.ppgerard.mevsme.swim.swum
-import io.github.ppgerard.mevsme.ui.Bar
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Segments
@@ -93,7 +88,9 @@ private fun PeriodTotals(past: List<PastSession>, done: List<SetCount>, muscles:
             val swims = sessions.mapNotNull { it.swim }
             Totals("Swimming", R.drawable.ic_swim, MaterialTheme.tints.swim, "Swim", swims.size, Duration.ofSeconds(swims.sumOf { it.seconds }.toLong()), "Distance", swims.sumOf { it.metres }, ::swum, weeks)
         }
-        if (Sport.GYM in sports) MuscleBlock(done, muscles, weeks)
+        val sets = done.map { Planned(it.exerciseId, it.sets) }
+        if (Sport.GYM in sports && sets.isNotEmpty()) BalanceBlock(sets, muscles, weeks)
+        if (Sport.GYM in sports) MuscleBlock(sets, muscles, if (weeks == null) "Sets per muscle" else "Sets per muscle, per week", weeks = weeks)
     }
 }
 
@@ -111,21 +108,4 @@ private fun Totals(sport: String, icon: Int, tint: Color, one: String, count: In
         "Per week: ${String.format(Locale.ROOT, "%.1f", count / weeks)} ${one.lowercase()}s, ${Duration.ofSeconds((time.seconds / weeks).toLong()).text()}, ${text(Math.round(sum / weeks).toDouble())}${if (what == "Sets") " sets" else ""}",
         Modifier.padding(top = 10.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
     )
-}
-
-/** The sets of each muscle, always in the same order, from the chest to the calves: two periods compare at a glance, and a muscle left out shows. */
-@Composable
-private fun MuscleBlock(done: List<SetCount>, muscles: Map<Long, List<ExerciseMuscle>>, weeks: Double?) {
-    val sets = setsPerMuscle(done, muscles).mapValues { it.value / (weeks ?: 1.0) }
-    val worked = done.flatMap { muscles[it.exerciseId].orEmpty() }
-    val primary = worked.filter { it.isPrimary }.map { it.muscle }.toSet()
-    val most = maxOf(10.0, sets.values.maxOrNull() ?: 0.0) // one set alone does not fill the width
-    val text = { value: Double -> if (weeks == null) formatWeight(value) else String.format(Locale.ROOT, "%.1f", value) }
-    Block(if (weeks == null) "Sets per muscle" else "Sets per muscle, per week", "A set counts 1 for a primary muscle, ½ for a secondary one.") {
-        BodyMap(primary, sets.keys - primary, Modifier.fillMaxWidth().height(170.dp).padding(vertical = 12.dp))
-        MuscleGroup.entries.forEach { group ->
-            group.muscles.forEach { muscle: Muscle -> sets[muscle].let { Bar(muscle.label, ((it ?: 0.0) / most).toFloat(), text(it ?: 0.0)) } }
-            if (group != MuscleGroup.entries.last()) Spacer(Modifier.height(10.dp))
-        }
-    }
 }

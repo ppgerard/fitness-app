@@ -52,14 +52,15 @@ class HistoryScreenTest : ScreenTest() {
             id
         }.last()
     }
-    private fun sets(session: Long) = runBlocking { gym.sessionExercises(session).flatMap { gym.sets(it.id) } }.map { it.short(null, Load.WEIGHT) }
+    private fun sets(session: Long) = runBlocking { gym.sessionExercises(session).flatMap { gym.sets(it.id) } }.map { it.short(it.unit!!, Load.WEIGHT) }
     private fun type(field: String, text: String) = screen.onNodeWithContentDescription(field).performTextReplacement(text)
-    private fun open() {
+    private fun open(first: String = "60 kg × 8") {
         waitFor("Start")
         tap("History")
         waitFor("January 2027")
         tap("Mon 4 Jan · 1 h 8 min · 2 sets")
         waitFor("Edit")
+        waitFor(first)
     }
 
     @Test fun `past workouts are listed by month, and open locked`() {
@@ -86,10 +87,12 @@ class HistoryScreenTest : ScreenTest() {
         assertEquals(0, screen.onAllNodesWithContentDescription("Options for A").fetchSemanticsNodes().size)
     }
 
-    @Test fun `a past workout is corrected, in the unit it was logged in`() {
+    @Test fun `a past workout is corrected, in the unit of the app`() {
         val id = history()
         runBlocking { db.settings().edit { it.copy(unit = LB) } }
-        open()
+        open(first = "132.3 lb × 8") // 60 kg
+        runBlocking { db.settings().edit { it.copy(unit = KG) } }
+        waitFor("60 kg × 8")
         tap("Edit")
         tapIcon("Weight, A set 1")
         type("Weight, A set 1", "62.5")

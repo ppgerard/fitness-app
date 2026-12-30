@@ -84,7 +84,7 @@ abstract class ScreenTest {
         screen.waitForIdle()
     }
 
-    protected fun waitFor(text: String) = waitFor(hasText(text))
+    protected fun waitFor(text: String, part: Boolean = false) = waitFor(hasText(text, substring = part))
     /** Fails with what is on the screen instead. */
     protected fun waitFor(what: SemanticsMatcher) = try {
         screen.waitUntil(5_000) { screen.onAllNodes(what).fetchSemanticsNodes().isNotEmpty() }

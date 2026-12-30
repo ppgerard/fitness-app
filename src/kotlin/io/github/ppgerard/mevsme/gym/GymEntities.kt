@@ -41,7 +41,10 @@ data class Exercise(
     val kind: ExerciseKind = ExerciseKind.WEIGHT,
     /** Null: the unit of the app. */
     val unit: WeightUnit? = null,
-)
+) {
+    /** The unit of all its weights on the screen, the past ones too, when the one of the [app] is this one. */
+    fun shownIn(app: WeightUnit) = unit ?: app
+}
 
 @Entity(
     tableName = "exercise_muscle",
@@ -125,7 +128,7 @@ data class SessionExercise(
 
 /**
  * A set that was done. A planned set that was not filled in has no row, so it can never be counted.
- * [weight] is in [unit], as entered. On a bodyweight exercise it is the added weight, negative when assisted.
+ * [weight] is in [unit], as entered: it is converted to be shown, never stored converted. On a bodyweight exercise it is the added weight, negative when assisted.
  */
 @Entity(
     tableName = "logged_set",

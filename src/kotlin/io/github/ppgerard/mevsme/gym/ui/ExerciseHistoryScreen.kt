@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.data.WeightUnit
 import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.ExerciseKind
@@ -45,6 +46,7 @@ import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Sides
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.flow.map
 
 private val DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private val DATE = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
@@ -55,18 +57,19 @@ fun ExerciseHistoryScreen(db: AppDatabase, id: Long, back: () -> Unit, openSessi
     val gym = db.gym()
     val exercise = rememberExercises(gym)?.get(id) ?: return
     val times by remember { gym.observeTimes(id) }.collectAsState(null)
-    val settings by remember { db.settings().observe() }.collectAsState(null)
+    val app by remember { db.settings().observe().map { (it ?: Settings()).unit } }.collectAsState(null)
     val all = times ?: return
+    val unit = exercise.shownIn(app ?: return)
 
     Page(exercise.name, back) { padding ->
         if (all.isEmpty()) Empty(R.drawable.ic_history, "Not done yet", "Each time you do this exercise is kept here, whatever the workout.", Modifier.padding(padding))
         else Sides(listOf("Workouts", "Records"), Modifier.padding(padding)) { page -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (page == 0) {
                 item { Text("In all your workouts · done " + count(all.size, "time"), Modifier.padding(4.dp), MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(all, key = { it.row.id }) { TimeCard(it, exercise.kind.load) { openSession(it.row.sessionId) } }
+                items(all, key = { it.row.id }) { TimeCard(it, unit, exercise.kind.load) { openSession(it.row.sessionId) } }
             } else {
-                if (exercise.kind == ExerciseKind.WEIGHT) item { OneRepMaxBlock(all, exercise.unit ?: settings?.unit ?: WeightUnit.KG) }
-                item { BestsBlock(all, exercise.kind) }
+                if (exercise.kind == ExerciseKind.WEIGHT) item { OneRepMaxBlock(all, unit) }
+                item { BestsBlock(all, unit, exercise.kind) }
             }
         } }
     }
@@ -88,17 +91,17 @@ private fun OneRepMaxBlock(times: List<PastExercise>, unit: WeightUnit) {
 
 /** For each number of reps, or each time, the most weight, without what a longer set also shows. */
 @Composable
-private fun BestsBlock(times: List<PastExercise>, kind: ExerciseKind) {
+private fun BestsBlock(times: List<PastExercise>, unit: WeightUnit, kind: ExerciseKind) {
     val days = times.associate { it.row.id to it.day }
     val time = kind.count == Count.TIME
     Block(
         if (time) "Heaviest weight for each time" else "Heaviest weight for each number of reps",
-        if (time) "Your best sets only: 50 kg for 30 s is not listed once you held 50 kg for 40 s." else "Your best sets only: 50 kg × 8 is not listed once you did 50 kg × 9.",
+        "50 ${unit.name.lowercase()}".let { if (time) "Your best sets only: $it for 30 s is not listed once you held $it for 40 s." else "Your best sets only: $it × 8 is not listed once you did $it × 9." },
     ) {
         bests(times.asReversed().flatMap { it.sets }).forEach { set ->
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
                 Text(if (time) "${set.seconds} s" else count(set.reps!!, "rep"), Modifier.weight(0.8f))
-                Text(set.load(kind.load), Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                Text(set.load(unit, kind.load), Modifier.weight(1f), fontWeight = FontWeight.Bold)
                 Text(days.getValue(set.sessionExerciseId).format(DAY), Modifier.weight(1.1f), MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
             }
         }
@@ -107,7 +110,7 @@ private fun BestsBlock(times: List<PastExercise>, kind: ExerciseKind) {
 
 /** One time: the workout, the place in it and the day, since a first exercise and a last one do not compare. */
 @Composable
-private fun TimeCard(time: PastExercise, load: Load, open: () -> Unit) {
+private fun TimeCard(time: PastExercise, unit: WeightUnit, load: Load, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Open the workout", onClick = open), MaterialTheme.shapes.medium, colors.surfaceContainerLow) {
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(6.dp)) {
@@ -118,7 +121,7 @@ private fun TimeCard(time: PastExercise, load: Load, open: () -> Unit) {
                 }
                 Icon(painterResource(R.drawable.ic_next), null, tint = colors.outline)
             }
-            DoneSets(time.entry, load)
+            DoneSets(time.entry, unit, load)
         }
     }
 }

@@ -87,7 +87,7 @@ class GymDaoTest {
         assertEquals("The unit is kept", LB, db.settings().get().unit)
     }
 
-    @Test fun `workouts are reordered, and quick changes to a plan add up`() = runBlocking {
+    @Test fun `workouts are reordered, and one is stored with its name and its exercises`() = runBlocking {
         val routine = gym.insert(Routine(name = "Routine"))
         val ids = listOf("A", "B", "C").map { gym.addWorkout(routine, it) }
         gym.moveWorkout(routine, 2, 0)
@@ -95,9 +95,11 @@ class GymDaoTest {
         assertEquals(listOf("C", "A", "B"), gym.workouts(routine).map { it.name })
 
         val press = exercise("Press")
-        gym.editPlan(ids[0]) { it.added(listOf(press)) }
-        repeat(2) { gym.editPlan(ids[0]) { it.setsChanged(0, 0, +1) } }
+        gym.save(gym.workout(ids[0])!!.copy(name = "Upper"), listOf(listOf(Planned(press, 5))))
         assertEquals(listOf(listOf(Planned(press, 5))), gym.plan(ids[0]))
+        assertEquals("At the same place", listOf("C", "Upper", "B"), gym.workouts(routine).map { it.name })
+        fails("an empty block") { gym.save(gym.workout(ids[0])!!.copy(name = "Lower"), listOf(emptyList())) }
+        assertEquals("A refused plan does not change the name", "Upper", gym.workout(ids[0])!!.name)
     }
 
     @Test fun `supersets keep their order and may have unequal numbers of sets`() = runBlocking {
@@ -242,6 +244,25 @@ class GymDaoTest {
         assertEquals("Not a superset", listOf(row(1, 0, fly, 1), row(2, 0, dip, 3)), shown().takeLast(2))
         assertEquals("Too much pain", gym.comments(rows[2]).single().text)
         assertEquals("The routine does not change", listOf(press, row, fly), gym.plan(workout).flatten().map { it.exerciseId })
+    }
+
+    @Test fun `a superset is made and split in the session only, with what was logged`() = runBlocking {
+        val (press, row, fly) = listOf("Press", "Row", "Fly").map { exercise(it) }
+        val workout = workout(listOf(Planned(press, 3)), listOf(Planned(row, 2)), listOf(Planned(fly, 3)))
+        val id = session(workout, monday)
+        suspend fun shown() = gym.sessionExercises(id).map { Triple(it.block, it.place, it.exerciseId) }
+        val (a, b, c) = gym.sessionExercises(id).map { it.id }
+        gym.logSet(LoggedSet(c, 1, 12.0, KG, reps = 10, loggedAt = monday))
+
+        gym.groupInSession(id, a, listOf(a, c))
+        assertEquals(listOf(Triple(0, 0, press), Triple(0, 1, fly), Triple(1, 0, row)), shown())
+        assertEquals(1, gym.sets(c).size)
+        gym.groupInSession(id, a, listOf(c, b))
+        assertEquals("The one left out comes just after", listOf(Triple(0, 0, fly), Triple(0, 1, row), Triple(1, 0, press)), shown())
+        gym.delete(gym.sessionExercises(id).last()) // the numbers of the blocks may have holes
+        gym.groupInSession(id, c, emptyList())
+        assertEquals(listOf(Triple(0, 0, fly), Triple(1, 0, row)), shown())
+        assertEquals("The routine does not change", listOf(1, 1, 1), gym.plan(workout).map { it.size })
     }
 
     @Test fun `the records of a session compare with all the workouts before it`() = runBlocking {
