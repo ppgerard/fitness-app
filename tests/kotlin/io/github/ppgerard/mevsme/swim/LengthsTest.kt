@@ -35,6 +35,13 @@ class LengthsTest {
         }
     }
 
+    @Test fun `a rest is right when the starts written by the watch fall behind`() {
+        val swim = read(swimFile(start, List(40) { 27.6 } + List(4) { 25.0 }, mapOf(40 to 60.0), behind = true))
+        assertEquals(listOf(1000.0, 100.0), swim.sets().map { it.metres })
+        assertEquals("Not 24 s more, lost in 40 roundings", 60.0, swim.rest, 1.0)
+        assertEquals(1264.0, swim.seconds.toDouble(), 1.0)
+    }
+
     @Test fun `a best time is made of whole lengths, and a rest inside counts`() {
         val swim = read(swimFile(start, listOf(30.0, 24.0, 23.0, 30.0, 20.0, 20.0), mapOf(4 to 60.0)))
         assertEquals("The two after the rest", 40.0, swim.best(50)!!, 1e-6)

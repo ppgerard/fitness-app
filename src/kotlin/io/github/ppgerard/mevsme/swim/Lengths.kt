@@ -69,11 +69,16 @@ fun readSwim(activity: Activity, phone: ZoneId): Lengths {
     val begin = listOfNotNull(session[2], swum.firstOrNull()?.begin).minOrNull()
     if (metres <= 0 || begin == null) throw UnreadableFile("it holds no length")
 
+    // Some watches round each start down, and the next one from there: over a long set the starts fall behind by many seconds.
+    // The durations are right, so the end of a set is its start plus the time swum.
+    var end: Double = begin
     val lengths = swum.mapIndexed { i, it ->
-        val gap = if (i == 0) 0.0 else it.begin - swum[i - 1].let { last -> last.begin + last.seconds }
-        Length(it.seconds, if (gap < STOP) 0.0 else gap)
+        val stopped = i > 0 && it.begin - swum[i - 1].let { last -> last.begin + last.seconds } >= STOP
+        val rest = if (stopped) maxOf(it.begin - end, 1.0) else 0.0
+        end += rest + it.seconds
+        Length(it.seconds, rest)
     }
     val moving = agreed(session.scaled(8, 1000.0), lengths.sumOf { it.seconds }, 0.01)
-    val end = swum.lastOrNull()?.let { it.begin + it.seconds } ?: (begin + (session.scaled(7, 1000.0) ?: moving))
+    if (lengths.isEmpty()) end += session.scaled(7, 1000.0) ?: moving
     return Lengths(Instant.ofEpochSecond(FIT_EPOCH + begin.toLong()), activity.zone(phone), pool, lengths, metres, moving.roundToInt(), (end - begin).roundToInt())
 }

@@ -5,7 +5,7 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 
 - Main sections in a bar at the bottom; main action of a screen in a large button at the bottom right, within reach of the thumb.
 - White (or dark grey) cards on a neutral background. Light or dark as the phone, or as chosen in the settings. Colours, fonts and shapes: `ui/Theme.kt`.
-- Each sport has its accent: blue for the gym and the rest of the app, burnt orange for the running pages (`RunTheme`). Each measure has its colour and its icon
+- Each sport has its accent: blue for the gym and the rest of the app, burnt orange for the running pages (`RunTheme`), dark green for the swimming pages (`SwimTheme`). Each measure has its colour and its icon
   (heart, footprints, mountain). A colour never comes without its icon or its name.
 - Fonts: Figtree for the text, Barlow Semi Condensed for the titles and the large numbers, both free (licences in `src/assets/licences/`). A unit is written smaller than its number.
 - Numbers of the same kind use `Total` (`ui/Parts.kt`): large number, name under it, aligned to the left.
@@ -26,8 +26,8 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - Columns (weekly distance) start at 0. A pace goes up when it gets faster.
 - What concerns the body and not one sport (weight, pains) has its own section, "Body". One screen enters a value and lists the past ones: a tap on one corrects it.
 - The question about a pain has two buttons, No and Yes, and can be corrected. "It is resolved" stands apart: a pain that did not come back once is not over.
-- Calendar (`ui/Calendar.kt`): one month at a time, the last one with a session first. A disc is a workout, a ring is a run, a disc in a ring is both: shapes, so that they
-  read without colours. Today is underlined. A tap on a day shows its sessions under the calendar, on the same page; the same tap again shows the whole month.
+- Calendar (`ui/Calendar.kt`): one month at a time, the last one with a session first. A disc is a workout, a ring is a run, a wave under the number is a swim, and they combine: shapes, so
+  that they read without colours (checked in greyscale, in both themes). Today is underlined. A tap on a day shows its sessions under the calendar, on the same page; the same tap again shows the whole month.
 - The totals over months are periods that end today, not months of the calendar: on the 2nd of a month, the last month is still full.
 - In a list of several sports, an icon tells the sport, with its name.
 - A run (`run/ui/RunScreen.kt`): the map fills the top, a sheet with the numbers comes over it. The order is the one asked by the user (`reference/features.md`).
@@ -52,3 +52,4 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - Every change is saved at once; only the exercise form has a Save button.
 - What cannot be undone asks first, and the button says what it does ("Replace", "Delete").
 - The icon comes from `tools/logo.jpg`, by `tools/make-icon.py`. It reads at 1 cm and in greyscale. A closer crop on the heads was tried: it loses the muscles.
+- Tabs: six fit on a phone of 375 dp with large text. Their names share one size, the largest at which the longest one fits.
