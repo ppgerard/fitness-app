@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
@@ -128,7 +129,7 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
         }
         if (day != null) item("day") {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(day.format(WHOLE_DAY), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                OneLine(day.format(WHOLE_DAY), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, align = TextAlign.Start)
                 TextButton({ chosen = null }) { Text("Whole month") }
             }
         }
