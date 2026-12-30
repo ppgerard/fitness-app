@@ -166,7 +166,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
     val entries by remember { gym.observeEntries(id) }.collectAsState(null)
     val pinned by remember { gym.observePinned() }.collectAsState(emptyList())
     val settings by remember { db.settings().observe() }.collectAsState(null)
-    val exercises = rememberExercises(gym)
+    val read = rememberExercises(gym)
     val questions by remember { db.body().observeQuestions(id) }.collectAsState(emptyList())
     val pains by remember { db.body().observePains() }.collectAsState(emptyList())
     var finishing by rememberSaveable { mutableStateOf(false) }
@@ -183,7 +183,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
     val leave = { focus.clearFocus(); back() }
     BackHandler(onBack = leave)
     val all = entries ?: return
-    if (exercises.isEmpty() && all.isNotEmpty()) return // their names are still being read: no empty cards
+    val exercises = read ?: return
     val unit = settings?.unit ?: WeightUnit.KG
     val logged = all.sumOf { it.sets.size }
     val records by produceState(emptyMap<Long, List<LoggedSet>>(), all, past) { value = if (past) gym.records(id) else emptyMap() }

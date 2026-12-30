@@ -40,10 +40,10 @@ import io.github.ppgerard.mevsme.body.Side
 import io.github.ppgerard.mevsme.body.label
 import io.github.ppgerard.mevsme.body.name
 import io.github.ppgerard.mevsme.data.AppDatabase
-import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.gym.ui.EditButton
+import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.DayButton
@@ -52,6 +52,7 @@ import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 
 /** The story of a pain: when it started, after what, when it came back, when it ended. */
 @Composable
@@ -74,10 +75,10 @@ fun PainScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, edit: 
     }
 }
 
-/** A day of the story. A tap opens the workout, when it is still there. */
+/** A day of the story. A tap opens the session, when it is still there. */
 @Composable
 private fun Step(day: LocalDate, what: String, after: String?, open: (() -> Unit)?) = Row(
-    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).then(if (open == null) Modifier else Modifier.clickable(onClickLabel = "Open the workout", onClick = open)).padding(vertical = 8.dp),
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).then(if (open == null) Modifier else Modifier.clickable(onClickLabel = "Open the session", onClick = open)).padding(vertical = 8.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
@@ -87,11 +88,12 @@ private fun Step(day: LocalDate, what: String, after: String?, open: (() -> Unit
     if (open != null) Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.outline)
 }
 
-/** What a pain comes from, in words: the workout, and maybe the exercise and the set. */
-private suspend fun GymDao.origin(sessionId: Long, entryId: Long, set: Int): String? {
-    val name = session(sessionId)?.name ?: return null
-    val entry = entry(entryId) ?: return name
-    val exercise = exercise(entry.row.exerciseId)!!
+/** What a pain comes from, in words: the run, or the workout, and maybe the exercise and the set. */
+private suspend fun AppDatabase.origin(sessionId: Long, entryId: Long, set: Int): String? {
+    val name = gym().session(sessionId)?.name ?: return null
+    run().observeRun(sessionId).first()?.let { return "$name · ${distance(it.run.metres)}" }
+    val entry = gym().entry(entryId) ?: return name
+    val exercise = gym().exercise(entry.row.exerciseId)!!
     val logged = entry.sets.find { it.number == set }?.let { " (${it.short(null, exercise.kind.load)})" }.orEmpty()
     return "$name · ${exercise.name}" + if (set > 0) ", set $set$logged" else ""
 }
@@ -113,7 +115,7 @@ fun PainForm(db: AppDatabase, id: Long, write: Write, back: () -> Unit, deleted:
         stored = if (id == 0L) null else body.pain(id) ?: return@LaunchedEffect back()
         if (loaded) return@LaunchedEffect
         stored?.let { part = it.part; side = it.side; start = it.start; comment = it.comment; origin = it.origin }
-        if (sessionId != 0L) { origin = db.gym().origin(sessionId, entryId, set); start = db.gym().session(sessionId)?.day ?: today }
+        if (sessionId != 0L) { origin = db.origin(sessionId, entryId, set); start = db.gym().session(sessionId)?.day ?: today }
         loaded = true
     }
     if (id != 0L && (!loaded || stored == null)) return

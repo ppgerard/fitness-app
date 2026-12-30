@@ -4,9 +4,13 @@ Last verified: 2026-12-29
 Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowledge of them: a search gave no precise source on their layouts.
 
 - Main sections in a bar at the bottom; main action of a screen in a large button at the bottom right, within reach of the thumb.
-- White (or dark grey) cards on a neutral background, one blue accent. Light or dark as the phone, or as chosen in the settings. Colours and shapes: `ui/Theme.kt`.
+- White (or dark grey) cards on a neutral background. Light or dark as the phone, or as chosen in the settings. Colours, fonts and shapes: `ui/Theme.kt`.
+- Each sport has its accent: blue for the gym and the rest of the app, burnt orange for the running pages (`RunTheme`). Each measure has its colour and its icon
+  (heart, footprints, mountain). A colour never comes without its icon or its name.
+- Fonts: Figtree for the text, Barlow Semi Condensed for the titles and the large numbers, both free (licences in `src/assets/licences/`). A unit is written smaller than its number.
+- Numbers of the same kind use `Total` (`ui/Parts.kt`): large number, name under it, aligned to the left.
 - Every screen uses `Page`, and `Empty` when it has nothing to show (`ui/Screens.kt`).
-- Never colour alone. A choice has a check mark. A primary muscle is full and marked "1"; a secondary one is an outline and marked "½".
+- Never colour alone. A choice among a few is a dark pill, light in the dark theme, with bold text (`Segments`). A primary muscle is full and marked "1"; a secondary one is an outline and marked "½".
 - The body drawing (`gym/ui/BodyMap.kt`) shows muscles wherever they matter: exercise list, exercise, weekly sets.
 - No animation between screens.
 - Check each screen with large text too (`adb shell settings put system font_scale 1.3`, `wm density 520`): the real phone writes larger than the virtual one,
@@ -17,11 +21,22 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - Touching a number selects it, so that typing replaces it.
 - A tap on the name of an exercise opens its page (list, routines), or its history (a workout, live or past): there, the past sets are what is looked for.
   Only a folded exercise opens its sets instead.
-- A chart (`ui/Chart.kt`) shows one series in the accent colour, with round values on one axis. The value of the last point is written above it;
-  a touch writes the one under the finger instead. No number on every point.
+- A chart (`ui/Chart.kt`) shows one series, with round values on one axis. The average, drawn as a dashed line, and the best stay written above it.
+  A finger on the chart shows the value under it in a bubble, which has its own room and covers nothing. The value used to replace the average: disliked (2026-12-29).
+- Columns (weekly distance) start at 0. A pace goes up when it gets faster.
 - What concerns the body and not one sport (weight, pains) has its own section, "Body". One screen enters a value and lists the past ones: a tap on one corrects it.
 - The question about a pain has two buttons, No and Yes, and can be corrected. "It is resolved" stands apart: a pain that did not come back once is not over.
-- Calendar (`ui/Calendar.kt`): one per month, above the workouts of that month. A day with a workout is a full circle with a bold number, today an outline.
+- Calendar (`ui/Calendar.kt`): one month at a time, the last one with a session first. A disc is a workout, a ring is a run, a disc in a ring is both: shapes, so that they
+  read without colours. Today is underlined. A tap on a day shows its sessions under the calendar, on the same page; the same tap again shows the whole month.
+- The totals over months are periods that end today, not months of the calendar: on the 2nd of a month, the last month is still full.
+- In a list of several sports, an icon tells the sport, with its name.
+- A run (`run/ui/RunScreen.kt`): the map fills the top, a sheet with the numbers comes over it. The order is the one asked by the user (`reference/features.md`).
+  The buttons come only with the details, which would push them from under the finger.
+- On the map, the start is a circle, the end a square, the kilometres are numbered. The fingers move it only on the whole screen: on the page, they scroll.
+- Map styles tried: OpenFreeMap "liberty" for light; "fiord" for dark, since the roads of "dark" hardly show.
+- The bars of the kilometres are speeds from 0, the pace is written on them, and the fastest one is full.
+- A card shows once all its data is read. The workout cards grew in three steps when the app opened, and a tap on "Start" in that instant was lost (found by a test, 2026-12-29).
+- An estimated VMA is written "≈" and "estimated", with the run it comes from: it is never read as a test.
 - The bars of the weekly sets keep one order, with the muscles at 0: two weeks compare at a glance, and a muscle left out shows. The number is at the end of the bar.
 - The history of an exercise has two parts, Workouts (first, for a workout) and Records (1RM curve, best weights).
 - "Finish" stays on the screen: it becomes the past workout, locked, with the records beaten. There is no separate summary screen.

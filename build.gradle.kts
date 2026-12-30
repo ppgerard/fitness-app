@@ -18,8 +18,10 @@ android {
         applicationId = "io.github.ppgerard.mevsme" // permanent: with another one, the phone sees a new, empty app
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.7.0"
+        versionCode = 13
+        versionName = "0.9.0"
+        // The map is code for each kind of processor: the phones, and the virtual phone of the computer.
+        ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     }
 
     sourceSets {
@@ -59,6 +61,13 @@ android {
             signingConfig = signingConfigs.findByName("release")
             resValue("string", "app_name", "MeVsMe")
         }
+        // A version not accepted yet, as fast as the real one, next to it on the phone and with its own data.
+        create("preview") {
+            signingConfig = signingConfigs.findByName("release")
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-test"
+            resValue("string", "app_name", "MeVsMe test")
+        }
     }
 
     buildFeatures {
@@ -69,6 +78,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Compressed in the APK, unpacked when installed: a third of the size to download.
+    packaging.jniLibs.useLegacyPackaging = true
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
@@ -79,7 +90,7 @@ room3 {
 tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn("copyRoomSchemas") }
 
 // An unsigned release APK cannot be installed: stop with the reason instead of building one.
-tasks.matching { it.name == "packageRelease" }.configureEach {
+tasks.matching { it.name in setOf("packageRelease", "packagePreview") }.configureEach {
     val signingReady = signingFile.exists()
     doFirst { check(signingReady) { "No keystore.properties: see docs/howto/build.md" } }
 }
@@ -93,6 +104,8 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.room.runtime)
     implementation(libs.sqlite.framework)
+    implementation(libs.maplibre)
+    implementation(libs.okhttp) // the one of the map, to change how it asks for the map
     ksp(libs.room.compiler)
 
     testImplementation(platform(libs.compose.bom))

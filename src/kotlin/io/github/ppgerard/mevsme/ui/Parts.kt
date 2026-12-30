@@ -1,27 +1,35 @@
 package io.github.ppgerard.mevsme.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,15 +42,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.takeOrElse
 import io.github.ppgerard.mevsme.R
@@ -101,12 +120,19 @@ fun ConfirmDialog(title: String, text: String, action: String, close: () -> Unit
     dismissButton = { TextButton(close) { Text("Cancel") } },
 )
 
-/** A card with a title, and a note under it. */
+/** An icon on a soft disc of its [tint]. */
 @Composable
-fun Block(title: String, note: String?, content: @Composable ColumnScope.() -> Unit) {
+fun Badge(@DrawableRes icon: Int, tint: Color, size: Dp = 32.dp) = Box(Modifier.size(size).background(tint.copy(alpha = 0.14f), CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(size * 0.56f), tint) }
+
+/** A card with a title, and a note under it. The [icon] and its [tint] tell what is measured. */
+@Composable
+fun Block(title: String, note: String?, @DrawableRes icon: Int? = null, tint: Color = MaterialTheme.colorScheme.primary, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.padding(bottom = if (icon != null && note != null) 8.dp else 0.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                if (icon != null) Badge(icon, tint)
+                Text(title, style = MaterialTheme.typography.titleMedium)
+            }
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             content()
         }
@@ -115,18 +141,53 @@ fun Block(title: String, note: String?, content: @Composable ColumnScope.() -> U
 
 /** A short text in a narrow place. Too long, or on a phone set to large text, it gets smaller: no word is lost. */
 @Composable
-fun OneLine(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current) =
-    Text(text, modifier, color, TextAutoSize.StepBased(6.sp, style.fontSize.takeOrElse { 16.sp }, 1.sp), textAlign = TextAlign.Center, maxLines = 1, style = style)
+fun OneLine(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, style: TextStyle = LocalTextStyle.current, align: TextAlign = TextAlign.Center) =
+    Text(text, modifier, color, TextAutoSize.StepBased(6.sp, style.fontSize.takeOrElse { 16.sp }, 1.sp), textAlign = align, maxLines = 1, style = style)
 
-/** One choice among a few, side by side. The chosen one has a check mark. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** One choice among a few, side by side. The chosen one is a dark pill (light in the dark theme), its text bold. */
 @Composable
 fun <T> Segments(options: List<T>, chosen: T, label: (T) -> String, enabled: Boolean = true, choose: (T) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        options.forEachIndexed { i, option ->
-            SegmentedButton(option == chosen, { choose(option) }, SegmentedButtonDefaults.itemShape(i, options.size), enabled = enabled, icon = {}) {
-                OneLine(if (option == chosen) "✓ " + label(option) else label(option))
-            }
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp).alpha(if (enabled) 1f else 0.5f).background(colors.surfaceContainerHighest, CircleShape).padding(4.dp).selectableGroup()) {
+        options.forEach { option ->
+            val here = option == chosen
+            Box(
+                Modifier.weight(1f).height(40.dp).clip(CircleShape).background(if (here) colors.primary else Color.Transparent)
+                    .selectable(here, enabled, Role.RadioButton) { choose(option) }.padding(horizontal = 8.dp),
+                Alignment.Center,
+            ) { OneLine(label(option), color = if (here) colors.onPrimary else colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge.let { if (here) it.copy(fontWeight = FontWeight.Bold) else it }) }
         }
+    }
+}
+
+/** A number that stays above a chart. [isLine]: the dashed line of the chart. */
+class Stat(val label: String, val value: String, val isLine: Boolean = false)
+
+@Composable
+fun Stats(stats: List<Stat>, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { stats.forEach { Total(it.label, it.value, isLine = it.isLine) } }
+
+/** A number, large, its unit smaller, and under them what it counts. Several stand side by side. [isLine] draws a dash before the name. */
+@Composable
+fun RowScope.Total(label: String, value: String, weight: Float = 1f, style: TextStyle = MaterialTheme.typography.headlineSmall, isLine: Boolean = false) = Column(Modifier.weight(weight).semantics(mergeDescendants = true) {}) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    // "1 h 5 min", "5.06 km": the letters are smaller than the digits.
+    val text = buildAnnotatedString { append(value); Regex("[^\\d.:–≈ ][^\\d]*").findAll(value).forEach { addStyle(SpanStyle(fontSize = 0.62.em), it.range.first, it.range.last + 1) } }
+    Text(text, autoSize = TextAutoSize.StepBased(8.sp, style.fontSize, 1.sp), maxLines = 1, style = style)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (isLine) Canvas(Modifier.padding(end = 6.dp).size(16.dp, 2.dp)) { drawLine(muted, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))) }
+        OneLine(label, color = muted, style = MaterialTheme.typography.bodySmall, align = TextAlign.Start)
+    }
+}
+
+/** A bar, the full one when [part] is 1, between its name and its value. The value follows the bar. */
+@Composable
+fun Bar(label: String, part: Float, value: String, labelWidth: Dp = 100.dp, valueWidth: Dp = 44.dp) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    val color = if (part > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    Text(label, Modifier.width(labelWidth), color, TextAutoSize.StepBased(8.sp, 14.sp, 1.sp), maxLines = 1)
+    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        if (part > 0) Box(Modifier.weight(part).height(14.dp).background(MaterialTheme.colorScheme.primary, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp)))
+        // The value has a fixed width: else the bars would not share one scale.
+        Text(value, Modifier.width(valueWidth).padding(start = 6.dp), color, TextAutoSize.StepBased(8.sp, 14.sp, 1.sp), fontWeight = if (part > 0) FontWeight.Bold else null, maxLines = 1)
+        if (part < 1) Spacer(Modifier.weight(1 - part))
     }
 }

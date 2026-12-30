@@ -7,7 +7,9 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   A set keeps the unit it was entered in.
 - No chart or screen relies on hue alone: line style, marker, label or position as well.
 - The app starts empty and works for anybody: nothing in it is specific to one user.
-- Calendar of all sports, and a summary of the week (sessions, time, distance). A tap on a day of the calendar opens what was done.
+- Calendar of all sports, one month at a time. A workout and a run have different shapes, and both show on the same day. A tap on a day lists what was done under the calendar.
+- Totals of each sport (sessions, time, sets or distance) over a week, or 1, 3, 6 or 12 months, with the periods before. Over months, also per week on average.
+- Each tab can be hidden in the settings, except the last one. Its data stays.
 - Body weight over time: one a day at most, each kept in its unit. The curve is in the unit of the settings.
 - Light or dark theme: as the phone, or chosen in the settings.
 - Backup: manual export to a file, and restore from it. The home screen shows the age of the last export.
@@ -16,7 +18,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - A pain has a body part, a side, a start date and a comment. It can be linked to a set, a workout, a run or a swim. The link says in words what it was, and stays true
   when the workout is corrected or deleted.
 - After every later session, of any sport, the app asks whether it came back, until it is marked as resolved.
-  The question is on the workout just finished; without an answer, it waits in the section Body until the next session.
+  The question is on the workout just finished, or on the run; without an answer, it waits in the section Body until the next session.
 - History by body part: when it started, when it came back, after what.
 
 ## Gym
@@ -53,16 +55,23 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Personal records: best weight for each number of reps, in any workout. A beaten one is announced when the set is checked, and the finished workout shows them all;
   the first time of an exercise beats nothing. The history of an exercise lists its records.
 - Estimated 1RM per exercise over time, from sets of 10 reps at most (`../knowledge/strength-formulas.md`). Not for bodyweight and timed exercises.
-- Weekly sets per muscle: 1 for each primary muscle of the exercise, 0.5 for each secondary one. A week starts on Monday. The open workout is not counted.
+- Sets per muscle, over a week or per week over some months: 1 for each primary muscle of the exercise, 0.5 for each secondary one. A week starts on Monday. The open workout is not counted.
 - Muscles are pre-filled for common exercises and editable.
 
 ## Running
-- Import of the watch's FIT files (`../knowledge/watch-data.md`).
-- One run: summary, splits per km, curves (pace, heart rate, altitude), map, intervals and laps.
-- Progress: best times by distance, weekly distance and time, pace against heart rate, time in heart rate zones.
-- VMA: from a 6-minute test, VMA in km/h = metres / 100. Estimated from best times in between, and marked as an estimate.
-  Interval paces are given as a percentage of VMA. VO2max is shown next to it, as about 3.5 x VMA.
-  Both formulas need a cited source before they are implemented.
+- Import of the watch's FIT files (`../knowledge/watch-data.md`): several at once with "Import", or one shared or opened from another app. The same run twice is stored once.
+- One run, in this order: map, totals, kilometres (or laps), pace, heart rate, step rate, heart rate zones, altitude, VMA. On each curve, the average and the best stay visible.
+  The step rate (steps per minute of both legs) shows on each lap and each kilometre too, and the length of a step in the totals.
+  The map is downloaded (decision 0006), opens on the whole screen, and can be turned off: the route is then drawn alone.
+  Laps show their percent of the VMA. A run can be deleted, not corrected.
+- Progress: distance, time and number of runs of the last 12 weeks; best times by distance (400 m to the marathon), each with its run;
+  pace against heart rate, as metres per heartbeat; mean step rate of each run; time in heart rate zones over 4 weeks. The highest heart rate comes from the runs, or is typed.
+- VMA: from a 6-minute test, VMA in km/h = metres / 100. The app finds the fastest 6 minutes of a run; you say it was a test.
+  Estimated from best times in between, and marked as an estimate. VO2max is shown next to it, as about 3.5 x VMA.
+  Interval paces are a table of times for 200 m, 400 m and 1 km, from 60 to 120 % of VMA.
+- Trail runs are runs: they count in the calendar, the totals, the weeks and the heart rate zones. They are left out of what hills distort: best times, VMA, metres per heartbeat
+  and step rate over time. The file of the watch says it is a trail; a switch on the run corrects it.
+- Formulas and sources: `../knowledge/running-formulas.md`.
 - Runs are recorded, not planned.
 
 ## Swimming

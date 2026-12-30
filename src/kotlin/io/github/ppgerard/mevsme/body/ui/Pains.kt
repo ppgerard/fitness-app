@@ -82,5 +82,5 @@ fun PainCard(pain: Pain, answers: List<PastAnswer>, question: PainQuestion?, bod
     }
 }
 
-/** "Came back after 2 of 5 workouts", or null when nothing was answered yet. */
-private fun List<PastAnswer>.summary(): String? = if (isEmpty()) null else "Came back after ${count { it.cameBack }} of $size workout" + if (size == 1) "" else "s"
+/** "Came back after 2 of 5 sessions", of any sport, or null when nothing was answered yet. */
+private fun List<PastAnswer>.summary(): String? = if (isEmpty()) null else "Came back after ${count { it.cameBack }} of $size session" + if (size == 1) "" else "s"

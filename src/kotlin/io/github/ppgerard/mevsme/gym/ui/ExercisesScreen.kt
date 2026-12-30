@@ -50,6 +50,7 @@ import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.Load
 import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.Empty
+import io.github.ppgerard.mevsme.ui.Frame
 import io.github.ppgerard.mevsme.ui.Page
 
 val Load.label get() = if (this == Load.WEIGHT) "Weight" else "Bodyweight"
@@ -60,8 +61,8 @@ private val ExerciseKind.special
     get() = listOfNotNull(load.label.takeIf { load != Load.WEIGHT }, count.label.takeIf { count != Count.REPS }).joinToString("\n").ifEmpty { null }
 
 @Composable
-fun ExercisesScreen(gym: GymDao, bar: @Composable () -> Unit, open: (Long) -> Unit) {
-    Page("Exercises", bar = bar, button = { BigButton("New", "New exercise") { open(0) } }) { padding ->
+fun ExercisesScreen(gym: GymDao, frame: Frame, open: (Long) -> Unit) {
+    Page("Exercises", frame = frame, button = { BigButton("New", "New exercise") { open(0) } }) { padding ->
         ExerciseList(gym, Modifier.padding(padding), tap = open)
     }
 }
@@ -82,7 +83,7 @@ fun PickScreen(gym: GymDao, back: () -> Unit, newExercise: () -> Unit, add: (Lis
 @Composable
 fun ReplaceScreen(gym: GymDao, sessionExerciseId: Long, back: () -> Unit, newExercise: () -> Unit, replace: (Long) -> Unit) {
     val old by produceState<Long?>(null) { value = gym.entry(sessionExerciseId)?.row?.exerciseId }
-    val name = rememberExercises(gym)[old ?: return]?.name ?: return
+    val name = rememberExercises(gym)?.get(old ?: return)?.name ?: return
     Page("Replace $name", back, actions = { TextButton(newExercise) { Text("New exercise") } }) { padding ->
         ExerciseList(gym, Modifier.padding(padding), instead = old, tap = replace)
     }

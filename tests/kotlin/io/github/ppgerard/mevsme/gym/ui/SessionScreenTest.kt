@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
@@ -35,7 +34,7 @@ import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.short
 import java.time.Instant
-import java.time.ZoneOffset
+import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -56,7 +55,7 @@ class SessionScreenTest : ScreenTest() {
             val plank = gym.insert(Exercise(name = "Plank", kind = ExerciseKind.TIMED))
             val workout = gym.addWorkout(routine(), "Upper")
             gym.setPlan(workout, listOf(listOf(Planned(press, 2), Planned(pull, 1)), listOf(Planned(plank, 1))))
-            val before = gym.startSession(workout, Instant.now().minusSeconds(7 * 86400), ZoneOffset.UTC)
+            val before = gym.startSession(workout, Instant.now().minusSeconds(7 * 86400), ZoneId.systemDefault())
             gym.logSet(LoggedSet(gym.sessionExercises(before).first().id, 1, 60.0, KG, reps = 8, rir = 2, loggedAt = Instant.now()))
             gym.finish(before, Instant.now().minusSeconds(6 * 86400))
         }
@@ -240,7 +239,7 @@ class SessionScreenTest : ScreenTest() {
         runBlocking { // the same exercise, last in another workout
             val (press, row) = gym.exercises().map { it.id }
             val other = gym.addWorkout(gym.addRoutine("Other"), "Upper 2").also { gym.setPlan(it, listOf(listOf(Planned(row, 1)), listOf(Planned(press, 1)))) }
-            val session = gym.startSession(other, Instant.now().minusSeconds(3 * 86400), ZoneOffset.UTC)
+            val session = gym.startSession(other, Instant.now().minusSeconds(3 * 86400), ZoneId.systemDefault())
             gym.logSet(LoggedSet(gym.sessionExercises(session).last().id, 1, 50.0, KG, reps = 9, loggedAt = Instant.now()))
             gym.finish(session, Instant.now().minusSeconds(2 * 86400))
             val shown = gym.addRoutine("Routine")
@@ -254,7 +253,7 @@ class SessionScreenTest : ScreenTest() {
         listOf("Upper 2 · B", "50 kg × 9", "Upper · A1", "60 kg × 8").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
         tap("Records")
         waitFor("65 kg") // the last day: 50 kg, 9 reps
-        screen.onNodeWithContentDescription("Curve of 2 values, from 80 kg to 65 kg").assertExists() // the day before: 60 kg, 8 reps and 2 left
+        screen.onNodeWithContentDescription("Chart of 2 values, from 80 kg to 65 kg").assertExists() // the day before: 60 kg, 8 reps and 2 left
         listOf("8 reps", "60 kg", "9 reps", "50 kg").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
         tap("Workouts")
         waitFor("Upper · A1")
@@ -316,7 +315,7 @@ class SessionScreenTest : ScreenTest() {
     @Test fun `a workout left open ends at its last set`() {
         val start = Instant.now().minusSeconds(5 * 3600)
         val id = runBlocking {
-            gym.startSession(null, start, ZoneOffset.UTC).also { id ->
+            gym.startSession(null, start, ZoneId.systemDefault()).also { id ->
                 gym.addToSession(id, listOf(gym.exerciseNamed("Cable row")!!.id))
                 gym.logSet(LoggedSet(gym.sessionExercises(id).single().id, 1, 50.0, KG, reps = 12, loggedAt = start.plusSeconds(40 * 60)))
             }
@@ -333,7 +332,7 @@ class SessionScreenTest : ScreenTest() {
         screen.onNode(hasSetTextAction() and hasText(field)).performTextInput(text)
         tapIcon("Close: $field")
     }
-    private fun session(workout: Long) = runBlocking { gym.startSession(workout, Instant.now(), ZoneOffset.UTC) }
+    private fun session(workout: Long) = runBlocking { gym.startSession(workout, Instant.now(), ZoneId.systemDefault()) }
 
     @Test fun `comments are shown next time, and pinned notes in every routine`() {
         startSession()

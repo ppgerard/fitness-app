@@ -34,7 +34,7 @@ class BodyScreenTest : ScreenTest() {
         tap("Save")
         waitFor("72.4 kg")
         runBlocking { db.body().save(BodyWeight(today.minusDays(10), 160.0, LB)) } // another unit: on the same curve, in kg
-        screen.waitUntil(5_000) { runCatching { screen.onNodeWithContentDescription("Curve of 2 values, from 72.6 kg to 72.4 kg").assertExists() }.isSuccess }
+        screen.waitUntil(5_000) { runCatching { screen.onNodeWithContentDescription("Chart of 2 values, from 72.6 kg to 72.4 kg").assertExists() }.isSuccess }
 
         tap("Enter weight")
         waitFor("Correct the weight") // one a day

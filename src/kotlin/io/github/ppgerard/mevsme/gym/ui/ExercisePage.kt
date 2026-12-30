@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.map
 fun ExercisePage(gym: GymDao, id: Long, back: () -> Unit, edit: () -> Unit, history: () -> Unit) {
     val found by remember { gym.observeExercise(id).map { listOfNotNull(it) } }.collectAsState(null)
     val pinned by remember { gym.observePinned().map { all -> all.filter { it.exerciseId == id }.sortedBy { it.setNumber } } }.collectAsState(emptyList())
-    val (primary, secondary) = rememberMuscles(gym)[id].orEmpty().sortedBy { it.muscle }.partition { it.isPrimary }
+    val (primary, secondary) = rememberMuscles(gym)?.get(id).orEmpty().sortedBy { it.muscle }.partition { it.isPrimary }
     val exercise = (found ?: return).firstOrNull() ?: return LaunchedEffect(Unit) { back() } // just deleted
 
     Page(exercise.name, back, actions = { EditButton(false) { edit() } }) { padding ->

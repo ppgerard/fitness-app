@@ -6,6 +6,8 @@ import io.github.ppgerard.mevsme.data.Backup
 import io.github.ppgerard.mevsme.data.fillIfNew
 import io.github.ppgerard.mevsme.gym.OpenReminder
 import io.github.ppgerard.mevsme.gym.parseLibrary
+import io.github.ppgerard.mevsme.run.completeRuns
+import java.time.ZoneId
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -24,6 +26,7 @@ class MeVsMeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         write { db.fillIfNew { parseLibrary(assets.open("exercises.txt").bufferedReader().use { it.readText() }) } }
+        scope.launch { db.completeRuns(ZoneId.systemDefault()) }
         scope.launch { db.gym().observeOpenSession().distinctUntilChanged().collect { OpenReminder.follow(this@MeVsMeApp, it) } }
     }
 

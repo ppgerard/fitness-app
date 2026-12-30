@@ -39,6 +39,7 @@ class PainScreenTest : ScreenTest() {
     @Test fun `a pain noted on a set is asked about after the next workouts, until it is resolved`() {
         runBlocking { gym.setPlan(gym.addWorkout(gym.addRoutine("Routine"), "Upper"), listOf(listOf(Planned(gym.exerciseNamed("Bench press")!!.id, 1)))) }
         tap("Start")
+        waitFor("Finish")
         type("Weight, A set 1", "60") // typed, not logged: it stays while the pain is noted
         tapIcon("Comment on A set 1")
         tap("Note a pain with this set")
@@ -60,7 +61,7 @@ class PainScreenTest : ScreenTest() {
         finish()
         waitFor("Did this pain come back?")
         tap("Yes")
-        waitFor("✓ Yes")
+        waitChosen("Yes")
         assertEquals(listOf(true), answers())
         tapIcon("Back")
         tap("Start")
@@ -71,9 +72,9 @@ class PainScreenTest : ScreenTest() {
 
         // Not answered there: the question waits in the section Body.
         tap("Body")
-        waitFor("Came back after 1 of 1 workout")
+        waitFor("Came back after 1 of 1 session")
         tap("No")
-        waitFor("Came back after 1 of 2 workouts")
+        waitFor("Came back after 1 of 2 sessions")
         tap("Left shoulder")
         waitFor("Did not come back")
         assertEquals("Started, then twice after a workout", 3, screen.onAllNodes(hasText("after Upper", substring = true)).fetchSemanticsNodes().size)

@@ -23,8 +23,16 @@ import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.PinnedComment
 import io.github.ppgerard.mevsme.gym.Planned
+import io.github.ppgerard.mevsme.gym.Sport
+import io.github.ppgerard.mevsme.run.Sample
+import io.github.ppgerard.mevsme.run.completeRuns
+import io.github.ppgerard.mevsme.run.importRun
+import io.github.ppgerard.mevsme.run.packed
+import io.github.ppgerard.mevsme.run.runFile
+import io.github.ppgerard.mevsme.run.steady
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -68,6 +76,17 @@ class UpgradeTest {
         helper.runMigrationsAndValidate(5).close()
         helper.runMigrationsAndValidate(6).close()
         helper.runMigrationsAndValidate(7).close()
+        helper.runMigrationsAndValidate(8).close()
+        helper.runMigrationsAndValidate(9).apply {
+            // A run as this version stored it: its file, without its outline nor its kind.
+            execSQL("INSERT INTO session (id, name, day, startedAt, endedAt, sport) VALUES (2, 'Run', '2027-01-04', 5000, 6000, 'RUN')")
+            execSQL("INSERT INTO run (sessionId, metres, seconds, isTest) VALUES (2, 1200, 400, 0)")
+            val trail = (0..400).map { Sample(it, it * 3.0, lat = 45 + it * 1e-5, lon = 6.0) }
+            prepare("INSERT INTO run_file (sessionId, file) VALUES (2, ?)").run { bindBlob(1, packed(runFile(Instant.ofEpochSecond(1_800_000_000), trail, kind = 3))); step(); close() }
+            execSQL("INSERT INTO run_best (sessionId, metres, seconds) VALUES (2, 1000, 333.0)")
+            close()
+        }
+        helper.runMigrationsAndValidate(10).close()
 
         val db = current()
         val gym = db.gym()
@@ -89,6 +108,17 @@ class UpgradeTest {
         db.body().save(PainAnswer(1, 1, true))
         assertEquals(listOf(pain), db.body().observePains().first())
         assertEquals(listOf(PastAnswer(1, 1, true, "Upper", weight.day)), db.body().observeAnswers().first())
+        assertEquals("The old sessions are workouts", Sport.GYM, gym.session(1)!!.sport)
+        val run = db.importRun(runFile(Instant.parse("2027-01-05T17:00:00Z"), steady(600, 3.0)), ZoneOffset.UTC)
+        assertEquals(1800.0, db.run().observeRun(run.id).first()!!.run.metres, 1e-6)
+        assertEquals("The settings the app did not have", true to "", db.settings().get().let { it.showMap to it.hiddenTabs })
+        assertEquals(listOf(2L), db.run().incomplete())
+        db.completeRuns(ZoneOffset.UTC)
+        val old = db.run().observeRun(2).first()!!.run
+        assertTrue("Read from the file: a trail, straight to the north", old.isTrail && old.outline!!.startsWith("50 100 ") && old.outline.endsWith(" 50 0"))
+        assertEquals("A run without positions has an empty outline", "", db.run().observeRun(run.id).first()!!.run.outline)
+        assertEquals("The best kilometre is on the road", run.id, db.run().observeBests().first().single { it.metres == 1000 }.sessionId)
+        assertEquals(emptyList<Long>(), db.run().incomplete())
         db.close()
     }
 

@@ -33,6 +33,12 @@ data class Settings(
     val restEndsAt: Instant? = null,
     val lastExportAt: Instant? = null,
     @ColumnInfo(defaultValue = "PHONE") val theme: Theme = Theme.PHONE,
+    /** The highest heart rate, in beats per minute. Null: the highest one of the runs. */
+    val maxHeart: Int? = null,
+    /** A map behind the route of a run. It is downloaded. */
+    @ColumnInfo(defaultValue = "1") val showMap: Boolean = true,
+    /** The names of the tabs that are not shown, with commas between them. */
+    @ColumnInfo(defaultValue = "") val hiddenTabs: String = "",
 )
 
 @Dao

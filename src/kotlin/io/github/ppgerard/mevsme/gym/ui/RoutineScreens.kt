@@ -87,9 +87,10 @@ fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long)
 fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWorkout: (Long) -> Unit) {
     val routines by remember { gym.observeRoutines() }.collectAsState(null)
     val workouts by remember { gym.observeWorkouts() }.collectAsState(null)
-    val plans = rememberPlans(gym)
+    val read = rememberPlans(gym)
     val routine = routines?.find { it.id == id } ?: return
     val all = workouts ?: return
+    val plans = read ?: return
     val mine = all.filter { it.routineId == id }
     var editing by rememberEditing(mine.isEmpty())
     var order by remember(mine) { mutableStateOf(mine) } // follows the finger; stored when it is lifted

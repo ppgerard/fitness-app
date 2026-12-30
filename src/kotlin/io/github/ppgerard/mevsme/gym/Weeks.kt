@@ -10,6 +10,14 @@ data class SetCount(val day: LocalDate, val exerciseId: Long, val sets: Int)
 /** A week starts on Monday, and is named by it. */
 val LocalDate.monday: LocalDate get() = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
+/** How long the totals of the history go back. */
+enum class Period(val label: String, val months: Long) { WEEK("Week", 0), MONTH("1 mo", 1), QUARTER("3 mo", 3), HALF("6 mo", 6), YEAR("12 mo", 12) }
+
+/** A week from Monday to Sunday, or the months that end [today]; then the ones [ago] times before. */
+fun Period.days(ago: Int, today: LocalDate): ClosedRange<LocalDate> =
+    if (this == Period.WEEK) today.monday.minusWeeks(ago.toLong()).let { it..it.plusDays(6) }
+    else today.minusMonths(months * (ago + 1)).plusDays(1)..today.minusMonths(months * ago)
+
 /** Each set counts 1 for every primary muscle of its exercise, and 0.5 for every secondary one. */
 fun setsPerMuscle(done: List<SetCount>, muscles: Map<Long, List<ExerciseMuscle>>): Map<Muscle, Double> =
     done.flatMap { count -> muscles[count.exerciseId].orEmpty().map { it.muscle to count.sets * if (it.isPrimary) 1.0 else 0.5 } }

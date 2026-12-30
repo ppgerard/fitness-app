@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -41,6 +40,7 @@ import io.github.ppgerard.mevsme.gym.Routine
 import io.github.ppgerard.mevsme.gym.RoutineWorkout
 import io.github.ppgerard.mevsme.gym.toPlan
 import io.github.ppgerard.mevsme.ui.Empty
+import io.github.ppgerard.mevsme.ui.Frame
 import io.github.ppgerard.mevsme.ui.NameDialog
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
@@ -69,14 +69,17 @@ fun active(routines: List<Routine>, chosen: Long?): Routine? = routines.find { i
 /** The routine in use and its workouts. */
 @Composable
 fun WorkoutsScreen(
-    db: AppDatabase, write: Write, bar: @Composable () -> Unit, openSettings: () -> Unit, openSession: (Long) -> Unit,
+    db: AppDatabase, write: Write, frame: Frame, openSession: (Long) -> Unit,
     openRoutines: () -> Unit, openRoutine: (Long) -> Unit, openWorkout: (Long) -> Unit,
 ) {
     val gym = db.gym()
     val routines by remember { gym.observeRoutines() }.collectAsState(null)
     val settings by remember { db.settings().observe() }.collectAsState(null)
     val workouts by remember { gym.observeWorkouts() }.collectAsState(null)
-    val lastDone by remember { gym.observeLastDone() }.collectAsState(emptyList())
+    val lastDone by remember { gym.observeLastDone() }.collectAsState(null)
+    val plans = rememberPlans(gym)
+    val exercises = rememberExercises(gym)
+    val muscles = rememberMuscles(gym)
     val open by remember { gym.observeOpenSession() }.collectAsState(null)
     var naming by rememberSaveable { mutableStateOf(false) }
     var starting by remember { mutableStateOf(false) } // against a double tap
@@ -87,7 +90,7 @@ fun WorkoutsScreen(
         }
     }
 
-    Page("Workout", bar = bar, actions = { IconButton(openSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") } }) { padding ->
+    Page("Workout", frame = frame) { padding ->
         val all = routines ?: return@Page
         val routine = active(all, settings?.activeRoutineId)
         if (routine == null) {
@@ -98,6 +101,8 @@ fun WorkoutsScreen(
             return@Page
         }
         val mine = workouts?.filter { it.routineId == routine.id } ?: return@Page
+        val done = lastDone ?: return@Page
+        if (plans == null || exercises == null || muscles == null) return@Page
         LazyColumn(
             Modifier.padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -108,12 +113,12 @@ fun WorkoutsScreen(
                 }
             }
             items(mine, key = { it.id }) { workout ->
-                WorkoutCard(gym, workout, lastDone.find { it.workoutId == workout.id }?.day, { openWorkout(workout.id) }, { start(workout.id) }.takeIf { open == null })
+                WorkoutCard(workout, plans[workout.id].orEmpty(), exercises, muscles, done.find { it.workoutId == workout.id }?.day, { openWorkout(workout.id) }, { start(workout.id) }.takeIf { open == null })
             }
             if (open == null) item { OutlinedButton({ start(null) }, Modifier.fillMaxWidth()) { Text("Start an empty workout") } }
             item {
                 val last = settings?.lastExportAt?.atZone(ZoneId.systemDefault())?.toLocalDate()
-                TextButton(openSettings, Modifier.fillMaxWidth()) { Text(if (last == null) "No backup yet: export your data" else "Last backup: ${ago(last).lowercase()}") }
+                TextButton(frame.openSettings, Modifier.fillMaxWidth()) { Text(if (last == null) "No backup yet: export your data" else "Last backup: ${ago(last).lowercase()}") }
             }
         }
     }
@@ -143,11 +148,8 @@ private fun RoutineHeader(routine: Routine, view: () -> Unit, change: () -> Unit
 }
 
 @Composable
-private fun WorkoutCard(gym: GymDao, workout: RoutineWorkout, lastDone: LocalDate?, open: () -> Unit, start: (() -> Unit)?) {
+private fun WorkoutCard(workout: RoutineWorkout, plan: Plan, exercises: Map<Long, Exercise>, muscles: Map<Long, List<ExerciseMuscle>>, lastDone: LocalDate?, open: () -> Unit, start: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
-    val plan = rememberPlans(gym)[workout.id].orEmpty()
-    val exercises = rememberExercises(gym)
-    val muscles = rememberMuscles(gym)
     val worked = plan.flatten().flatMap { muscles[it.exerciseId].orEmpty() }
     val primary = worked.filter { it.isPrimary }.map { it.muscle }.toSet()
     Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open), MaterialTheme.shapes.medium, colors.surfaceContainerLow) {
@@ -168,20 +170,21 @@ private fun WorkoutCard(gym: GymDao, workout: RoutineWorkout, lastDone: LocalDat
     }
 }
 
+/** These three are null as long as they are not read: a screen waits for them, else its cards would grow under the finger. */
 @Composable
-fun rememberPlans(gym: GymDao): Map<Long, Plan> {
-    val rows by remember { gym.observePlans() }.collectAsState(emptyList())
-    return remember(rows) { rows.groupBy { it.workoutId }.mapValues { it.value.toPlan() } }
+fun rememberPlans(gym: GymDao): Map<Long, Plan>? {
+    val rows by remember { gym.observePlans() }.collectAsState(null)
+    return remember(rows) { rows?.groupBy { it.workoutId }?.mapValues { it.value.toPlan() } }
 }
 
 @Composable
-fun rememberExercises(gym: GymDao): Map<Long, Exercise> {
-    val rows by remember { gym.observeExercises() }.collectAsState(emptyList())
-    return remember(rows) { rows.associateBy { it.id } }
+fun rememberExercises(gym: GymDao): Map<Long, Exercise>? {
+    val rows by remember { gym.observeExercises() }.collectAsState(null)
+    return remember(rows) { rows?.associateBy { it.id } }
 }
 
 @Composable
-fun rememberMuscles(gym: GymDao): Map<Long, List<ExerciseMuscle>> {
-    val rows by remember { gym.observeMuscles() }.collectAsState(emptyList())
-    return remember(rows) { rows.groupBy { it.exerciseId } }
+fun rememberMuscles(gym: GymDao): Map<Long, List<ExerciseMuscle>>? {
+    val rows by remember { gym.observeMuscles() }.collectAsState(null)
+    return remember(rows) { rows?.groupBy { it.exerciseId } }
 }

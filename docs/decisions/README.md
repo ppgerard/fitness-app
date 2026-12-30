@@ -8,3 +8,5 @@ This README lists ACTIVE decisions only, one line each.
 | 0002 | Watch data comes in as FIT files | 2026-12-29 |
 | 0003 | APK on GitHub releases, data only on the phone, manual export | 2026-12-29 |
 | 0004 | A backup is the database file itself | 2026-12-29 |
+| 0005 | One table of sessions for all sports, and the file of a run kept in the database | 2026-12-29 |
+| 0006 | The map behind a run comes from OpenFreeMap, through MapLibre | 2026-12-29 |

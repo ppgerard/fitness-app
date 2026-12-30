@@ -10,15 +10,16 @@ Last verified: 2026-12-29
 
 Gradle downloads itself and the libraries at the first build.
 
-## The two apps
-| | Release: MeVsMe | Debug: MeVsMe debug |
-|---|---|---|
-| Use | The real one, with your workouts | To try a change |
-| Build | `tools/build.sh assembleRelease` | `tools/build.sh assembleDebug` |
-| Install on the connected device | `tools/build.sh installRelease` | `tools/build.sh installDebug` |
-| Signed with | The signing key | A throwaway key made by the tools |
+## The three apps
+| | Release: MeVsMe | Preview: MeVsMe test | Debug: MeVsMe debug |
+|---|---|---|---|
+| Use | The real one, with your workouts | A version not accepted yet, on the real phone | To try a change while writing it |
+| Build | `tools/build.sh assembleRelease` | `tools/build.sh assemblePreview` | `tools/build.sh assembleDebug` |
+| Install on the connected device | `tools/build.sh installRelease` | `tools/build.sh installPreview` | `tools/build.sh installDebug` |
+| Signed with | The signing key | The signing key | A throwaway key made by the tools |
 
-They have separate data and can both be on the phone. The APK is in `build/outputs/apk/`.
+They have separate data and can all be on the phone. To try the preview with your data: Export in MeVsMe, then Restore in MeVsMe test.
+Not the other way round: an older version of the app cannot open the data of a newer one. The APK is in `build/outputs/apk/`.
 
 ## Tests
 `tools/build.sh testDebugUnitTest`. They run on the computer, without a phone.
@@ -26,6 +27,7 @@ A change of a table raises `VERSION` in `AppDatabase.kt`, adds a migration and a
 
 ## Load on the computer
 - Always build with `tools/build.sh`: it refuses while a flight simulation runs, and stops the build above 4 GB. A build takes about 2 GB.
+  Run the tests and `assemblePreview` one after the other: together they go over the 4 GB and the build is stopped.
   A plain `./gradlew` with larger limits reached 5.5 GB and the system closed other programs, a flight simulation included (2026-12-29).
 - The virtual phone takes up to 4 GB. Close it before a flight campaign: it also slows the campaign down.
 - To free the memory after a session: `./gradlew --stop`, and close the virtual phone.
@@ -55,4 +57,5 @@ Shows the app in a window, to check features and layout without the real phone. 
 
 ## Versions
 - Tools and libraries: `gradle/libs.versions.toml`, and `gradle/wrapper/gradle-wrapper.properties` for Gradle.
+- The map (`maplibre`, decision 0006) and `okhttp` go together: `okhttp` must be the version that the map uses.
 - Oldest Android: 8.0 (API 26). The app targets Android 16 (API 36), the version of the test phone.
