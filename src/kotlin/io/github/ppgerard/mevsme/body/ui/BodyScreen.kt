@@ -47,7 +47,7 @@ fun BodyScreen(db: AppDatabase, write: Write, frame: Frame, enterWeight: () -> U
                 relapses?.let { NoFapBlock(it, openNoFap, openUrge) }
             }
             item {
-                Block("Pain and injuries", if (noted.isEmpty()) "After each workout, run and swim, the app asks if a pain noted here came back, until it is resolved." else null) {
+                Block("Pain and injuries", if (noted.isEmpty()) "After each workout, run and swim, the app asks how a pain noted here was, until it is healed." else null) {
                     Button(notePain, Modifier.padding(top = 12.dp)) { Text("Note a pain") }
                 }
             }

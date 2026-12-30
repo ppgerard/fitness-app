@@ -55,8 +55,16 @@ data class PainAnswer(val painId: Long, @ColumnInfo(index = true) val sessionId:
 /** An answer, with the [name] and the [day] of the session. */
 data class PastAnswer(val painId: Long, val sessionId: Long, val cameBack: Boolean, val name: String, val day: LocalDate)
 
-/** A pain to ask about after a session, with the [session] and the answer, null when it is still waited for. */
-data class PainQuestion(@Embedded val pain: Pain, val session: Long, val sessionName: String, val sessionDay: LocalDate, val cameBack: Boolean?)
+/** How a pain was after a session. HEALED is NO_PAIN, and the pain is over: it is not asked about any more. */
+enum class Answer { HURT, NO_PAIN, HEALED }
+
+/**
+ * A pain to ask about after a session, with the [session] and the answer, null when it is still waited for.
+ * Only the last session answered, or a later one, [canEnd] the pain: a correction of an older one leaves the end where it is.
+ */
+data class PainQuestion(@Embedded val pain: Pain, val session: Long, val sessionName: String, val sessionDay: LocalDate, val cameBack: Boolean?, val canEnd: Boolean) {
+    val answer get() = when (cameBack) { null -> null; true -> Answer.HURT; false -> if (canEnd && pain.resolvedOn != null) Answer.HEALED else Answer.NO_PAIN }
+}
 
 /** "Left knee", "Knee, both sides". */
 val Pain.name: String get() = part.label.let { if (side == null) it else if (side == Side.BOTH) "$it, both sides" else "${side.label} ${it.lowercase()}" }

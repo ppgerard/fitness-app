@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,13 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
-import io.github.ppgerard.mevsme.run.Run
 import io.github.ppgerard.mevsme.run.VMA_DAYS
 import io.github.ppgerard.mevsme.run.Vma
 import io.github.ppgerard.mevsme.run.distanceName
@@ -39,7 +36,6 @@ import io.github.ppgerard.mevsme.ui.RunTheme
 import io.github.ppgerard.mevsme.ui.Total
 import io.github.ppgerard.mevsme.ui.long
 import io.github.ppgerard.mevsme.watch.clock
-import io.github.ppgerard.mevsme.watch.distance
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -99,18 +95,4 @@ fun PacesScreen(db: AppDatabase, back: () -> Unit) = RunTheme {
 @Composable
 private fun Line(cells: List<String>, modifier: Modifier, color: Color = Color.Unspecified, bold: Boolean = false) = Row(modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}) {
     cells.forEachIndexed { i, cell -> OneLine(cell, Modifier.weight(1f), color, MaterialTheme.typography.bodyLarge.let { if (bold || i == 0) it.copy(fontWeight = FontWeight.Bold) else it }) }
-}
-
-/** The fastest 6 minutes of a run: marked as a test, they give the VMA. */
-@Composable
-fun SixMinutes(run: Run, mark: (Boolean) -> Unit) {
-    val metres = run.sixMinutes ?: return
-    Block("Fastest 6 minutes", if (run.isTest) "They give your VMA." else "If you ran them as fast as you could, mark them as a test: they give your VMA.", R.drawable.ic_bolt) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Text(distance(metres), style = MaterialTheme.typography.headlineSmall)
-            Text(if (run.isTest) "VMA ${speed(metres / 100)}" else "", Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("6-minute test")
-            Switch(run.isTest, mark, Modifier.semantics { contentDescription = "6-minute test" })
-        }
-    }
 }

@@ -55,10 +55,11 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
-/** The story of a pain: when it started, after what, when it came back, when it ended. */
+/** The story of a pain: when it started, after what, how it was with each session, when it healed. */
 @Composable
 fun PainScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, edit: () -> Unit, openSession: (Long) -> Unit) {
     val body = db.body()
+    val today = LocalToday.current
     val pains by remember { body.observePains() }.collectAsState(null)
     val answers by remember { body.observeAnswers() }.collectAsState(emptyList())
     val pain = (pains ?: return).find { it.id == id } ?: return
@@ -66,12 +67,12 @@ fun PainScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, edit: 
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
             if (pain.comment.isNotEmpty()) Block("Comment", null) { Text(pain.comment, Modifier.padding(top = 4.dp)) }
             Block("History", null) {
-                Step(pain.start, "Started", pain.origin, pain.sessionId?.let { { openSession(it) } })
-                answers.filter { it.painId == id }.forEach { Step(it.day, if (it.cameBack) "Came back" else "Did not come back", it.name) { openSession(it.sessionId) } }
-                pain.resolvedOn?.let { Step(it, "Resolved", null, null) }
+                Step(pain.start, "Started", pain.origin?.let { "after $it" }, pain.sessionId?.let { { openSession(it) } })
+                answers.filter { it.painId == id }.forEach { Step(it.day, if (it.cameBack) "It hurt" else "No pain", it.name) { openSession(it.sessionId) } }
+                pain.resolvedOn?.let { Step(it, "Healed", null, null) }
             }
-            if (pain.resolvedOn == null) Button({ write { body.resolve(id, LocalDate.now()) } }, Modifier.fillMaxWidth()) { Text("It is resolved") }
-            else OutlinedButton({ write { body.resolve(id, null) } }, Modifier.fillMaxWidth()) { Text("It is not resolved") }
+            if (pain.resolvedOn == null) Button({ write { body.heal(id, today) } }, Modifier.fillMaxWidth()) { Text("It is healed") }
+            else OutlinedButton({ write { body.heal(id, null) } }, Modifier.fillMaxWidth()) { Text("It is not healed") }
         }
     }
 }
@@ -84,7 +85,7 @@ private fun Step(day: LocalDate, what: String, after: String?, open: (() -> Unit
 ) {
     Column(Modifier.weight(1f)) {
         Text(what, fontWeight = FontWeight.Bold)
-        Text(day.long() + after?.let { ", after $it" }.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(day.long() + after?.let { ", $it" }.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
     if (open != null) Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.outline)
 }
@@ -146,7 +147,7 @@ fun PainForm(db: AppDatabase, id: Long, write: Write, back: () -> Unit, deleted:
             if (id != 0L) DeleteButton("Delete this pain") { deleting = true }
         }
     }
-    if (deleting) ConfirmDialog("Delete ${stored!!.name}?", "Its history will be deleted for good. If it is over, mark it as resolved instead.", "Delete", { deleting = false }) {
+    if (deleting) ConfirmDialog("Delete ${stored!!.name}?", "Its history will be deleted for good. If it is over, mark it as healed instead.", "Delete", { deleting = false }) {
         write { body.delete(stored!!) }
         deleted()
     }

@@ -42,7 +42,7 @@ import io.github.ppgerard.mevsme.run.ZONES
 import io.github.ppgerard.mevsme.run.distanceName
 import io.github.ppgerard.mevsme.run.metresPerBeat
 import io.github.ppgerard.mevsme.run.pace
-import io.github.ppgerard.mevsme.run.zoneStart
+import io.github.ppgerard.mevsme.run.zoneStarts
 import io.github.ppgerard.mevsme.run.zones
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayChart
@@ -58,6 +58,7 @@ import java.time.Duration
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlinx.coroutines.flow.map
 
 /** The days over which the time in zones adds up. */
 private const val DAYS = 28L
@@ -89,14 +90,17 @@ fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) ->
 
 private val NAMES = listOf("Very easy", "Easy", "Steady", "Hard", "Maximum")
 
-/** The time in each heart rate zone. The highest heart rate, which they come from, is changed here. */
+/** The time in each heart rate zone. They are those set on the watch. When it does not tell them, they come from the highest heart rate, which is changed here. */
 @Composable
 fun Zones(db: AppDatabase, hearts: Map<Int, Double>, note: String?, write: Write) {
     val settings by remember { db.settings().observe() }.collectAsState(null)
     val seen by remember { db.run().observeHighest() }.collectAsState(null)
+    val watch by remember { db.run().observeWatchZones().map { it.orEmpty() } }.collectAsState(null)
     var changing by rememberSaveable { mutableStateOf(false) }
     val highest = settings?.maxHeart ?: seen ?: return
-    val zones = zones(hearts, highest)
+    val told = watch ?: return
+    val starts = if (told.isEmpty()) zoneStarts(highest) else zoneStarts(told)
+    val zones = zones(hearts, starts)
     val total = zones.sum()
     val tint = MaterialTheme.tints.heart
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -105,7 +109,8 @@ fun Zones(db: AppDatabase, hearts: Map<Int, Double>, note: String?, write: Write
             (ZONES downTo 1).forEach { zone ->
                 val seconds = zones[zone - 1]
                 val share = if (total > 0) seconds / total else 0.0
-                val range = zoneStart(zone, highest).let { if (zone == ZONES) "$it+" else "$it–${zoneStart(zone + 1, highest) - 1}" }
+                val (start, next) = starts[zone - 1] to starts.getOrNull(zone)
+                val range = if (next == null) "$start+" else if (start == 0) "under $next" else "$start–${next - 1}"
                 Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Column(Modifier.width(92.dp)) {
                         OneLine("$zone ${NAMES[zone - 1]}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), align = TextAlign.Start)
@@ -122,8 +127,9 @@ fun Zones(db: AppDatabase, hearts: Map<Int, Double>, note: String?, write: Write
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (settings?.maxHeart == null) "Highest heart rate: $highest bpm, from your runs" else "Highest heart rate: $highest bpm", Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        if (told.isNotEmpty()) Text("Zones set on your watch, as in your last run.", Modifier.padding(top = 12.dp), muted, style = MaterialTheme.typography.bodySmall)
+        else Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (settings?.maxHeart == null) "Highest heart rate: $highest bpm, from your runs" else "Highest heart rate: $highest bpm", Modifier.weight(1f), muted, style = MaterialTheme.typography.bodySmall)
             TextButton({ changing = true }) { Text("Change") }
         }
     }

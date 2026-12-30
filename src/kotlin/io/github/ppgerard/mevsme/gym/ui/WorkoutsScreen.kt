@@ -1,10 +1,12 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,6 +45,7 @@ import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Frame
 import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.NameDialog
+import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
 import java.time.Instant
@@ -71,7 +74,7 @@ fun active(routines: List<Routine>, chosen: Long?): Routine? = routines.find { i
 @Composable
 fun WorkoutsScreen(
     db: AppDatabase, write: Write, frame: Frame, openSession: (Long) -> Unit,
-    openRoutines: () -> Unit, openRoutine: (Long) -> Unit, openWorkout: (Long) -> Unit,
+    openRoutines: () -> Unit, editRoutine: (Long) -> Unit, openWorkout: (Long) -> Unit,
 ) {
     val gym = db.gym()
     val routines by remember { gym.observeRoutines() }.collectAsState(null)
@@ -107,23 +110,22 @@ fun WorkoutsScreen(
         LazyColumn(
             Modifier.padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item { RoutineHeader(routine, view = { openRoutine(routine.id) }, change = openRoutines) }
+            item { RoutineHeader(routine, switch = openRoutines, edit = { editRoutine(routine.id) }) }
             if (mine.isEmpty()) item {
                 Empty(R.drawable.ic_workout, "No workout yet", "Add the workouts of this routine.") {
-                    Button({ openRoutine(routine.id) }, Modifier.padding(top = 12.dp)) { Text("Add workouts") }
+                    Button({ editRoutine(routine.id) }, Modifier.padding(top = 12.dp)) { Text("Add workouts") }
                 }
             }
             items(mine, key = { it.id }) { workout ->
                 WorkoutCard(workout, plans[workout.id].orEmpty(), exercises, muscles, done.find { it.workoutId == workout.id }?.day, { openWorkout(workout.id) }, { start(workout.id) }.takeIf { open == null })
             }
             if (open == null) item { OutlinedButton({ start(null) }, Modifier.fillMaxWidth()) { Text("Start an empty workout") } }
-            item {
-                val last = settings?.lastExportAt?.atZone(ZoneId.systemDefault())?.toLocalDate()
-                TextButton(frame.openSettings, Modifier.fillMaxWidth()) { Text(if (last == null) "No backup yet: export your data" else "Last backup: ${ago(last, LocalToday.current).lowercase()}") }
+            settings?.lastExportAt?.let { last ->
+                item { TextButton(frame.openSettings, Modifier.fillMaxWidth()) { Text("Last backup: " + ago(last.atZone(ZoneId.systemDefault()).toLocalDate(), LocalToday.current).lowercase()) } }
             }
         }
     }
-    if (naming) NewRoutineDialog(db, write, { naming = false }, openRoutine)
+    if (naming) NewRoutineDialog(db, write, { naming = false }, editRoutine)
 }
 
 /** The first routine becomes the active one by itself; a later one does not replace it. */
@@ -133,19 +135,21 @@ fun NewRoutineDialog(db: AppDatabase, write: Write, close: () -> Unit, open: (Lo
         write { open(db.gym().addRoutine(name)) }
     }
 
+/** Which routine the workouts below come from, how to take another one, and how to change this one. */
 @Composable
-private fun RoutineHeader(routine: Routine, view: () -> Unit, change: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text("Routine", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(routine.name, style = MaterialTheme.typography.titleLarge)
-        }
-        TextButton(view) { Text("View") }
-        TextButton(change) {
-            Icon(painterResource(R.drawable.ic_swap), null, Modifier.size(18.dp))
-            Text("Change", Modifier.padding(start = 6.dp))
-        }
+private fun RoutineHeader(routine: Routine, switch: () -> Unit, edit: () -> Unit) = Column(Modifier.padding(horizontal = 4.dp)) {
+    Text("Active routine", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(routine.name, style = MaterialTheme.typography.titleLarge)
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(8.dp)) {
+        HeaderButton(R.drawable.ic_swap, "Switch routine", switch)
+        HeaderButton(R.drawable.ic_edit, "Edit routine", edit)
     }
+}
+
+@Composable
+private fun RowScope.HeaderButton(@DrawableRes icon: Int, text: String, press: () -> Unit) = OutlinedButton(press, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) {
+    Icon(painterResource(icon), null, Modifier.size(18.dp))
+    OneLine(text, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
 }
 
 @Composable

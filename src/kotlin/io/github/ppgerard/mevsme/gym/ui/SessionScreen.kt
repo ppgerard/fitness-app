@@ -223,7 +223,7 @@ fun SessionScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, add
             }
             items(pains.filter { it.sessionId == id }, key = { "pain ${it.id}" }) { pain -> PainLine(pain) { openPain(pain.id) } }
             if (records.isNotEmpty() && !editing) item { RecordsCard(records, exercises) }
-            if (questions.isNotEmpty() && !editing) item { PainQuestions(questions, db.body(), write) }
+            if (questions.isNotEmpty() && !editing) item { PainQuestions("workout", questions, db.body(), write) }
             if (all.isEmpty()) item { Empty(R.drawable.ic_exercises, "No exercise yet", "Add the exercises as you do them.") }
             val blocks = all.groupBy { it.row.block }.toSortedMap().values.toList()
             items(blocks, key = { it.first().row.id }) { block ->

@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -43,9 +42,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
@@ -55,6 +51,7 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.run.PastRun
+import io.github.ppgerard.mevsme.run.Run
 import io.github.ppgerard.mevsme.run.Track
 import io.github.ppgerard.mevsme.run.Vma
 import io.github.ppgerard.mevsme.run.pace
@@ -63,6 +60,7 @@ import io.github.ppgerard.mevsme.run.summary
 import io.github.ppgerard.mevsme.run.title
 import io.github.ppgerard.mevsme.run.track
 import io.github.ppgerard.mevsme.ui.Block
+import io.github.ppgerard.mevsme.ui.Choice
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.LineChart
 import io.github.ppgerard.mevsme.ui.ROUND_TIMES
@@ -126,11 +124,11 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap
                 Column(Modifier.padding(16.dp, if (hasRoute) 20.dp else 4.dp, 16.dp, 8.dp), Arrangement.spacedBy(10.dp)) {
                     Head(run, track?.let { hour(it.start, it.zone) })
                     pains.filter { it.sessionId == id }.forEach { PainLine(it) { openPain(it.id) } }
-                    if (questions.isNotEmpty()) PainQuestions(questions, db.body(), write)
+                    if (questions.isNotEmpty()) PainQuestions("run", questions, db.body(), write)
                     track?.let { Details(it, vma) { Zones(db, remember(it) { it.hearts() }, null, write) } }
                     if (read) { // not before: the details would push the buttons away from under the finger
-                        if (!run.run.isTrail) SixMinutes(run.run) { test -> write { db.run().setTest(id, test) } }
-                        if (track == null) ToldNote("run", correct) else TrailSwitch(run.run.isTrail) { trail -> write { db.run().setTrail(id, trail) } }
+                        if (track == null) ToldNote("run", correct)
+                        AboutRun(run.run, { trail -> write { db.run().setTrail(id, trail) } }, { test -> write { db.run().setTest(id, test) } })
                         OutlinedButton(notePain, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Note a pain") }
                         DeleteButton("Delete this run") { deleting = true }
                     }
@@ -215,10 +213,14 @@ private fun Details(track: Track, vma: Vma?, zones: @Composable () -> Unit) {
     if (heights.isNotEmpty()) curve("Altitude", R.drawable.ic_height, tints.height, heights, " m", null, listOfNotNull(track.ascent?.let { Stat("Climb", "$it m") }, Stat("Lowest", whole(heights.minOf { it.second }) + " m"), Stat("Highest", whole(heights.maxOf { it.second }) + " m")))
 }
 
+/** What you say about a run. The lines are always there and keep their words, so that none moves under the finger. */
 @Composable
-fun TrailSwitch(isTrail: Boolean, set: (Boolean) -> Unit) = Block("Trail run", "It counts in your weeks and your zones. It is left out of the best times and the VMA, as the hills slow you down.", R.drawable.ic_trail) {
-    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Text(if (isTrail) "This run is a trail" else "This run is on the road", fontWeight = FontWeight.SemiBold)
-        Switch(isTrail, set, Modifier.semantics { contentDescription = "Trail run" })
+private fun AboutRun(run: Run, setTrail: (Boolean) -> Unit, setTest: (Boolean) -> Unit) = Block("About this run", null, R.drawable.ic_flag) {
+    TrailChoice(run.isTrail, setTrail)
+    run.sixMinutes?.let { metres ->
+        Choice(R.drawable.ic_bolt, "6-minute test", run.isTest, "Your fastest 6 minutes: ${distance(metres)}. If you ran them all out, they give your VMA: ${speed(metres / 100)}.", enabled = !run.isTrail, set = setTest)
     }
 }
+
+@Composable
+fun TrailChoice(isTrail: Boolean, set: (Boolean) -> Unit) = Choice(R.drawable.ic_trail, "Trail run", isTrail, "Left out of the best times and the VMA, as the hills slow you down.", set = set)

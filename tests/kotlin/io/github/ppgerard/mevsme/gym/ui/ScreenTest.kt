@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -19,7 +20,11 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
@@ -66,6 +71,13 @@ abstract class ScreenTest {
         }
         screen.setContent { Screens(db, { change -> runBlocking { change() } }, shared, { today }) { shared = emptyList() } }
         waitFor("No routine yet")
+    }
+
+    /** A finger slides across the screen, [below] what is named, in dp: to the [right] to see what is before. */
+    protected fun slide(from: SemanticsMatcher, right: Boolean, below: Int) {
+        val y = screen.onNode(from).fetchSemanticsNode().boundsInRoot.center.y
+        screen.onRoot().performTouchInput { Offset(width * if (right) 0.2f else 0.8f, y + below.dp.toPx()).let { start -> swipe(start, start.copy(x = width - start.x), 200) } }
+        screen.waitForIdle()
     }
 
     protected fun waitFor(text: String) = waitFor(hasText(text))

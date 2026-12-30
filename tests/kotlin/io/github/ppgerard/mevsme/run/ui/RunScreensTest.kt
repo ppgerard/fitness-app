@@ -5,9 +5,14 @@ import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +23,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.body.BodyPart
+import io.github.ppgerard.mevsme.gym.monday
 import io.github.ppgerard.mevsme.gym.ui.ScreenTest
 import io.github.ppgerard.mevsme.gym.ui.short
 import io.github.ppgerard.mevsme.run.Sample
@@ -89,6 +95,10 @@ class RunScreensTest : ScreenTest() {
         shown("Latest", "168 /min")
     }
 
+    private fun switch(text: String) = screen.onNode(hasText(text) and isToggleable())
+    private fun place(text: String) = switch(text).fetchSemanticsNode().boundsInRoot
+    private fun waitOn(text: String, on: Boolean) = waitFor(hasText(text) and if (on) isOn() else isOff())
+
     @Test fun `the average stays while a finger is on a chart`() {
         val samples = (0..1200).map { Sample(it, it * 3.0, if (it < 600) 140 else 160) }
         share("run.fit" to runFile(start, samples))
@@ -105,11 +115,10 @@ class RunScreensTest : ScreenTest() {
         val hills = steady(1800, 3.0).map { Sample(it.second, it.metres, 150, altitude = 500 + it.second / 10.0, lat = 45 + it.second * 2e-5, lon = 6.0) }
         share("hills.fit" to runFile(today.atTime(8, 0).toInstant(ZoneOffset.UTC), hills, ascent = 180, kind = 3))
         waitFor("Trail run")
-        waitFor("This run is a trail")
+        waitOn("Trail run", true)
         waitFor(hasContentDescription("Route of the run")) // no map in the tests: the route alone
         shown("1", "5:33", "+33") // the height of a kilometre
         shown("Climb", "180 m"); shown("Lowest", "500 m"); shown("Highest", "680 m")
-        assertEquals("No test on a trail", 0, screen.onAllNodesWithText("Fastest 6 minutes").fetchSemanticsNodes().size)
         tapIcon("Back")
         tap("Running")
         waitFor("Trail · 180 m of climb")
@@ -119,13 +128,44 @@ class RunScreensTest : ScreenTest() {
         assertEquals(0, screen.onAllNodesWithText("Best times").fetchSemanticsNodes().size)
         tap("Runs")
         tap("30:00 · 5:33 /km · 150 bpm")
-        waitFor("This run is a trail")
-        screen.onNodeWithContentDescription("Trail run").performClick()
-        waitFor("This run is on the road")
-        waitFor("Fastest 6 minutes")
+        waitOn("Trail run", true)
+        switch("6-minute test").assertIsNotEnabled()
+        switch("6-minute test").performScrollTo()
+        // The words are a part of the button, and it stays where it is: a second tap at the same place undoes the first one.
+        val place = place("Trail run") to place("6-minute test")
+        listOf(false, true, false).forEach { on ->
+            screen.onNodeWithText("Left out of the best times", substring = true, useUnmergedTree = true).performClick()
+            waitOn("Trail run", on)
+            assertEquals(place, place("Trail run") to place("6-minute test"))
+        }
+        switch("6-minute test").assertIsEnabled()
         tapIcon("Back")
         tap("Progress")
         waitFor("Best times")
+    }
+
+    @Test fun `a slide shows the week before, then the progress`() {
+        val today = LocalDate.now()
+        val monday = today.monday
+        runBlocking { listOf(monday.minusDays(16) to 1200, monday.minusDays(3) to 1800).forEach { (day, seconds) -> db.importActivity(runFile(day.atTime(8, 0).toInstant(ZoneOffset.UTC), steady(seconds, 3.0)), ZoneOffset.UTC) } }
+        tap("Running")
+        waitFor("No run yet. Last week: 5.40 km, 1 run.")
+        screen.onNodeWithContentDescription("Week after").assertIsNotEnabled()
+        slide(hasText("This week"), right = true, below = 60)
+        waitFor("Last week")
+        waitFor("1 run.") // nothing in the week before
+        shown("Distance", "5.40 km")
+        tapIcon("Week before")
+        waitFor("No run. The week before: 3.60 km, 1 run.")
+        tapIcon("Week before")
+        shown("Distance", "3.60 km")
+        screen.onNodeWithContentDescription("Week before").assertIsNotEnabled()
+        repeat(3) { tapIcon("Week after") }
+        waitFor("This week")
+        slide(hasText("This week"), right = false, below = 60)
+        waitFor("Distance per week")
+        slide(hasText("Runs"), right = true, below = 50)
+        waitFor("No run yet. Last week: 5.40 km, 1 run.")
     }
 
     @Test fun `a run counts in the calendar and in the week, next to the gym`() {
@@ -162,13 +202,13 @@ class RunScreensTest : ScreenTest() {
         val pain = runBlocking { db.body().observePains().first().single() }
         assertEquals(listOf(BodyPart.SHIN, "Run · 5.40 km", first, before.atZone(ZoneOffset.UTC).toLocalDate()), listOf(pain.part, pain.origin, pain.sessionId, pain.start))
         waitFor("Shin")
-        assertEquals("Not asked about the run it comes from", 0, screen.onAllNodesWithText("Did this pain come back?").fetchSemanticsNodes().size)
+        assertEquals("Not asked about the run it comes from", 0, screen.onAllNodesWithText("Shin: how was it with this run?").fetchSemanticsNodes().size)
         // The next run must start after the note.
         val next = runBlocking { db.importActivity(runFile(Instant.now().plusSeconds(60).truncatedTo(ChronoUnit.SECONDS), steady(1200, 3.0)), ZoneOffset.UTC) }.id
         tapIcon("Back")
         tap("20:00 · 5:33 /km · 150 bpm")
-        waitFor("Did this pain come back?")
-        tap("Yes")
+        waitFor("Shin: how was it with this run?")
+        tap("It hurt")
         screen.waitUntil(5_000) { runBlocking { db.body().observeAnswers().first() }.singleOrNull()?.let { it.cameBack && it.sessionId == next } == true }
     }
 
@@ -201,6 +241,13 @@ class RunScreensTest : ScreenTest() {
         waitFor("Best times")
     }
 
+    @Test fun `the zones are those of the watch when its file tells them`() {
+        share("run.fit" to runFile(start, steady(1200, 3.0, 150), zones = listOf(0f, 144f, 154f, 164f, 174f)))
+        waitFor("Zones set on your watch, as in your last run.")
+        shown("1 Very easy", "under 144 bpm", "0%"); shown("2 Easy", "144–153 bpm", "100%", "20 min"); shown("5 Maximum", "174+ bpm")
+        assertEquals("Nothing to change here", 0, screen.onAllNodesWithText("Change").fetchSemanticsNodes().size)
+    }
+
     @Test fun `the VMA is estimated, until a run is marked as a test`() {
         val today = LocalDate.now()
         val samples = steady(600, 2.5) + (1..360).map { Sample(600 + it, 1500 + 4.0 * it, 180) } + (1..240).map { Sample(960 + it, 2940 + 2.5 * it, 150) }
@@ -216,8 +263,8 @@ class RunScreensTest : ScreenTest() {
         tap("Laps")
         waitFor("Per lap")
         waitFor("1.44 km · 6:00 · 180 bpm · 102% VMA")
-        screen.onNodeWithContentDescription("6-minute test").performScrollTo().performClick()
-        waitFor("VMA 14.4 km/h")
+        screen.onNodeWithText("they give your VMA: 14.4 km/h.", substring = true).performScrollTo().performClick()
+        waitOn("6-minute test", true)
         waitFor("1.44 km · 6:00 · 180 bpm · 100% VMA") // the lap of the test
         tapIcon("Back")
         waitFor("VMA, from a test")

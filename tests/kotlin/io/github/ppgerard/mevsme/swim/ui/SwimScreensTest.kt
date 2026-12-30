@@ -138,7 +138,7 @@ class SwimScreensTest : ScreenTest() {
         runBlocking { db.importActivity(swimFile(Instant.now().plusSeconds(60).truncatedTo(ChronoUnit.SECONDS), List(20) { 30.0 }), ZoneOffset.UTC) }
         tapIcon("Back")
         tap("10:00 · 2:00 /100 m")
-        waitFor("Did this pain come back?")
+        waitFor("Shoulder: how was it with this swim?")
     }
 
     @Test fun `the progress shows the weeks and the best times of a stroke`() {

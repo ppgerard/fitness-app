@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,10 +38,14 @@ import io.github.ppgerard.mevsme.ui.Bar
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Segments
+import io.github.ppgerard.mevsme.ui.Slides
+import io.github.ppgerard.mevsme.ui.Steps
 import io.github.ppgerard.mevsme.ui.Total
+import io.github.ppgerard.mevsme.ui.rememberSlides
 import io.github.ppgerard.mevsme.ui.tints
 import io.github.ppgerard.mevsme.watch.distance
 import java.time.Duration
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -57,17 +60,24 @@ fun Totals(gym: GymDao, past: List<PastSession>) {
     val read = rememberMuscles(gym)
     val today = LocalToday.current
     var period by rememberSaveable { mutableStateOf(Period.WEEK) }
-    var ago by rememberSaveable { mutableIntStateOf(0) }
-    val first = past.minOf { it.session.day }
-    val days = period.days(ago, today)
-    val done = counts?.filter { it.day in days } ?: return
+    val first = remember(past) { past.minOf { it.session.day } }
+    val all = counts ?: return
     val muscles = read ?: return
-    // The weeks before the first session do not lower the averages.
-    val weeks = if (period == Period.WEEK) null else ((ChronoUnit.DAYS.between(maxOf(first, days.start), days.endInclusive) + 1) / 7.0).coerceAtLeast(1.0)
+    val slides = rememberSlides(remember(period, first, today) { generateSequence(0) { it + 1 }.first { period.days(it, today).start <= first } + 1 }, period)
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
-        Segments(Period.entries, period, { it.label }) { period = it; ago = 0 }
-        Steps(name(period, ago), "${days.start.format(if (days.start.year == days.endInclusive.year) DAY else DAY_AND_YEAR)} – ${days.endInclusive.format(DAY_AND_YEAR)}", "Before", "After", ({ ago++; Unit }).takeIf { days.start > first }, ({ ago--; Unit }).takeIf { ago > 0 })
+        Segments(Period.entries, period, { it.label }) { period = it }
+        val days = period.days(slides.ago, today)
+        Steps(name(period, slides.ago), "${days.start.format(if (days.start.year == days.endInclusive.year) DAY else DAY_AND_YEAR)} – ${days.endInclusive.format(DAY_AND_YEAR)}", "Before", "After", slides)
+        Slides(slides) { ago -> period.days(ago, today).let { shown -> PeriodTotals(past, all.filter { it.day in shown }, muscles, shown, if (period == Period.WEEK) null else maxOf(first, shown.start)) } }
+    }
+}
+
+/** What the sessions of some [days] add up to. The averages per week start at a day, null for none: the weeks before the first session do not lower them. */
+@Composable
+private fun PeriodTotals(past: List<PastSession>, done: List<SetCount>, muscles: Map<Long, List<ExerciseMuscle>>, days: ClosedRange<LocalDate>, averageFrom: LocalDate?) {
+    val weeks = averageFrom?.let { ((ChronoUnit.DAYS.between(it, days.endInclusive) + 1) / 7.0).coerceAtLeast(1.0) }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val sessions = past.filter { it.session.day in days }
         val sports = past.map { it.session.sport }.toSet()
         if (Sport.GYM in sports) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,10 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +42,7 @@ import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayChart
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Page
-import io.github.ppgerard.mevsme.ui.Segments
+import io.github.ppgerard.mevsme.ui.Sides
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -58,21 +56,19 @@ fun ExerciseHistoryScreen(db: AppDatabase, id: Long, back: () -> Unit, openSessi
     val exercise = rememberExercises(gym)?.get(id) ?: return
     val times by remember { gym.observeTimes(id) }.collectAsState(null)
     val settings by remember { db.settings().observe() }.collectAsState(null)
-    var records by rememberSaveable { mutableStateOf(false) }
     val all = times ?: return
 
     Page(exercise.name, back) { padding ->
         if (all.isEmpty()) Empty(R.drawable.ic_history, "Not done yet", "Each time you do this exercise is kept here, whatever the workout.", Modifier.padding(padding))
-        else LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Segments(listOf(false, true), records, { if (it) "Records" else "Workouts" }) { records = it } }
-            if (!records) {
+        else Sides(listOf("Workouts", "Records"), Modifier.padding(padding)) { page -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (page == 0) {
                 item { Text("In all your workouts · done " + count(all.size, "time"), Modifier.padding(4.dp), MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(all, key = { it.row.id }) { TimeCard(it, exercise.kind.load) { openSession(it.row.sessionId) } }
             } else {
                 if (exercise.kind == ExerciseKind.WEIGHT) item { OneRepMaxBlock(all, exercise.unit ?: settings?.unit ?: WeightUnit.KG) }
                 item { BestsBlock(all, exercise.kind) }
             }
-        }
+        } }
     }
 }
 
@@ -90,12 +86,15 @@ private fun OneRepMaxBlock(times: List<PastExercise>, unit: WeightUnit) {
     }
 }
 
-/** For each number of reps, or each time, the most weight. */
+/** For each number of reps, or each time, the most weight, without what a longer set also shows. */
 @Composable
 private fun BestsBlock(times: List<PastExercise>, kind: ExerciseKind) {
     val days = times.associate { it.row.id to it.day }
     val time = kind.count == Count.TIME
-    Block(if (time) "Most weight for a time" else "Most weight for a number of reps", null) {
+    Block(
+        if (time) "Heaviest set for each time" else "Heaviest set for each number of reps",
+        if (time) "A time is not listed when you held as much weight for longer." else "A number of reps is not listed when you lifted as much weight for more reps.",
+    ) {
         bests(times.asReversed().flatMap { it.sets }).forEach { set ->
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
                 Text(if (time) "${set.seconds} s" else count(set.reps!!, "rep"), Modifier.weight(0.8f))

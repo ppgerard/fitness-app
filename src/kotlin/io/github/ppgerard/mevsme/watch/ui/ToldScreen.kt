@@ -31,7 +31,7 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.parseWeight
 import io.github.ppgerard.mevsme.run.pace
-import io.github.ppgerard.mevsme.run.ui.TrailSwitch
+import io.github.ppgerard.mevsme.run.ui.TrailChoice
 import io.github.ppgerard.mevsme.swim.Stroke
 import io.github.ppgerard.mevsme.swim.pace100
 import io.github.ppgerard.mevsme.ui.Block
@@ -59,7 +59,7 @@ fun ToldRunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit) = R
     val bpm = heart.toIntOrNull()?.takeIf { it in 40..230 }
     ToldPage(RUNS, old, { pace(it.metres, it.seconds.toDouble()).orEmpty() }, heart.isEmpty() || bpm != null, back, { told -> write { db.run().tell(told, bpm, isTrail, old?.session, Instant.now(), ZoneId.systemDefault()) } }) {
         Block("Heart rate", "The average, if you know it.", R.drawable.ic_heart) { Digits(heart, "bpm", Modifier.fillMaxWidth(0.5f), 3) { heart = it } }
-        TrailSwitch(isTrail) { isTrail = it }
+        Block("About this run", null, R.drawable.ic_flag) { TrailChoice(isTrail) { isTrail = it } }
     }
 }
 
@@ -87,7 +87,7 @@ private fun ToldPage(look: Look, old: Outing?, pace: (Told) -> String, isRight: 
     val time = (hours.toIntOrNull() ?: 0) * 3600 + (minutes.toIntOrNull() ?: 0) * 60 + (seconds.toIntOrNull() ?: 0)
     val metres = (parseWeight(distance) ?: 0.0) * size
     val told = if (metres > 0 && time > 0) Told(day, metres, time) else null
-    Page(if (old == null) "Add a ${look.one}" else "Correct the ${look.one}", back, actions = { Button({ told?.let(save); back() }, Modifier.padding(end = 12.dp), enabled = told != null && isRight) { Text("Save") } }) { padding ->
+    Page(if (old == null) "Add a ${look.one}" else "Edit the ${look.one}", back, actions = { Button({ told?.let(save); back() }, Modifier.padding(end = 12.dp), enabled = told != null && isRight) { Text("Save") } }) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
             Block("Day", null, R.drawable.ic_calendar) { DayButton(day, today) { day = it } }
             Block("Distance and time", null, look.icon) {

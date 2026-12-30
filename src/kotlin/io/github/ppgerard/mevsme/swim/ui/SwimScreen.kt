@@ -82,7 +82,7 @@ fun SwimScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, correc
                 listOfNotNull(swim.pool?.let { Small(R.drawable.ic_swim, tint, "Pool", poolSize(it)) }, lengths?.takeIf { it.all.isNotEmpty() }?.let { Small(R.drawable.ic_history, tint, "Rest", clock(it.rest)) }),
             )
             pains.filter { it.sessionId == id }.forEach { PainLine(it) { openPain(it.id) } }
-            if (questions.isNotEmpty()) PainQuestions(questions, db.body(), write)
+            if (questions.isNotEmpty()) PainQuestions("swim", questions, db.body(), write)
             Block("Stroke", if (swim.stroke == null) "Choose it here: the watch can be wrong. The best times are kept for each stroke." else null, R.drawable.ic_swim) {
                 Chips(Stroke.entries, swim.stroke, { it.label }) { stroke -> write { db.swim().setStroke(id, stroke.takeIf { it != swim.stroke }) } } // the same again: not chosen
             }
@@ -120,7 +120,7 @@ private fun Sets(sets: List<SwimSet>) = Block("Sets", null, R.drawable.ic_flag) 
         }
     Column(Modifier.padding(top = 12.dp)) {
         line("swum", "time", "rest", muted) { OneLine("pace /100 m", Modifier.padding(start = 10.dp), muted, style) }
-        sets.forEach { set -> line(swum(set.metres), clock(set.seconds), set.rest?.let(::clock) ?: "–", Color.Unspecified) { SpeedBar(clock(set.pace), (fastest.pace / set.pace).toFloat(), "fastest set".takeIf { set === fastest }) } }
+        sets.forEach { set -> line(swum(set.metres), clock(set.seconds), set.rest?.let(::clock) ?: "–", Color.Unspecified) { SpeedBar(clock(set.pace), (fastest.pace / set.pace).toFloat(), set === fastest) } }
     }
 }
 

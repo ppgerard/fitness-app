@@ -95,7 +95,15 @@ class UpgradeTest {
         helper.runMigrationsAndValidate(10).close()
         helper.runMigrationsAndValidate(11).close()
         helper.runMigrationsAndValidate(12).close()
-        helper.runMigrationsAndValidate(13).close()
+        helper.runMigrationsAndValidate(13).apply {
+            // Read by the version before: its outline is there, not its zones. You said it is no trail, and that stays.
+            execSQL("INSERT INTO session (id, name, day, startedAt, endedAt, sport) VALUES (3, 'Run', '2027-01-03', 3000, 4000, 'RUN')")
+            execSQL("INSERT INTO run (sessionId, metres, seconds, isTest, isTrail, outline) VALUES (3, 600, 200, 0, 0, '1 2 3 4')")
+            execSQL("INSERT INTO run_heart (sessionId, bpm, seconds) VALUES (3, 150, 120.0)") // a third of the time was lost
+            prepare("INSERT INTO run_file (sessionId, file) VALUES (3, ?)").run { bindBlob(1, packed(runFile(Instant.ofEpochSecond(1_799_900_000), steady(200, 3.0), kind = 3, zones = listOf(0f, 144f, 154f, 164f, 174f)))); step(); close() }
+            close()
+        }
+        helper.runMigrationsAndValidate(14).close()
 
         val db = current()
         val gym = db.gym()
@@ -126,10 +134,12 @@ class UpgradeTest {
         assertEquals("The settings the app did not have", listOf(true, "", false, "", 0), db.settings().get().let { listOf(it.showMap, it.hiddenTabs, it.showNoFap, it.noFapReason, it.urgesHeld) })
         db.body().save(Relapse(weight.day))
         assertEquals(listOf(Relapse(weight.day)), db.body().observeRelapses().first())
-        assertEquals(listOf(2L), db.run().incomplete())
+        assertEquals(listOf(2L, 3L), db.run().incomplete())
         db.completeRuns(ZoneOffset.UTC)
         val old = db.run().observeRun(2).first()!!.run
         assertTrue("Read from the file: a trail, straight to the north", old.isTrail && old.outline!!.startsWith("50 100 ") && old.outline.endsWith(" 50 0"))
+        assertEquals("Counted again", 200.0, db.run().observeHearts(LocalDate.of(2027, 1, 3)).first().filter { it.bpm == 150 }.sumOf { it.seconds } - 600, 1e-6)
+        assertEquals(listOf("1 2 3 4", false, "0,144,154,164,174"), db.run().observeRun(3).first()!!.run.let { listOf(it.outline, it.isTrail, it.zones) })
         assertEquals("A run without positions has an empty outline", "", db.run().observeRun(run.id).first()!!.run.outline)
         assertEquals("The best kilometre is on the road", run.id, db.run().observeBests().first().single { it.metres == 1000 }.sessionId)
         assertEquals(emptyList<Long>(), db.run().incomplete())

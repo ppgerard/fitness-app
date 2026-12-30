@@ -127,4 +127,13 @@ class TrackTest {
         assertEquals("it holds no activity", problem(FitWriter().message(0, Triple(0, FitWriter.Type.ENUM, 4)).bytes()))
         assertEquals("it holds no measure", problem(runFile(start, listOf(Sample(0, 0.0)))))
     }
+
+    @Test fun `a heart rate holds until the next one, not over a silence`() {
+        // The watch writes it every second time, then nothing for 30 s, then again.
+        val samples = steady(120, 3.0, null).map { Sample(it.second, it.metres, if (it.second in 60..89 || it.second % 2 == 1) null else if (it.second < 60) 140 else 160, cadence = if (it.second % 3 == 0) 85.0 else null) }
+        val run = readRun(runFile(start, samples), ZoneOffset.UTC)
+        assertEquals("58 is the last second with 140, and it holds for 10 more", mapOf(140 to 69.0, 160 to 30.0), run.hearts())
+        assertEquals(170, run.cadence)
+        assertEquals(listOf(140, null, 160), listOf(59, 75, 91).map { run.points[it].heart })
+    }
 }

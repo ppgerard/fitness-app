@@ -90,16 +90,6 @@ private fun TabsBlock(hidden: Set<Tab>, show: (Tab, Boolean) -> Unit) = Block("T
     }
 }
 
-/** Something to switch on or off, on a line that is all a button. */
-@Composable
-private fun Choice(@DrawableRes icon: Int, text: String, on: Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).toggleable(on, enabled, Role.Switch, onValueChange = set).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-) {
-    Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(text, Modifier.weight(1f))
-    Switch(on, null, enabled = enabled)
-}
-
 /** Shown only when the notifications are off: nothing to set otherwise. */
 @Composable
 private fun RestAlertBlock() {

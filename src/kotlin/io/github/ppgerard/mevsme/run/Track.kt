@@ -35,6 +35,8 @@ class Track(
     val metres: Double, val moving: Int, val heart: Int?, val maxHeart: Int?, val cadence: Int?, val ascent: Int?, val calories: Int?, val isTrail: Boolean = false,
     /** The second distance written by the watch. The one before is the start. */
     private val measuredFrom: Double = 0.0,
+    /** Where the heart rate zones set on the watch start, as [zonesText]. */
+    val zones: String? = null,
 ) {
     val seconds get() = points.last().second
 
@@ -177,7 +179,10 @@ fun readRun(activity: Activity, phone: ZoneId): Track {
     val begin = minOf(session[2]?.toLong() ?: Long.MAX_VALUE, readings.keys.firstOrNull() ?: Long.MAX_VALUE)
     if (readings.size < 2) throw UnreadableFile("it holds no measure")
     val distances = distances(readings)
-    val points = readings.entries.mapIndexed { i, (time, it) -> Point((time - begin).toInt(), distances[i], it.heart, it.altitude, it.lat, it.lon, it.cadence) }
+    // The heart rate and the steps are not written at each second: the last value holds until the next one.
+    val hearts = held(readings) { it.heart }
+    val steps = held(readings) { it.cadence }
+    val points = readings.entries.mapIndexed { i, (time, it) -> Point((time - begin).toInt(), distances[i], hearts[i], it.altitude, it.lat, it.lon, steps[i]) }
         .let { if (it.first().second == 0) it else listOf(Point(0, 0.0, null, null, null, null, null)) + it }
 
     val timer = activity[EVENT].filter { it[0] == 0.0 && it[TIME] != null }.map { (it[TIME]!!.toLong() - begin).toInt() to (it[1] == 0.0) }
@@ -187,20 +192,30 @@ fun readRun(activity: Activity, phone: ZoneId): Track {
     val laps = activity[LAP].mapNotNull { lap -> lap[TIME]?.let { it - begin } }.sorted().distinct()
     // First with its own totals, to compare them with those of the watch.
     val track = Track(Instant.ofEpochSecond(FIT_EPOCH + begin), activity.zone(phone), points, pauses, laps, points.last().metres, 0, null, null, null, null, null)
-    val hearts = track.hearts()
+    val times = track.hearts()
     val whole = track.part(0.0, track.seconds.toDouble())
     return Track(
         track.start, track.zone, points, pauses, laps,
         metres = agreed(session.scaled(9, 100.0), points.last().metres, 0.01),
         moving = agreed(session.scaled(8, 1000.0), whole.seconds, 0.01).roundToInt(),
-        heart = hearts.mean()?.let { agreed(session[16], it.toDouble(), 0.03).roundToInt() },
-        maxHeart = hearts.keys.maxOrNull()?.let { agreed(session[17], it.toDouble(), 0.03).roundToInt() },
+        heart = times.mean()?.let { agreed(session[16], it.toDouble(), 0.03).roundToInt() },
+        maxHeart = times.keys.maxOrNull()?.let { agreed(session[17], it.toDouble(), 0.03).roundToInt() },
         cadence = whole.cadence,
         ascent = (session[22] ?: activity[LAP].mapNotNull { it[21] }.takeIf { it.isNotEmpty() }?.sum())?.roundToInt(),
         calories = session[11]?.roundToInt(),
         isTrail = session[6] == TRAIL,
         measuredFrom = readings.values.mapNotNull { it.metres }.getOrNull(1) ?: 0.0,
+        zones = zonesText(session.added("hr_zone_lower_limits")),
     )
+}
+
+/** The [value] at each reading, or the last one before it when it is not older than a [SILENCE]. */
+private fun held(readings: TreeMap<Long, Reading>, value: (Reading) -> Int?): List<Int?> {
+    var last: Pair<Long, Int>? = null
+    return readings.map { (time, reading) ->
+        value(reading)?.let { last = time to it }
+        last?.takeIf { time - it.first <= SILENCE }?.second
+    }
 }
 
 /** From each stop of the clock to its next start. A stop at the end is not a pause. */

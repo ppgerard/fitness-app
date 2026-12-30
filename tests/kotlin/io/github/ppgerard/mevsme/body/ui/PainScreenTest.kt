@@ -36,7 +36,7 @@ class PainScreenTest : ScreenTest() {
         waitFor("Edit")
     }
 
-    @Test fun `a pain noted on a set is asked about after the next workouts, until it is resolved`() {
+    @Test fun `a pain noted on a set is asked about after the next workouts, until it is healed`() {
         runBlocking { gym.setPlan(gym.addWorkout(gym.addRoutine("Routine"), "Upper"), listOf(listOf(Planned(gym.exerciseNamed("Bench press")!!.id, 1)))) }
         tap("Start")
         waitFor("Finish")
@@ -53,35 +53,38 @@ class PainScreenTest : ScreenTest() {
         assertEquals(listOf(BodyPart.SHOULDER, Side.LEFT, LocalDate.now(), "Upper · Bench press, set 1"), listOf(pain.part, pain.side, pain.start, pain.origin))
         assertEquals("60", text("Weight, A set 1"))
         finish()
-        assertEquals("Not after the workout it comes from", 0, shown("Did this pain come back?"))
+        assertEquals("Not after the workout it comes from", 0, shown("Left shoulder: how was it with this workout?"))
         tapIcon("Back")
 
         tap("Start")
         waitFor("Finish")
         finish()
-        waitFor("Did this pain come back?")
-        tap("Yes")
-        waitChosen("Yes")
-        assertEquals(listOf(true), answers())
+        waitFor("Left shoulder: how was it with this workout?")
+        tap("Healed")
+        waitChosen("Healed")
+        assertEquals(listOf(false) to LocalDate.now(), answers() to pains().single().resolvedOn)
+        tap("It hurt")
+        waitChosen("It hurt")
+        assertEquals("One answer at a time: it is not healed any more", listOf(true) to null, answers() to pains().single().resolvedOn)
         tapIcon("Back")
         tap("Start")
         waitFor("Finish")
         finish()
-        waitFor("Did this pain come back?")
+        waitFor("Left shoulder: how was it with this workout?")
         tapIcon("Back")
 
         // Not answered there: the question waits in the section Body.
         tap("Body")
-        waitFor("Came back after 1 of 1 session")
-        tap("No")
-        waitFor("Came back after 1 of 2 sessions")
+        waitFor("It hurt in 1 of 1 session")
+        tap("No pain")
+        waitFor("It hurt in 1 of 2 sessions")
         tap("Left shoulder")
-        waitFor("Did not come back")
-        assertEquals("Started, then twice after a workout", 3, screen.onAllNodes(hasText("after Upper", substring = true)).fetchSemanticsNodes().size)
-        tap("It is resolved")
-        waitFor("It is not resolved")
+        waitFor("No pain")
+        assertEquals("Started, then twice after a workout", 3, screen.onAllNodes(hasText("Upper", substring = true)).fetchSemanticsNodes().size)
+        tap("It is healed")
+        waitFor("It is not healed")
         tapIcon("Back")
-        waitFor("✓ Resolved")
+        waitFor("✓ Healed")
         assertEquals(LocalDate.now(), pains().single().resolvedOn)
     }
 

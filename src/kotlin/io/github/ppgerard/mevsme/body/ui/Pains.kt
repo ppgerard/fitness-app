@@ -19,37 +19,33 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.body.Answer
 import io.github.ppgerard.mevsme.body.BodyDao
 import io.github.ppgerard.mevsme.body.Pain
-import io.github.ppgerard.mevsme.body.PainAnswer
 import io.github.ppgerard.mevsme.body.PainQuestion
 import io.github.ppgerard.mevsme.body.PastAnswer
 import io.github.ppgerard.mevsme.body.name
 import io.github.ppgerard.mevsme.ui.Block
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Segments
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
-import java.time.LocalDate
 
-/** Asks about each pain after a session. The answers stay on the screen, to be corrected. */
+/** Asks about each pain after a [session], such as "run". The answers stay on the screen, to be corrected. */
 @Composable
-fun PainQuestions(questions: List<PainQuestion>, body: BodyDao, write: Write) = Block(if (questions.size == 1) "Did this pain come back?" else "Did these pains come back?", null) {
-    questions.forEach { question ->
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(question.pain.name, fontWeight = FontWeight.Bold)
-                Text("Since " + question.pain.start.long(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-            val resolved = question.pain.resolvedOn != null
-            TextButton({ write { if (resolved) body.resolve(question.pain.id, null) else body.resolve(question, LocalDate.now()) } }) { Text(if (resolved) "✓ Resolved" else "It is resolved") }
-        }
-        Answer(question, body, write)
-    }
+fun PainQuestions(session: String, questions: List<PainQuestion>, body: BodyDao, write: Write) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    questions.forEach { question -> Block("${question.pain.name}: how was it with this $session?", "Since ${question.pain.start.long()}.", R.drawable.ic_body) { Answers(question, body, write) } }
 }
 
+private val ANSWERS = mapOf(Answer.HURT to "It hurt", Answer.NO_PAIN to "No pain", Answer.HEALED to "Healed")
+
+/** One answer among three. A correction of an older session does not end the pain: it has two. */
 @Composable
-private fun Answer(question: PainQuestion, body: BodyDao, write: Write) =
-    Segments(listOf<Boolean?>(false, true), question.cameBack, { if (it == true) "Yes" else "No" }) { came -> write { body.save(PainAnswer(question.pain.id, question.session, came!!)) } }
+private fun Answers(question: PainQuestion, body: BodyDao, write: Write) {
+    val today = LocalToday.current
+    Segments(Answer.entries.filter { it != Answer.HEALED || question.canEnd }, question.answer, { ANSWERS.getValue(it!!) }) { after -> if (after != question.answer) write { body.answer(question, after!!, today) } }
+    if (question.canEnd) Text("Healed: it is over, the app stops asking.", Modifier.padding(top = 6.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+}
 
 /** A pain noted during a workout, on that workout. */
 @Composable
@@ -61,7 +57,7 @@ fun PainLine(pain: Pain, open: () -> Unit) = Surface(Modifier.fillMaxWidth().cli
     }
 }
 
-/** One pain in short: how long, what it came from, how often it came back, and the [question] about the last workout when it waits for an answer. */
+/** One pain in short: how long, what it came from, how often it hurt again, and the [question] about the last workout when it waits for an answer. */
 @Composable
 fun PainCard(pain: Pain, answers: List<PastAnswer>, question: PainQuestion?, body: BodyDao, write: Write, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -69,18 +65,18 @@ fun PainCard(pain: Pain, answers: List<PastAnswer>, question: PainQuestion?, bod
         Column(Modifier.padding(16.dp), Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(pain.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                if (pain.resolvedOn != null) Text("✓ Resolved", color = colors.onSurfaceVariant)
+                if (pain.resolvedOn != null) Text("✓ Healed", color = colors.onSurfaceVariant)
                 Icon(painterResource(R.drawable.ic_next), null, Modifier.padding(start = 8.dp), colors.outline)
             }
             Text(if (pain.resolvedOn == null) "Since ${pain.start.long()}" else "${pain.start.long()} to ${pain.resolvedOn.long()}", style = MaterialTheme.typography.bodyMedium)
             listOfNotNull(pain.origin?.let { "After $it" }, answers.summary(), pain.comment.ifEmpty { null }).forEach { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
             if (question != null && question.cameBack == null) {
-                Text("After ${question.sessionName}, ${question.sessionDay.long()}: did it come back?", Modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold)
-                Answer(question, body, write)
+                Text("How was it with ${question.sessionName}, ${question.sessionDay.long()}?", Modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold)
+                Answers(question, body, write)
             }
         }
     }
 }
 
-/** "Came back after 2 of 5 sessions", of any sport, or null when nothing was answered yet. */
-private fun List<PastAnswer>.summary(): String? = if (isEmpty()) null else "Came back after ${count { it.cameBack }} of $size session" + if (size == 1) "" else "s"
+/** "It hurt in 2 of 5 sessions", of any sport, or null when nothing was answered yet. */
+private fun List<PastAnswer>.summary(): String? = if (isEmpty()) null else "It hurt in ${count { it.cameBack }} of $size session" + if (size == 1) "" else "s"

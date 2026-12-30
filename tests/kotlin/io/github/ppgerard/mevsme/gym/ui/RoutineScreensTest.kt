@@ -34,7 +34,8 @@ class RoutineScreensTest : ScreenTest() {
     @Test fun `a workout is filled, with a superset`() {
         runBlocking { gym.addWorkout(gym.addRoutine("Two days"), "Upper") }
         waitFor("No exercise yet")
-        tap("View")
+        waitFor("Active routine")
+        tap("Edit routine")
         tap("Upper")
         waitFor("Edit workout") // empty, so ready to be filled
         tapIcon("Add exercises")
@@ -92,9 +93,8 @@ class RoutineScreensTest : ScreenTest() {
         }
         val before = runBlocking { gym.plan(workout) }
         waitFor("Legs")
-        tap("View")
-        tap("Edit")
-        waitFor("Edit routine")
+        tap("Edit routine")
+        waitFor("Done")
         dragUp("Move Legs", 90)
         assertEquals(listOf("Legs", "Upper"), runBlocking { gym.workouts(gym.routines().single().id) }.map { it.name })
 
@@ -108,16 +108,15 @@ class RoutineScreensTest : ScreenTest() {
     @Test fun `another routine is used, and deleting it falls back to the first`() {
         runBlocking { listOf("Three days", "Four days").forEach { gym.addWorkout(gym.addRoutine(it), "$it: upper") } }
         waitFor("Three days: upper")
-        tap("Change")
+        tap("Switch routine")
         tap("Four days")
-        waitFor("1 workout · In use")
+        waitFor("1 workout · Active")
         tapIcon("Back")
         waitFor("Four days: upper")
         waitGone("Three days: upper")
 
-        tap("View")
-        tap("Edit")
-        waitFor("Edit routine")
+        tap("Edit routine")
+        waitFor("Done")
         button("Delete this routine").performScrollTo().performClick()
         tap("Delete")
         waitFor("Three days: upper")
@@ -128,7 +127,8 @@ class RoutineScreensTest : ScreenTest() {
         runBlocking { gym.addWorkout(gym.addRoutine("Routine"), "Upper").also { id -> gym.setPlan(id, listOf(gym.exercises().map { Planned(it.id, 3) })) } }
         fun changes() = screen.onAllNodes(hasSetTextAction() or hasText("Delete", substring = true) or hasContentDescription("Move", substring = true) or hasContentDescription("New", substring = true) or
             hasContentDescription("Add", substring = true) or hasContentDescription("sets for", substring = true) or hasContentDescription("Options", substring = true)).fetchSemanticsNodes().size
-        tap("View")
+        tap("Switch routine")
+        tapIcon("Open Routine")
         waitFor("Edit")
         assertEquals(0, changes())
         tap("Edit")
