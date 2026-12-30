@@ -44,17 +44,23 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - What answers to a tap stays where it is, on and off, with the same words. The switch "Trail run" made a card come and go above it, so that the next tap missed it, or hit another switch (2026-12-29).
   A switch is a whole line (`Choice` in `ui/Parts.kt`).
 - What follows in time slides (`ui/Slides.kt`): right for what is before. The arrows stay, as nothing shows that a page slides. A finger on a chart reads the chart, it does not slide the page.
-  The two pages of History do not slide: there, the months and the periods do.
+  The two pages of History do not slide: there, the months and the periods do. Columns (distance per week) are tapped to be read, so that a slide on them shows the weeks before; all the pages share one scale.
 - A button says what it acts on: "Switch routine" and "Edit routine", under "Active routine". "View" and "Change" said nothing.
 - "Same muscles first" was tried for Replace and dropped: the usual list, already filtered, is simpler.
 - A set is slid to the left or right to remove it, with "Undo". It takes 40 % of the width, and shows when releasing will remove it.
   Written by hand (`Removable` in `SessionScreen.kt`): with the slide of the library, a number field keeps the move for itself.
 - A routine and its workouts open locked, without any control that changes them. "Edit" unlocks, "Done" locks. An empty one opens unlocked.
-- A past workout opens locked too, with its sets as text. "Edit" gives the same lines as a live workout, without the rest countdown; its sets keep the unit they were logged in.
+- A past workout opens locked too, with its sets as text. "Edit" gives the same lines as a live workout, without the rest countdown; its weights are in the unit of the app, as everywhere.
 - A logged set that is typed over is stored when its line is left, with or without the check mark: a correction is not lost by going back.
 - The settings hold choices only. A link to the settings of the phone shows only when something is blocked there.
 - Do not ask for the height of the lines in advance (`IntrinsicSize`) around parts that slide: with the slide of the library, the screen froze.
-- Every change is saved at once; only the exercise form has a Save button.
+- What is logged is saved at once. What is planned or described waits for "Save": the exercise form, a workout of a routine (a change by mistake there spoils every next workout, 2026-12-29).
+  The name of a routine and the order of its workouts are still saved at once.
+- A superset is made in a window, not in a menu: the menu had four entries, which only knew the next exercise ("not very intuitive", 2026-12-29). The number in front of each exercise is its place; tapped again, it goes last.
+  The way in is on the superset itself ("Edit superset"), under the exercises of a routine, and in the menu of each exercise.
+- A weight converted from the other unit is shown to the tenth and never proposed in a box: no plates make 132.3 lb. Corrected on another field, the set keeps the weight that was typed.
+- The menu of an exercise in a workout holds what cannot be done elsewhere: "Remove the last set" (a set is slid away) and "Pin a note" (written on the exercise) were taken out as useless (2026-12-29).
+- The star of the muscle groups (`ui/Star.kt`) puts face to face what balances: chest and back, shoulders and legs, arms and abs. Each branch has its number, so the shape is never read alone. Not on one workout, which is uneven on purpose.
 - What cannot be undone asks first, and the button says what it does ("Replace", "Delete").
 - The icon comes from `tools/logo.jpg`, by `tools/make-icon.py`. It reads at 1 cm and in greyscale. A closer crop on the heads was tried: it loses the muscles.
 - Tabs: six fit on a phone of 375 dp with large text. Their names share one size, the largest at which the longest one fits.
