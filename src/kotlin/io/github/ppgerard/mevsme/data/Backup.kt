@@ -4,13 +4,14 @@ import android.content.Context
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** What a backup holds, to show before it replaces the data. */
 data class BackupContent(val sessions: Int, val routines: Int, val lastDay: LocalDate?)
@@ -37,7 +38,7 @@ class Backup(private val context: Context, private val name: String = AppDatabas
             copyTo(db, copy)
             openAside(copy) { it.settings().edit { settings -> settings.copy(lastExportAt = now) } }
             output().use { out -> copy.inputStream().use { it.copyTo(out) } }
-            if (!reread().use { it.readBytes() }.contentEquals(copy.readBytes())) throw BackupProblem("The file was not written completely.")
+            if (!reread().digest().contentEquals(copy.inputStream().digest())) throw BackupProblem("The file was not written completely.")
             db.settings().edit { it.copy(lastExportAt = now) }
         } finally {
             remove(copy)
@@ -100,6 +101,18 @@ class Backup(private val context: Context, private val name: String = AppDatabas
     private suspend fun AppDatabase.settle() = useWriterConnection { connection ->
         val busy = connection.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step(); it.getLong(0) }
         if (busy != 0L) throw BackupProblem("The data is in use. Try again.")
+    }
+
+    /** What tells two contents apart, read piece by piece: years of runs do not fit in the memory of the app. */
+    private fun InputStream.digest(): ByteArray = use {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val part = ByteArray(64 * 1024)
+        while (true) {
+            val size = it.read(part)
+            if (size < 0) break
+            digest.update(part, 0, size)
+        }
+        digest.digest()
     }
 
     private fun remove(file: File) = listOf("", "-wal", "-shm", "-journal", ".lck").forEach { File(file.path + it).delete() }
