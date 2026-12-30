@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import java.text.Normalizer
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -31,6 +32,10 @@ private val formats = ConcurrentHashMap<Pair<String, Language>, DateTimeFormatte
 fun dates(pattern: String): DateTimeFormatter = language.let { now -> formats.getOrPut(pattern to now) { DateTimeFormatter.ofPattern(pattern, now.locale) } }
 /** "Décembre 2026" as a title: French writes its days and months without a capital. */
 fun String.capital(): String = replaceFirstChar { it.titlecase(language.locale) }
+
+/** A name as it is searched and put in order: "Écarté" is found by "ecarte", and comes before "Face pull". The database puts it after Z. */
+fun String.plain(): String = Normalizer.normalize(this, Normalizer.Form.NFD).replace(ACCENTS, "").lowercase()
+private val ACCENTS = Regex("\\p{M}+")
 
 /**
  * What the user chose, null to follow the phone. It is not with the other settings, in the database: a notification can need it before

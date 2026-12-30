@@ -49,6 +49,7 @@ import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.Load
+import io.github.ppgerard.mevsme.plain
 import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.Empty
@@ -103,12 +104,12 @@ private fun ExerciseList(gym: GymDao, modifier: Modifier, picked: List<Long> = e
     val filters = rememberLazyListState((groups.indexOf(group) - 1).coerceAtLeast(0)) // the chosen one is in sight
     // Every word must be in the name or the muscles: "cable triceps" finds the overhead cable triceps extension.
     val shown = remember(exercises, musclesOf, search, group) {
-        val words = search.lowercase().split(" ")
+        val words = search.plain().split(" ")
         exercises?.filter { it.id != instead }?.filter { exercise ->
             val worked = musclesOf[exercise.id].orEmpty()
-            val text = "${exercise.name} ${muscleSummary(worked)}".lowercase()
+            val text = "${exercise.name} ${muscleSummary(worked)}".plain()
             words.all { it in text } && (group == null || worked.any { it.isPrimary && it.muscle in group!!.muscles })
-        }
+        }?.sortedBy { it.name.plain() }
     }
     Column(modifier) {
         SearchField(search) { search = it }
