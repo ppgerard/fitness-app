@@ -73,7 +73,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Muscles are pre-filled for common exercises and editable.
 
 ## Running
-- Automatic import, once it is set up: the new runs and swims of the watch come each time the app opens, through the website intervals.icu (decision 0007). Not in the app given to others, until it has a sign-in page (decision 0008).
+- Automatic import, once it is set up: the new runs and swims of the watch come each time the app opens, through the website intervals.icu (decisions 0007 and 0010). Later, a sign-in page instead of a typed key.
 - Import of the watch's FIT files (`../knowledge/watch-data.md`): several at once with "Add", or one shared or opened from another app. The same run twice is stored once.
 - One run, in this order: map, totals, kilometres (or laps), pace, heart rate, step rate, heart rate zones, altitude, VMA. On each curve, the average and the best stay visible.
   The step rate (steps per minute of both legs) shows on each lap and each kilometre too, and the length of a step in the totals.

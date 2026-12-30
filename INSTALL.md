@@ -29,16 +29,20 @@ The app reads the FIT file that your watch records. Only swims in a pool are rea
 - **Other watches**: any FIT file should work. Tell us if one does not.
 - **No watch**: tap Add, then "Enter by hand".
 
+To get them without exporting each file, set up the automatic import once: Settings > Automatic import. It goes through a free account on [intervals.icu](https://intervals.icu), linked to the app of your watch, and the page tells you each step.
+Your key opens that account: type it in MeVsMe only, and send it to nobody.
+
 ## Update
 Install the new version over the old one: your data stays. The app does not tell you about new versions. In Settings > About, you see yours, and a button opens the page of the last one.
 
 **Never uninstall the app to update it: that deletes your data.**
 
 ## Your data
-Everything stays on your phone, and nobody else can see it. So nobody can give it back to you if you lose the phone.
+What you log stays on your phone, and nobody else can see it. So nobody can give it back to you if you lose the phone.
 Now and then, use Settings > Backup > Export, and keep the file somewhere else. On a new phone, install the app and use Restore.
 
-The app uses the internet for one thing only: the map behind a run. You can turn it off in the settings.
+The app uses the internet for the map behind a run, which you can turn off in the settings, and for the automatic import if you set it up.
+With this import, your runs and swims are also on intervals.icu, in your account.
 
 ## Tell us what you think
 This is an early version, and your remarks decide what comes next. Write to the person who sent you here, or [open an issue](https://github.com/ppgerard/fitness-app/issues) if you have a GitHub account.

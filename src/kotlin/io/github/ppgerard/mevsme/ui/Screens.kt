@@ -37,7 +37,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -128,7 +127,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
     val go: (Tab) -> Unit = { nav.navigate(it.name) { popUpTo(first.name) { saveState = true }; launchSingleTop = true; restoreState = true } }
     val back: () -> Unit = { nav.popBackStack() }
     val import = remember { WatchImport(db, context.contentResolver, write) }
-    val setUp: (() -> Unit)? = if (booleanResource(R.bool.automatic_import)) ({ nav.navigate("automatic-import") }) else null
+    val setUp = { nav.navigate("automatic-import") }
     LaunchedEffect(shared) { if (shared.isNotEmpty()) { import.read(shared); sharedRead() } }
     import.report?.let { report ->
         val single = report.single

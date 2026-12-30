@@ -61,7 +61,7 @@ private const val LAST_VERSION = "https://github.com/ppgerard/fitness-app/releas
 private val Theme.label get() = when (this) { Theme.PHONE -> "Auto"; Theme.LIGHT -> tr("Light", "Clair"); Theme.DARK -> tr("Dark", "Sombre") }
 
 @Composable
-fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected: Boolean, setUp: (() -> Unit)?, openLicences: () -> Unit) {
+fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected: Boolean, setUp: () -> Unit, openLicences: () -> Unit) {
     val stored by remember { db.settings().observe() }.collectAsState(null)
     val settings = stored ?: Settings()
     Page(tr("Settings", "Réglages"), back) { padding ->
@@ -77,7 +77,7 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected:
             if (Tab.RUNNING !in settings.hidden) Block(tr("Map behind a run", "Carte derrière une course"), tr("The area of the run is downloaded from openfreemap.org, which then sees where it is. The route itself stays on the phone.", "La zone de la course est téléchargée depuis openfreemap.org, qui voit donc où elle est. Le tracé, lui, reste sur le téléphone.")) {
                 Choice(R.drawable.ic_map, tr("Show the map", "Afficher la carte"), settings.showMap) { show -> write { db.settings().edit { it.copy(showMap = show) } } }
             }
-            if (setUp != null && !settings.hidden.containsAll(listOf(Tab.RUNNING, Tab.SWIMMING))) Block(tr("Automatic import", "Import automatique"), tr("The new runs and swims of your watch, each time the app opens. They come through intervals.icu, a free website.", "Les nouvelles courses et nages de ta montre, à chaque ouverture de l'application. Elles passent par intervals.icu, un site gratuit.")) {
+            if (!settings.hidden.containsAll(listOf(Tab.RUNNING, Tab.SWIMMING))) Block(tr("Automatic import", "Import automatique"), tr("The new runs and swims of your watch, each time the app opens. They come through intervals.icu, a free website.", "Les nouvelles courses et nages de ta montre, à chaque ouverture de l'application. Elles passent par intervals.icu, un site gratuit.")) {
                 OutlinedButton(setUp, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(if (isConnected) tr("Connected", "Connecté") else tr("Set it up", "Configurer")) }
             }
             if (Tab.BODY !in settings.hidden) Block(tr("No fap tracker", "Suivi no fap"), tr("In the section Body: the days since the last relapse, and the calendar of them all.", "Dans la section Corps : les jours depuis la dernière rechute, et leur calendrier.")) {

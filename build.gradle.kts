@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.ppgerard.mevsme" // permanent: with another one, the phone sees a new, empty app
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.15.0"
+        versionCode = 21
+        versionName = "0.15.1"
         // The map is code for each kind of processor: the phones, and the virtual phone of the computer.
         ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     }
@@ -56,13 +56,10 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             resValue("string", "app_name", "MeVsMe debug")
-            resValue("bool", "automatic_import", "true")
         }
         release {
             signingConfig = signingConfigs.findByName("release")
             resValue("string", "app_name", "MeVsMe")
-            // Off until the app signs in on the page of the website: a typed key is only for one's own app (decision 0008).
-            resValue("bool", "automatic_import", "false")
         }
         // A version not accepted yet, as fast as the real one, next to it on the phone and with its own data.
         create("preview") {
@@ -70,7 +67,6 @@ android {
             applicationIdSuffix = ".preview"
             versionNameSuffix = "-test"
             resValue("string", "app_name", "MeVsMe test")
-            resValue("bool", "automatic_import", "true")
         }
     }
 

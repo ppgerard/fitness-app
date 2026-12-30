@@ -29,16 +29,20 @@ L'application lit le fichier FIT que ta montre enregistre. Seules les nages en p
 - **Autres montres** : tout fichier FIT devrait marcher. Dis-le-nous si ce n'est pas le cas.
 - **Sans montre** : touche « Ajouter », puis « Entrer à la main ».
 
+Pour les recevoir sans exporter chaque fichier, configure une fois l'import automatique : Réglages > Import automatique. Il passe par un compte gratuit sur [intervals.icu](https://intervals.icu), relié à l'application de ta montre, et la page te donne chaque étape.
+Ta clé ouvre ce compte : ne la tape que dans MeVsMe, et ne l'envoie à personne.
+
 ## Mettre à jour
 Installe la nouvelle version par-dessus l'ancienne : tes données restent. L'application ne prévient pas quand une nouvelle version sort. Dans Réglages > À propos, tu vois la tienne, et un bouton ouvre la page de la dernière.
 
 **Ne désinstalle jamais l'application pour la mettre à jour : cela efface tes données.**
 
 ## Tes données
-Tout reste sur ton téléphone, et personne d'autre ne peut le voir. Personne ne peut donc te rendre tes données si tu perds le téléphone.
+Ce que tu notes reste sur ton téléphone, et personne d'autre ne peut le voir. Personne ne peut donc te rendre tes données si tu perds le téléphone.
 De temps en temps, utilise Réglages > Sauvegarde > Exporter, et garde le fichier ailleurs. Sur un nouveau téléphone, installe l'application et utilise Restaurer.
 
-L'application n'utilise internet que pour une chose : la carte derrière une course. Tu peux la désactiver dans les réglages.
+L'application utilise internet pour la carte derrière une course, que tu peux désactiver dans les réglages, et pour l'import automatique si tu le configures.
+Avec cet import, tes courses et tes nages sont aussi sur intervals.icu, dans ton compte.
 
 ## Dis-nous ce que tu en penses
 C'est une première version, et tes remarques décident de la suite. Écris à la personne qui t'a envoyé ici, ou [ouvre une « issue »](https://github.com/ppgerard/fitness-app/issues) si tu as un compte GitHub.

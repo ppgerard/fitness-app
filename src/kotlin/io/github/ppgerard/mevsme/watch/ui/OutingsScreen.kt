@@ -58,7 +58,7 @@ private val MONTH get() = dates("MMMM yyyy")
 /** The outings of a sport, by month, and what they say together. They come from the files of the watch. Null [all]: not read yet. */
 @Composable
 fun <T : Outing> OutingsScreen(
-    look: Look, all: List<T>?, import: WatchImport, frame: Frame, setUp: (() -> Unit)?, tell: () -> Unit, theme: @Composable (@Composable () -> Unit) -> Unit,
+    look: Look, all: List<T>?, import: WatchImport, frame: Frame, setUp: () -> Unit, tell: () -> Unit, theme: @Composable (@Composable () -> Unit) -> Unit,
     progress: @Composable (List<T>) -> Unit, card: @Composable (T) -> Unit,
 ) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { import.read(it) }
@@ -69,7 +69,7 @@ fun <T : Outing> OutingsScreen(
         DropdownMenu(choosing, { choosing = false }) {
             DropdownMenuItem({ Text(tr("Import a file of the watch", "Importer un fichier de la montre")) }, { choosing = false; pick.launch(arrayOf("*/*")) }, leadingIcon = { Icon(painterResource(R.drawable.ic_history), null) })
             DropdownMenuItem({ Text(tr("Enter by hand", "Entrer à la main")) }, { choosing = false; tell() }, leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) })
-            if (setUp != null) DropdownMenuItem({ Text(tr("Automatic import", "Import automatique")) }, { choosing = false; setUp() }, leadingIcon = { Icon(painterResource(R.drawable.ic_swap), null) })
+            DropdownMenuItem({ Text(tr("Automatic import", "Import automatique")) }, { choosing = false; setUp() }, leadingIcon = { Icon(painterResource(R.drawable.ic_swap), null) })
         }
     } } }
     Page(look.name, frame = frame, button = button) { padding -> theme {
@@ -77,7 +77,7 @@ fun <T : Outing> OutingsScreen(
         if (all.isEmpty()) Empty(
             look.icon, tr("No ${look.one} yet", "Pas encore de ${look.one}"),
             tr("Get the FIT file of a ${look.one} from the app or the website of your watch. In the Suunto app: open the ${look.one}, then the three dots. Share it with MeVsMe, or save it and tap Add. Without a watch, enter it by hand.", "Prends le fichier FIT d'une ${look.one} dans l'application ou sur le site de ta montre. Dans l'application Suunto : ouvre la ${look.one}, puis les trois points. Partage-le avec MeVsMe, ou enregistre-le et touche Ajouter. Sans montre, entre-la à la main."), Modifier.padding(padding),
-        ) { if (setUp != null) TextButton(setUp) { Text(tr("Set up the automatic import", "Configurer l'import automatique")) } } else Sides(listOf(many(look.one).capital(), tr("Progress", "Progrès")), Modifier.padding(padding), pager) { if (it == 0) Months(look, all, card) else progress(all) }
+        ) { TextButton(setUp) { Text(tr("Set up the automatic import", "Configurer l'import automatique")) } } else Sides(listOf(many(look.one).capital(), tr("Progress", "Progrès")), Modifier.padding(padding), pager) { if (it == 0) Months(look, all, card) else progress(all) }
     } }
 }
 

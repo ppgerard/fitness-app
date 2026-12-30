@@ -38,7 +38,7 @@ import io.github.ppgerard.mevsme.watch.ui.SWIMS
 import io.github.ppgerard.mevsme.watch.ui.WeeksBlock
 
 @Composable
-fun SwimsScreen(db: AppDatabase, import: WatchImport, frame: Frame, setUp: (() -> Unit)?, tell: () -> Unit, open: (Long) -> Unit) {
+fun SwimsScreen(db: AppDatabase, import: WatchImport, frame: Frame, setUp: () -> Unit, tell: () -> Unit, open: (Long) -> Unit) {
     val swims by remember { db.swim().observeSwims() }.collectAsState(null)
     OutingsScreen(SWIMS, swims, import, frame, setUp, tell, { SwimTheme(it) }, { Progress(db, it, open) }) { past ->
         val swim = past.swim

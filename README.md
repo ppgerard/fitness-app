@@ -17,6 +17,7 @@ It also says how to update, how to keep your data safe, and how to give your opi
 
 ## What leaves the phone
 Nothing that you log. The app uses the internet for the map behind a run: its area is downloaded from [OpenFreeMap](https://openfreemap.org), which then sees where it is. The settings turn it off.
+If you set up the automatic import, it also reads your new runs and swims from your account on [intervals.icu](https://intervals.icu). Your workouts are never sent there.
 
 ## Develop
 Build and test: `docs/howto/`. What the app does, in full: `docs/reference/features.md`.

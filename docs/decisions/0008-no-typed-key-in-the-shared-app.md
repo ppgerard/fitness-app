@@ -1,5 +1,5 @@
 # 0008 The shared app leaves out the automatic import until it has a sign-in page
-Date: 2026-12-29    Status: active
+Date: 2026-12-29    Status: superseded by 0010
 ## Context
 The app is about to be given to friends. The automatic import (0007) asks each user to type a personal key of intervals.icu. The terms of that website
 (https://www.intervals.icu/api-terms/, 3.1 and 8.2) allow a personal key for one's own data only: an app for several people must use the sign-in page.

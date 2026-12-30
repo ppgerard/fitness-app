@@ -11,5 +11,5 @@ This README lists ACTIVE decisions only, one line each.
 | 0005 | One table of sessions for all sports, and the file of a run kept in the database | 2026-12-29 |
 | 0006 | The map behind a run comes from OpenFreeMap, through MapLibre | 2026-12-29 |
 | 0007 | New runs and swims come by themselves through intervals.icu | 2026-12-29 |
-| 0008 | The shared app leaves out the automatic import until it has a sign-in page | 2026-12-29 |
 | 0009 | Each text is written in both languages where it is used | 2026-12-29 |
+| 0010 | The automatic import is in the shared app, with a personal key | 2026-12-30 |
