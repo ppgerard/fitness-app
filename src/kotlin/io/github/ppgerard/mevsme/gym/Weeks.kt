@@ -1,5 +1,6 @@
 package io.github.ppgerard.mevsme.gym
 
+import io.github.ppgerard.mevsme.tr
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -11,7 +12,10 @@ data class SetCount(val day: LocalDate, val exerciseId: Long, val sets: Int)
 val LocalDate.monday: LocalDate get() = with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
 /** How long the totals of the history go back. */
-enum class Period(val label: String, val months: Long) { WEEK("Week", 0), MONTH("1 mo", 1), QUARTER("3 mo", 3), HALF("6 mo", 6), YEAR("12 mo", 12) }
+enum class Period(val months: Long) {
+    WEEK(0), MONTH(1), QUARTER(3), HALF(6), YEAR(12);
+    val label get() = if (this == WEEK) tr("Week", "Semaine") else tr("$months mo", "$months mois")
+}
 
 /** A week from Monday to Sunday, or the months that end [today]; then the ones [ago] times before. */
 fun Period.days(ago: Int, today: LocalDate): ClosedRange<LocalDate> =

@@ -30,8 +30,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.body.Streak
+import io.github.ppgerard.mevsme.body.reason
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.rest.clock
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Page
@@ -57,22 +59,22 @@ fun UrgeScreen(db: AppDatabase, write: Write, back: () -> Unit) {
     val streak = remember(relapses, today) { relapses?.takeIf { it.isNotEmpty() }?.let { Streak(it, today) } }
     val held = { write { db.settings().edit { it.copy(urgesHeld = it.urgesHeld + 1) } }; back() }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Page("Let it pass", back) { padding ->
+    Page(tr("Let it pass", "Laisse passer"), back) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             Text(
-                if (gone < WAIT) "An urge is like a wave: it rises, then it falls. Wait ten minutes before you decide anything." else "Ten minutes, and you are still here. Well done.",
+                if (gone < WAIT) tr("An urge is like a wave: it rises, then it falls. Wait ten minutes before you decide anything.", "Une envie est comme une vague : elle monte, puis elle retombe. Attends dix minutes avant de décider quoi que ce soit.") else tr("Ten minutes, and you are still here. Well done.", "Dix minutes, et tu es toujours là. Bravo."),
                 Modifier.padding(horizontal = 12.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge,
             )
-            if (gone < WAIT) Breath(gone) else TextButton({ start = Instant.now() }) { Text("Ten more minutes") }
-            Button(held, Modifier.fillMaxWidth().height(52.dp)) { Text("It passed, I held") }
-            settings?.noFapReason?.takeIf { it.isNotEmpty() }?.let { Block("Why I do it", null, R.drawable.ic_heart) { Text(it, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge) } }
-            if (streak != null) Block("What you hold", null, R.drawable.ic_shield) {
+            if (gone < WAIT) Breath(gone) else TextButton({ start = Instant.now() }) { Text(tr("Ten more minutes", "Dix minutes de plus")) }
+            Button(held, Modifier.fillMaxWidth().height(52.dp)) { Text(tr("It passed, I held", "C'est passé, j'ai tenu")) }
+            settings?.reason?.let { Block(tr("Why I do it", "Pourquoi je le fais"), null, R.drawable.ic_heart) { Text(it, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge) } }
+            if (streak != null) Block(tr("What you hold", "Ce que tu tiens"), null, R.drawable.ic_shield) {
                 Text(streak.toNext, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge)
                 Text(streak.message, color = muted)
             }
-            Block("Do one of these now", null, R.drawable.ic_bolt) {
+            Block(tr("Do one of these now", "Fais une de ces choses maintenant"), null, R.drawable.ic_bolt) {
                 Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
-                    listOf("Leave the room, and leave the phone there.", "Do push-ups or squats until you are out of breath.", "Put cold water on your face, or take a cold shower.", "Call or write to someone.", "Go outside and walk.").forEach { Text("•  $it") }
+                    listOf(tr("Leave the room, and leave the phone there.", "Sors de la pièce, et laisses-y le téléphone."), tr("Do push-ups or squats until you are out of breath.", "Fais des pompes ou des squats jusqu'à être à bout de souffle."), tr("Put cold water on your face, or take a cold shower.", "Passe-toi de l'eau froide sur le visage, ou prends une douche froide."), tr("Call or write to someone.", "Appelle quelqu'un, ou écris-lui."), tr("Go outside and walk.", "Sors marcher.")).forEach { Text("•  $it") }
                 }
             }
         }
@@ -89,7 +91,7 @@ private fun Breath(gone: Int) {
         Canvas(Modifier.fillMaxSize().padding(22.dp)) { drawCircle(color, this.size.minDimension / 2 * size) }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(clock(WAIT - gone), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.displaySmall)
-            Text(if (isIn) "Breathe in" else "Breathe out", color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
+            Text(if (isIn) tr("Breathe in", "Inspire") else tr("Breathe out", "Expire"), color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

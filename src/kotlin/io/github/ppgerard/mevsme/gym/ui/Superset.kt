@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.tr
 
 /** An exercise that can be in a superset: [id] is its own, [label] its place now. */
 class Candidate<T>(val id: T, val label: String, val name: String)
@@ -38,7 +39,7 @@ class Candidate<T>(val id: T, val label: String, val name: String)
 @Composable
 fun SupersetTitle(edit: (() -> Unit)?) = Row(Modifier.fillMaxWidth().padding(bottom = if (edit == null) 8.dp else 0.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     Text("Superset", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
-    if (edit != null) TextButton(edit) { Text("Edit superset") }
+    if (edit != null) TextButton(edit) { Text(tr("Edit superset", "Modifier le superset")) }
 }
 
 /**
@@ -52,10 +53,10 @@ fun <T : Any> SupersetDialog(all: List<Candidate<T>>, now: List<T>, note: String
     val exists = now.size > 1
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(if (exists) "Edit superset" else "Make a superset") },
+        title = { Text(if (exists) tr("Edit superset", "Modifier le superset") else tr("Make a superset", "Faire un superset")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(listOfNotNull("Tap the exercises you alternate, in the order you do them.", note).joinToString(" "), Modifier.padding(bottom = 8.dp))
+                Text(listOfNotNull(tr("Tap the exercises you alternate, in the order you do them.", "Touche les exercices que tu alternes, dans l'ordre où tu les fais."), note).joinToString(" "), Modifier.padding(bottom = 8.dp))
                 all.forEach { exercise ->
                     val rank = chosen.indexOf(exercise.id) + 1
                     Row(
@@ -70,10 +71,10 @@ fun <T : Any> SupersetDialog(all: List<Candidate<T>>, now: List<T>, note: String
                         Text(exercise.label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                     }
                 }
-                if (exists) TextButton({ save(emptyList()); close() }, Modifier.align(Alignment.CenterHorizontally)) { Text("Split it: each exercise alone") }
+                if (exists) TextButton({ save(emptyList()); close() }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Split the superset", "Séparer les exercices")) }
             }
         },
-        confirmButton = { Button({ save(chosen); close() }, enabled = chosen.size > 1) { Text("Save") } },
-        dismissButton = { TextButton(close) { Text("Cancel") } },
+        confirmButton = { Button({ save(chosen); close() }, enabled = chosen.size > 1) { Text(tr("Save", "Enregistrer")) } },
+        dismissButton = { TextButton(close) { Text(tr("Cancel", "Annuler")) } },
     )
 }

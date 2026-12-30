@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import io.github.ppgerard.mevsme.tr
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -38,7 +39,7 @@ class Backup(private val context: Context, private val name: String = AppDatabas
             copyTo(db, copy)
             openAside(copy) { it.settings().edit { settings -> settings.copy(lastExportAt = now) } }
             output().use { out -> copy.inputStream().use { it.copyTo(out) } }
-            if (!reread().digest().contentEquals(copy.inputStream().digest())) throw BackupProblem("The file was not written completely.")
+            if (!reread().digest().contentEquals(copy.inputStream().digest())) throw BackupProblem(tr("The file was not written completely.", "Le fichier n'a pas été écrit en entier."))
             db.settings().edit { it.copy(lastExportAt = now) }
         } finally {
             remove(copy)
@@ -52,11 +53,11 @@ class Backup(private val context: Context, private val name: String = AppDatabas
         input().use { source -> checked.outputStream().use { source.copyTo(it) } }
         try {
             val header = checked.inputStream().use { source -> ByteArray(15).also { source.read(it) } }
-            if (!header.contentEquals("SQLite format 3".toByteArray())) throw BackupProblem("This file is not a MeVsMe backup.")
+            if (!header.contentEquals("SQLite format 3".toByteArray())) throw BackupProblem(tr("This file is not a MeVsMe backup.", "Ce fichier n'est pas une sauvegarde de MeVsMe."))
             AndroidSQLiteDriver().open(checked.path).use { file ->
-                if (file.text("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('room_master_table', 'session', 'logged_set', 'routine')") != "4") throw BackupProblem("This file is not a MeVsMe backup.")
-                if (file.text("PRAGMA user_version")!!.toInt() > AppDatabase.VERSION) throw BackupProblem("This backup comes from a newer version of the app. Update the app first.")
-                if (file.text("PRAGMA integrity_check") != "ok" || file.text("PRAGMA foreign_key_check") != null) throw BackupProblem("This backup is damaged.")
+                if (file.text("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('room_master_table', 'session', 'logged_set', 'routine')") != "4") throw BackupProblem(tr("This file is not a MeVsMe backup.", "Ce fichier n'est pas une sauvegarde de MeVsMe."))
+                if (file.text("PRAGMA user_version")!!.toInt() > AppDatabase.VERSION) throw BackupProblem(tr("This backup comes from a newer version of the app. Update the app first.", "Cette sauvegarde vient d'une version plus récente de l'application. Mets d'abord l'application à jour."))
+                if (file.text("PRAGMA integrity_check") != "ok" || file.text("PRAGMA foreign_key_check") != null) throw BackupProblem(tr("This backup is damaged.", "Cette sauvegarde est abîmée."))
             }
             openAside(checked) { BackupContent(it.gym().sessionCount(), it.gym().routines().size, it.gym().lastDay()) }
         } catch (e: BackupProblem) {
@@ -64,7 +65,7 @@ class Backup(private val context: Context, private val name: String = AppDatabas
             throw e
         } catch (e: Exception) {
             remove(checked)
-            throw BackupProblem("This backup cannot be read: ${e.message}")
+            throw BackupProblem(tr("This backup cannot be read: ${e.message}", "Cette sauvegarde ne peut pas être lue : ${e.message}"))
         }
     }
 
@@ -83,7 +84,7 @@ class Backup(private val context: Context, private val name: String = AppDatabas
         if (!pending.exists()) return
         // The leftovers of the old database go first: they would be applied to the new one.
         listOf("-wal", "-shm", "-journal").forEach { File(current.path + it).delete() }
-        check(pending.renameTo(current)) { "The backup could not be put in place" }
+        check(pending.renameTo(current)) { tr("The backup could not be put in place", "La sauvegarde n'a pas pu être mise en place") }
     }
 
     private suspend fun <T> openAside(file: File, action: suspend (AppDatabase) -> T): T {
@@ -94,13 +95,13 @@ class Backup(private val context: Context, private val name: String = AppDatabas
     private suspend fun copyTo(db: AppDatabase, file: File) {
         db.settle()
         current.copyTo(file, overwrite = true)
-        AndroidSQLiteDriver().open(file.path).use { if (it.text("PRAGMA integrity_check") != "ok") throw BackupProblem("The copy is damaged.") }
+        AndroidSQLiteDriver().open(file.path).use { if (it.text("PRAGMA integrity_check") != "ok") throw BackupProblem(tr("The copy is damaged.", "La copie est abîmée.")) }
     }
 
     /** Brings into the file what SQLite still keeps beside it. */
     private suspend fun AppDatabase.settle() = useWriterConnection { connection ->
         val busy = connection.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step(); it.getLong(0) }
-        if (busy != 0L) throw BackupProblem("The data is in use. Try again.")
+        if (busy != 0L) throw BackupProblem(tr("The data is in use. Try again.", "Les données sont en cours d'utilisation. Réessaie."))
     }
 
     /** What tells two contents apart, read piece by piece: years of runs do not fit in the memory of the app. */

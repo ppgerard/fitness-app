@@ -28,6 +28,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import io.github.ppgerard.mevsme.MainActivity
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.tr
 import java.time.Instant
 
 /** Shows a notification, when the user allows them. */
@@ -40,6 +41,9 @@ fun show(context: Context, id: Int, notification: Notification) {
 fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
     context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
 )
+
+/** On Android 12, the user can take the exact alarms away in the settings of the phone: asking for one would then close the app. */
+fun AlarmManager.canBeExact() = Build.VERSION.SDK_INT < 31 || canScheduleExactAlarms()
 
 /**
  * Alerts at the end of the rest, with the screen off too. Two ways lead to [over], and the first one counts:
@@ -60,7 +64,7 @@ object RestAlarm {
 
     fun set(context: Context, endsAt: Instant) {
         val end = endsAt.toEpochMilli()
-        context.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmManager.AlarmClockInfo(end, openApp(context)), ring(context, end))
+        context.getSystemService(AlarmManager::class.java).run { if (canBeExact()) setAlarmClock(AlarmManager.AlarmClockInfo(end, openApp(context)), ring(context, end)) }
         NotificationManagerCompat.from(context).cancel(OVER_ID)
         try {
             context.startForegroundService(Intent(context, RestService::class.java).putExtra(ENDS_AT, end))
@@ -86,7 +90,7 @@ object RestAlarm {
         vibrate(context)
         val late = (System.currentTimeMillis() - end) / 1000
         show(context, OVER_ID, builder(context, OVER)
-            .setContentTitle("Rest is over").setContentText(if (late < 3) "Next set" else "Next set. This alert is $late s late.")
+            .setContentTitle(tr("Rest is over", "Repos terminé")).setContentText(if (late < 3) tr("Next set", "Série suivante") else tr("Next set. This alert is $late s late.", "Série suivante. Cette alerte a $late s de retard."))
             .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_MAX).setAutoCancel(true).setTimeoutAfter(600_000).build())
     }
 
@@ -96,10 +100,10 @@ object RestAlarm {
     fun running(context: Context, end: Long): Notification {
         val left = end - System.currentTimeMillis()
         val view = RemoteViews(context.packageName, R.layout.rest_timer)
-        view.setTextViewText(R.id.title, "Rest")
+        view.setTextViewText(R.id.title, tr("Rest", "Repos"))
         view.setChronometer(R.id.time, SystemClock.elapsedRealtime() + left, null, true)
         view.setChronometerCountDown(R.id.time, true)
-        return builder(context, RUNNING).setContentTitle("Rest").setCustomContentView(view).setStyle(NotificationCompat.DecoratedCustomViewStyle())
+        return builder(context, RUNNING).setContentTitle(tr("Rest", "Repos")).setCustomContentView(view).setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setShowWhen(false).setOngoing(true).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).setTimeoutAfter(left.coerceAtLeast(1)).build()
     }
@@ -117,8 +121,8 @@ object RestAlarm {
         // A channel cannot be changed once it exists: these two replace the ones of 0.2.0.
         listOf("rest_running", "rest_over").forEach(manager::deleteNotificationChannel)
         // Of normal importance, without sound: the lock screen may hide what is less important.
-        manager.createNotificationChannel(NotificationChannel(RUNNING, "Rest in progress", NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null) })
-        manager.createNotificationChannel(NotificationChannel(OVER, "Rest is over", NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(NotificationChannel(RUNNING, tr("Rest in progress", "Repos en cours"), NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null) })
+        manager.createNotificationChannel(NotificationChannel(OVER, tr("Rest is over", "Repos terminé"), NotificationManager.IMPORTANCE_HIGH))
         return NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_workout)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setContentIntent(openApp(context))
     }

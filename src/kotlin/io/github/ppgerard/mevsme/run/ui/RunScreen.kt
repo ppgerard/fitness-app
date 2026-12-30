@@ -59,6 +59,7 @@ import io.github.ppgerard.mevsme.run.step
 import io.github.ppgerard.mevsme.run.summary
 import io.github.ppgerard.mevsme.run.title
 import io.github.ppgerard.mevsme.run.track
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Choice
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
@@ -113,7 +114,7 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap
                 if (known != null && map != null) {
                     RouteMap(known, map, PaddingValues(36.dp, clock + 44.dp, 36.dp, OVER + 36.dp), Modifier.fillMaxSize()) { onMap = it }
                     // Over the map, which would take the finger.
-                    Box(Modifier.fillMaxSize().clickable(enabled = onMap, onClickLabel = "Open the map", onClick = openMap))
+                    Box(Modifier.fillMaxSize().clickable(enabled = onMap, onClickLabel = tr("Open the map", "Ouvrir la carte"), onClick = openMap))
                     if (onMap) Credit(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = OVER + 4.dp))
                 }
             }
@@ -124,13 +125,13 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap
                 Column(Modifier.padding(16.dp, if (hasRoute) 20.dp else 4.dp, 16.dp, 8.dp), Arrangement.spacedBy(10.dp)) {
                     Head(run, track?.let { hour(it.start, it.zone) })
                     pains.filter { it.sessionId == id }.forEach { PainLine(it) { openPain(it.id) } }
-                    if (questions.isNotEmpty()) PainQuestions("run", questions, db.body(), write)
+                    if (questions.isNotEmpty()) PainQuestions(tr("run", "course"), questions, db.body(), write)
                     track?.let { Details(it, vma) { Zones(db, remember(it) { it.hearts() }, null, write) } }
                     if (read) { // not before: the details would push the buttons away from under the finger
-                        if (track == null) ToldNote("run", correct)
+                        if (track == null) ToldNote(tr("run", "course"), correct)
                         AboutRun(run.run, { trail -> write { db.run().setTrail(id, trail) } }, { test -> write { db.run().setTest(id, test) } })
-                        OutlinedButton(notePain, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Note a pain") }
-                        DeleteButton("Delete this run") { deleting = true }
+                        OutlinedButton(notePain, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(tr("Note a pain", "Noter une douleur")) }
+                        DeleteButton(tr("Delete this run", "Supprimer cette course")) { deleting = true }
                     }
                 }
             }
@@ -138,7 +139,7 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap
         }
         TopBar(run, if (hasRoute) HERO - BAR - OVER else null, scroll::value, clock, back)
     }
-    if (deleting) ConfirmDialog("Delete this run?", "${run.session.day.whole()}, ${run.run.summary}. ${if (track == null) TOLD_AGAIN else FILE_AGAIN}", "Delete", { deleting = false }) {
+    if (deleting) ConfirmDialog(tr("Delete this run?", "Supprimer cette course ?"), "${run.session.day.whole()}, ${run.run.summary}. ${if (track == null) TOLD_AGAIN else FILE_AGAIN}", tr("Delete", "Supprimer"), { deleting = false }) {
         write { db.gym().delete(run.session) }
         back()
     }
@@ -155,7 +156,7 @@ private fun TopBar(run: PastRun, until: Dp?, scrolled: () -> Int, clock: Dp, bac
     Box(Modifier.fillMaxWidth().height(clock + BAR)) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (isBar) 1f else 0f }.background(colors.background))
         Row(Modifier.padding(top = clock).height(BAR).padding(horizontal = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            IconButton(back, Modifier.padding(4.dp).background(if (isBar) Color.Transparent else colors.surfaceContainerLow, CircleShape).size(44.dp)) { Icon(painterResource(R.drawable.ic_back), "Back") }
+            IconButton(back, Modifier.padding(4.dp).background(if (isBar) Color.Transparent else colors.surfaceContainerLow, CircleShape).size(44.dp)) { Icon(painterResource(R.drawable.ic_back), tr("Back", "Retour")) }
             if (isBar) Text(if (until == null) run.run.title else "${run.run.title} · ${distance(run.run.metres)}", style = MaterialTheme.typography.titleLarge, maxLines = 1)
         }
     }
@@ -165,14 +166,14 @@ private fun TopBar(run: PastRun, until: Dp?, scrolled: () -> Int, clock: Dp, bac
 private fun Head(past: PastRun, hour: String?) {
     val run = past.run
     val tints = MaterialTheme.tints
-    val climb = run.ascent?.let { Small(R.drawable.ic_height, tints.height, "Climb", "$it m") }
+    val climb = run.ascent?.let { Small(R.drawable.ic_height, tints.height, tr("Climb", "Dénivelé +"), "$it m") }
     Head(
-        run.icon, run.title, past.session.day, hour, listOfNotNull(Stat("Distance", distance(run.metres)), Stat("Time", clock(run.seconds.toDouble())), run.pace?.let { Stat("Pace", it) }),
+        run.icon, run.title, past.session.day, hour, listOfNotNull(Stat("Distance", distance(run.metres)), Stat(tr("Time", "Temps"), clock(run.seconds.toDouble())), run.pace?.let { Stat(tr("Pace", "Allure"), it) }),
         listOfNotNull(
             climb.takeIf { run.isTrail }, // the first thing asked about a trail
-            run.heart?.let { Small(R.drawable.ic_heart, tints.heart, "Heart rate", "$it bpm") }, run.maxHeart?.let { Small(R.drawable.ic_heart, tints.heart, "Highest", "$it bpm") },
-            run.cadence?.let { Small(R.drawable.ic_steps, tints.steps, "Step rate", "$it /min") }, run.step?.let { Small(R.drawable.ic_steps, tints.steps, "Step length", step(it)) },
-            climb.takeUnless { run.isTrail }, run.calories?.let { Small(R.drawable.ic_bolt, tints.height, "Energy", "$it kcal") },
+            run.heart?.let { Small(R.drawable.ic_heart, tints.heart, tr("Heart rate", "Cœur"), "$it bpm") }, run.maxHeart?.let { Small(R.drawable.ic_heart, tints.heart, tr("Highest", "Cœur max."), "$it bpm") },
+            run.cadence?.let { Small(R.drawable.ic_steps, tints.steps, tr("Step rate", "Cadence"), "$it /min") }, run.step?.let { Small(R.drawable.ic_steps, tints.steps, tr("Step length", "Un pas"), step(it)) },
+            climb.takeUnless { run.isTrail }, run.calories?.let { Small(R.drawable.ic_bolt, tints.height, tr("Energy", "Énergie"), "$it kcal") },
         ),
     )
 }
@@ -197,30 +198,30 @@ private fun Details(track: Track, vma: Vma?, zones: @Composable () -> Unit) {
     // A stop would flatten all the rest: slower than a walk between two efforts, the line leaves at the bottom.
     val slowest = minOf(moments.maxOf { it.pace }, usual * 1.6)
     val mean = track.moving / track.metres * 1000
-    Block("Pace", null, R.drawable.ic_pace) {
+    Block(tr("Pace", "Allure"), null, R.drawable.ic_pace) {
         LineChart(
             moments.map { it.metres to it.pace }, { clock(it) + " /km" }, place, marks, Modifier.padding(top = 12.dp),
-            listOf(Stat("Average", pace(track.metres, track.moving.toDouble())!!, isLine = true), Stat("Fastest", clock(moments.minOf { it.pace }) + " /km")),
+            listOf(Stat(tr("Average", "Moyenne"), pace(track.metres, track.moving.toDouble())!!, isLine = true), Stat(tr("Fastest", "Plus rapide"), clock(moments.minOf { it.pace }) + " /km")),
             mean, axis = { clock(it) }, scale = ticks(moments.minOf { it.pace }, slowest, ROUND_TIMES), down = true,
         )
     }
     val hearts = moments.mapNotNull { moment -> moment.heart?.let { moment.metres to it.toDouble() } }
-    curve("Heart rate", R.drawable.ic_heart, tints.heart, hearts, " bpm", track.heart, listOfNotNull(track.heart?.let { Stat("Average", "$it bpm", isLine = true) }, track.maxHeart?.let { Stat("Highest", "$it bpm") }))
+    curve(tr("Heart rate", "Fréquence cardiaque"), R.drawable.ic_heart, tints.heart, hearts, " bpm", track.heart, listOfNotNull(track.heart?.let { Stat(tr("Average", "Moyenne"), "$it bpm", isLine = true) }, track.maxHeart?.let { Stat(tr("Highest", "Maximale"), "$it bpm") }))
     val steps = moments.mapNotNull { moment -> moment.cadence?.let { moment.metres to it.toDouble() } }
-    curve("Step rate", R.drawable.ic_steps, tints.steps, steps, " /min", track.cadence, listOfNotNull(track.cadence?.let { Stat("Average", "$it /min", isLine = true) }, steps.maxOfOrNull { it.second }?.let { Stat("Highest", whole(it) + " /min") }))
+    curve(tr("Step rate", "Cadence"), R.drawable.ic_steps, tints.steps, steps, " /min", track.cadence, listOfNotNull(track.cadence?.let { Stat(tr("Average", "Moyenne"), "$it /min", isLine = true) }, steps.maxOfOrNull { it.second }?.let { Stat(tr("Highest", "Maximale"), whole(it) + " /min") }))
     if (hearts.size > 1) zones()
     val heights = moments.mapNotNull { moment -> moment.altitude?.let { moment.metres to it } }
-    if (heights.isNotEmpty()) curve("Altitude", R.drawable.ic_height, tints.height, heights, " m", null, listOfNotNull(track.ascent?.let { Stat("Climb", "$it m") }, Stat("Lowest", whole(heights.minOf { it.second }) + " m"), Stat("Highest", whole(heights.maxOf { it.second }) + " m")))
+    if (heights.isNotEmpty()) curve("Altitude", R.drawable.ic_height, tints.height, heights, " m", null, listOfNotNull(track.ascent?.let { Stat(tr("Climb", "Dénivelé +"), "$it m") }, Stat(tr("Lowest", "Minimum"), whole(heights.minOf { it.second }) + " m"), Stat(tr("Highest", "Maximale"), whole(heights.maxOf { it.second }) + " m")))
 }
 
 /** What you say about a run. The lines are always there and keep their words, so that none moves under the finger. */
 @Composable
-private fun AboutRun(run: Run, setTrail: (Boolean) -> Unit, setTest: (Boolean) -> Unit) = Block("About this run", null, R.drawable.ic_flag) {
+private fun AboutRun(run: Run, setTrail: (Boolean) -> Unit, setTest: (Boolean) -> Unit) = Block(tr("About this run", "À propos de cette course"), null, R.drawable.ic_flag) {
     TrailChoice(run.isTrail, setTrail)
     run.sixMinutes?.let { metres ->
-        Choice(R.drawable.ic_bolt, "6-minute test", run.isTest, "Your fastest 6 minutes: ${distance(metres)}. If you ran them all out, they give your VMA: ${speed(metres / 100)}.", enabled = !run.isTrail, set = setTest)
+        Choice(R.drawable.ic_bolt, tr("6-minute test", "Test de 6 minutes"), run.isTest, tr("Your fastest 6 minutes: ${distance(metres)}. If you ran them all out, they give your VMA: ${speed(metres / 100)}.", "Tes 6 minutes les plus rapides : ${distance(metres)}. Si tu les as courues à fond, elles donnent ta VMA : ${speed(metres / 100)}."), enabled = !run.isTrail, set = setTest)
     }
 }
 
 @Composable
-fun TrailChoice(isTrail: Boolean, set: (Boolean) -> Unit) = Choice(R.drawable.ic_trail, "Trail run", isTrail, "Left out of the best times and the VMA, as the hills slow you down.", set = set)
+fun TrailChoice(isTrail: Boolean, set: (Boolean) -> Unit) = Choice(R.drawable.ic_trail, tr("Trail run", "Trail"), isTrail, tr("Left out of the best times and the VMA, as the hills slow you down.", "Ne compte pas dans les meilleurs temps ni la VMA, car les côtes te ralentissent."), set = set)

@@ -153,12 +153,11 @@ class SwimScreensTest : ScreenTest() {
         waitFor("3 swims · 600 m")
         tap("Progress")
         shown("This week", "600 m")
-        waitChosen("Breaststroke") // of the last swim
-        waitFor("4:40"); waitFor("2:20 /100 m")
-        tap("Freestyle")
-        waitChosen("Freestyle")
+        waitChosen("Freestyle") // whatever the last swim was
         assertEquals("50, 100 and 200 m", 3, screen.onAllNodesWithText("1:40 /100 m").fetchSemanticsNodes().size)
         waitFor("0:50"); waitFor("3:20")
+        tap("Breaststroke")
+        waitFor("4:40"); waitFor("2:20 /100 m")
         tap("Not chosen")
         waitFor("4:00")
         tap("200 m")

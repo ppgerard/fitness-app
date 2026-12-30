@@ -1,81 +1,81 @@
 # The exercises present at the first start of the app. All can be edited or deleted in the app.
-# name | kind (weight, bodyweight, weight timed, timed: with bodyweight) | primary muscles | secondary muscles
+# English name | French name | kind (weight, bodyweight, weight timed, timed: with bodyweight) | primary muscles | secondary muscles
 # A set counts 1 for each primary muscle and 0.5 for each secondary one.
 
 # Chest
-Flat Barbell Bench Press | weight | chest | front delts, triceps
-Decline Barbell Bench Press | weight | chest | front delts, triceps
-Incline Barbell Bench Press | weight | chest | front delts, triceps
-Flat Dumbbell Bench Press | weight | chest | front delts, triceps
-Incline Dumbbell Bench Press | weight | chest | front delts, triceps
-Seated Chest Press | weight | chest | front delts, triceps
-Incline Chest Press | weight | chest | front delts, triceps
-Seated Machine Fly | weight | chest | front delts
-Cable Fly | weight | chest | front delts
-Push Up | bodyweight | chest | front delts, triceps
-Dip | bodyweight | chest, triceps | front delts
+Flat Barbell Bench Press | Développé couché barre | weight | chest | front delts, triceps
+Decline Barbell Bench Press | Développé décliné barre | weight | chest | front delts, triceps
+Incline Barbell Bench Press | Développé incliné barre | weight | chest | front delts, triceps
+Flat Dumbbell Bench Press | Développé couché haltères | weight | chest | front delts, triceps
+Incline Dumbbell Bench Press | Développé incliné haltères | weight | chest | front delts, triceps
+Seated Chest Press | Développé assis machine | weight | chest | front delts, triceps
+Incline Chest Press | Développé incliné machine | weight | chest | front delts, triceps
+Seated Machine Fly | Pec deck | weight | chest | front delts
+Cable Fly | Écarté poulie | weight | chest | front delts
+Push Up | Pompes | bodyweight | chest | front delts, triceps
+Dip | Dips | bodyweight | chest, triceps | front delts
 
 # Shoulders
-Overhead Press | weight | front delts | side delts, triceps
-Seated Dumbbell Shoulder Press | weight | front delts | side delts, triceps
-Seated Machine Shoulder Press | weight | front delts | side delts, triceps
-Lateral Dumbbell Raise | weight | side delts |
-Cheated Lateral Dumbbell Raise | weight | side delts | traps
-Lateral Cable Raise | weight | side delts |
-Rear Delt Cable Fly | weight | rear delts | upper back
-Rear Delt Machine Fly | weight | rear delts | upper back
-Face Pull | weight | rear delts | upper back, rotator cuff
-Delavier Cable L-fly | weight | rotator cuff | rear delts
+Overhead Press | Développé militaire | weight | front delts | side delts, triceps
+Seated Dumbbell Shoulder Press | Développé épaules haltères assis | weight | front delts | side delts, triceps
+Seated Machine Shoulder Press | Développé épaules machine | weight | front delts | side delts, triceps
+Lateral Dumbbell Raise | Élévations latérales haltères | weight | side delts |
+Cheated Lateral Dumbbell Raise | Élévations latérales haltères trichées | weight | side delts | traps
+Lateral Cable Raise | Élévations latérales poulie | weight | side delts |
+Rear Delt Cable Fly | Oiseau poulie | weight | rear delts | upper back
+Rear Delt Machine Fly | Oiseau machine | weight | rear delts | upper back
+Face Pull | Face pull | weight | rear delts | upper back, rotator cuff
+Delavier Cable L-fly | L-fly Delavier poulie | weight | rotator cuff | rear delts
 
 # Back
-Pull Up | bodyweight | lats | biceps, upper back
-Chin Up | bodyweight | lats, biceps | upper back
-Lat Pulldown | weight | lats | biceps, upper back
-Neutral Lat Pulldown | weight | lats | biceps, upper back
-Single Arm Lat Pulldown | weight | lats | biceps
-Straight Arm Pulldown | weight | lats | triceps
-Barbell Row | weight | upper back, lats | biceps, rear delts, lower back
-Single Arm Dumbbell Row | weight | lats, upper back | biceps, rear delts
-Seated Cable Row | weight | upper back, lats | biceps, rear delts
-Wide-Grip Pronation Seated Cable Row | weight | upper back | lats, rear delts, biceps
-Wide Grip T-Bar Row | weight | upper back | lats, rear delts, biceps
-45° Pronation Grip T-Bar Row | weight | upper back | lats, rear delts, biceps
-Shrug | weight | traps | forearms
-Hyperextensions - 90° | bodyweight | lower back | glutes, hamstrings
+Pull Up | Tractions pronation | bodyweight | lats | biceps, upper back
+Chin Up | Tractions supination | bodyweight | lats, biceps | upper back
+Lat Pulldown | Tirage vertical | weight | lats | biceps, upper back
+Neutral Lat Pulldown | Tirage vertical prise neutre | weight | lats | biceps, upper back
+Single Arm Lat Pulldown | Tirage vertical un bras | weight | lats | biceps
+Straight Arm Pulldown | Tirage bras tendus poulie | weight | lats | triceps
+Barbell Row | Rowing barre | weight | upper back, lats | biceps, rear delts, lower back
+Single Arm Dumbbell Row | Rowing haltère un bras | weight | lats, upper back | biceps, rear delts
+Seated Cable Row | Tirage horizontal | weight | upper back, lats | biceps, rear delts
+Wide-Grip Pronation Seated Cable Row | Tirage horizontal prise large pronation | weight | upper back | lats, rear delts, biceps
+Wide Grip T-Bar Row | Rowing T-bar prise large | weight | upper back | lats, rear delts, biceps
+45° Pronation Grip T-Bar Row | Rowing T-bar prise 45° pronation | weight | upper back | lats, rear delts, biceps
+Shrug | Shrugs | weight | traps | forearms
+Hyperextensions - 90° | Extensions lombaires - 90° | bodyweight | lower back | glutes, hamstrings
 
 # Arms
-Barbell Curl | weight | biceps | forearms
-Dumbbell Curl | weight | biceps | forearms
-Incline Dumbbell Curl | weight | biceps | forearms
-Incline Cable Curl | weight | biceps | forearms
-Dumbbell Hammer Curl | weight | biceps, forearms |
-Triceps Pushdown | weight | triceps |
-Overhead Cable Triceps Extension | weight | triceps |
-Dumbbell Skullcrusher | weight | triceps |
-Power Triceps | weight | triceps |
+Barbell Curl | Curl barre | weight | biceps | forearms
+Dumbbell Curl | Curl haltères | weight | biceps | forearms
+Incline Dumbbell Curl | Curl incliné haltères | weight | biceps | forearms
+Incline Cable Curl | Curl incliné poulie | weight | biceps | forearms
+Dumbbell Hammer Curl | Curl marteau haltères | weight | biceps, forearms |
+Triceps Pushdown | Extension triceps poulie haute | weight | triceps |
+Overhead Cable Triceps Extension | Extension triceps poulie au-dessus de la tête | weight | triceps |
+Dumbbell Skullcrusher | Barre au front haltères | weight | triceps |
+Power Triceps | Power triceps | weight | triceps |
 
 # Legs
-Barbell Squat | weight | quads, glutes | adductors, lower back
-Front Squat | weight | quads | glutes, adductors
-Hack Squat | weight | quads | glutes, adductors
-Incline Leg Press | weight | quads | glutes, adductors
-Bulgarian Split Squat | weight | quads, glutes | adductors
-Lunge | weight | quads, glutes | adductors, hamstrings
-Leg Extension Machine | weight | quads |
-Seated Leg Curl | weight | hamstrings | calves
-Lying Leg Curl | weight | hamstrings | calves
-Deadlift | weight | glutes, hamstrings, lower back | quads, traps, forearms
-Romanian Deadlift | weight | hamstrings, glutes | lower back
-Glute-Ham Raise | bodyweight | hamstrings | glutes, calves
-Hamstring Back Extension - 45° | bodyweight | hamstrings, glutes | lower back
-Hip Thrust | weight | glutes | hamstrings
-Hip Adduction Machine | weight | adductors |
-Standing Calf Raise Machine | weight | calves |
-Seated Calf Raise Machine | weight | calves |
-Incline Leg Press Calf Raise | weight | calves |
+Barbell Squat | Squat barre | weight | quads, glutes | adductors, lower back
+Front Squat | Front squat | weight | quads | glutes, adductors
+Hack Squat | Hack squat | weight | quads | glutes, adductors
+Incline Leg Press | Presse à cuisses inclinée | weight | quads | glutes, adductors
+Bulgarian Split Squat | Squat bulgare | weight | quads, glutes | adductors
+Lunge | Fentes | weight | quads, glutes | adductors, hamstrings
+Leg Extension Machine | Leg extension | weight | quads |
+Seated Leg Curl | Leg curl assis | weight | hamstrings | calves
+Lying Leg Curl | Leg curl allongé | weight | hamstrings | calves
+Deadlift | Soulevé de terre | weight | glutes, hamstrings, lower back | quads, traps, forearms
+Romanian Deadlift | Soulevé de terre roumain | weight | hamstrings, glutes | lower back
+Glute-Ham Raise | Glute-ham raise | bodyweight | hamstrings | glutes, calves
+Hamstring Back Extension - 45° | Extension ischio-jambiers - 45° | bodyweight | hamstrings, glutes | lower back
+Hip Thrust | Hip thrust | weight | glutes | hamstrings
+Hip Adduction Machine | Adducteurs machine | weight | adductors |
+Standing Calf Raise Machine | Mollets debout machine | weight | calves |
+Seated Calf Raise Machine | Mollets assis machine | weight | calves |
+Incline Leg Press Calf Raise | Mollets presse inclinée | weight | calves |
 
 # Abs
-Cable Crunch | weight | abs |
-Hanging Knee Raise | bodyweight | abs |
-Hanging Leg Raise | bodyweight | abs |
-Plank | timed | abs |
+Cable Crunch | Crunch poulie | weight | abs |
+Hanging Knee Raise | Relevé de genoux suspendu | bodyweight | abs |
+Hanging Leg Raise | Relevé de jambes suspendu | bodyweight | abs |
+Plank | Planche | timed | abs |

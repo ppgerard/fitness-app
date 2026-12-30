@@ -36,8 +36,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
-import io.github.ppgerard.mevsme.gym.ui.count
+import io.github.ppgerard.mevsme.capital
+import io.github.ppgerard.mevsme.count
+import io.github.ppgerard.mevsme.dates
 import io.github.ppgerard.mevsme.gym.ui.short
+import io.github.ppgerard.mevsme.many
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Frame
@@ -48,10 +52,8 @@ import io.github.ppgerard.mevsme.ui.Sides
 import io.github.ppgerard.mevsme.watch.Outing
 import io.github.ppgerard.mevsme.watch.WatchImport
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+private val MONTH get() = dates("MMMM yyyy")
 
 /** The outings of a sport, by month, and what they say together. They come from the files of the watch. Null [all]: not read yet. */
 @Composable
@@ -63,19 +65,19 @@ fun <T : Outing> OutingsScreen(
     val pager = rememberPagerState { 2 }
     val button = @Composable { theme { if (pager.currentPage == 0) Box {
         var choosing by remember { mutableStateOf(false) }
-        BigButton(if (import.busy) "Reading..." else "Add", "Add a ${look.one}") { if (!import.busy) choosing = true }
+        BigButton(if (import.busy) tr("Reading...", "Lecture...") else tr("Add", "Ajouter"), tr("Add a ${look.one}", "Ajouter une ${look.one}")) { if (!import.busy) choosing = true }
         DropdownMenu(choosing, { choosing = false }) {
-            DropdownMenuItem({ Text("Import a file of the watch") }, { choosing = false; pick.launch(arrayOf("*/*")) }, leadingIcon = { Icon(painterResource(R.drawable.ic_history), null) })
-            DropdownMenuItem({ Text("Enter by hand") }, { choosing = false; tell() }, leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) })
-            DropdownMenuItem({ Text("Automatic import") }, { choosing = false; setUp() }, leadingIcon = { Icon(painterResource(R.drawable.ic_swap), null) })
+            DropdownMenuItem({ Text(tr("Import a file of the watch", "Importer un fichier de la montre")) }, { choosing = false; pick.launch(arrayOf("*/*")) }, leadingIcon = { Icon(painterResource(R.drawable.ic_history), null) })
+            DropdownMenuItem({ Text(tr("Enter by hand", "Entrer à la main")) }, { choosing = false; tell() }, leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) })
+            DropdownMenuItem({ Text(tr("Automatic import", "Import automatique")) }, { choosing = false; setUp() }, leadingIcon = { Icon(painterResource(R.drawable.ic_swap), null) })
         }
     } } }
     Page(look.name, frame = frame, button = button) { padding -> theme {
         if (all == null) return@theme
         if (all.isEmpty()) Empty(
-            look.icon, "No ${look.one} yet",
-            "In the Suunto app, open a ${look.one}, then the three dots, and export it as a FIT file. Share it with MeVsMe, or save it and tap Add. Without the watch, enter it by hand.", Modifier.padding(padding),
-        ) { TextButton(setUp) { Text("Set up the automatic import") } } else Sides(listOf(look.one.replaceFirstChar(Char::uppercase) + "s", "Progress"), Modifier.padding(padding), pager) { if (it == 0) Months(look, all, card) else progress(all) }
+            look.icon, tr("No ${look.one} yet", "Pas encore de ${look.one}"),
+            tr("In the app or on the website of your watch, open a ${look.one} and export its FIT file to this phone. Then tap Add to import it. Without a watch, enter it by hand.", "Dans l'application ou sur le site de ta montre, ouvre une ${look.one} et exporte son fichier FIT sur ce téléphone. Touche ensuite Ajouter pour l'importer. Sans montre, entre-la à la main."), Modifier.padding(padding),
+        ) { TextButton(setUp) { Text(tr("Set up the automatic import", "Configurer l'import automatique")) } } else Sides(listOf(many(look.one).capital(), tr("Progress", "Progrès")), Modifier.padding(padding), pager) { if (it == 0) Months(look, all, card) else progress(all) }
     } }
 }
 
@@ -91,7 +93,7 @@ private fun <T : Outing> Months(look: Look, all: List<T>, card: @Composable (T) 
         all.groupBy { YearMonth.from(it.session.day) }.forEach { (month, same) ->
             item("$month") {
                 Row(Modifier.fillMaxWidth().padding(4.dp, 14.dp, 4.dp, 2.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {
-                    Text(month.format(MONTH), style = MaterialTheme.typography.titleLarge)
+                    Text(month.format(MONTH).capital(), style = MaterialTheme.typography.titleLarge)
                     OneLine("${count(same.size, look.one)} · ${look.distance(same.sumOf { it.metres })}", Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, align = TextAlign.End)
                 }
             }

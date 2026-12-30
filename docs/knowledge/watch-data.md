@@ -1,5 +1,5 @@
 # Getting data out of the watch
-Last verified: 2026-12-29
+Last verified: 2026-12-30
 
 Watch: Suunto 9 Peak Pro, with the Suunto app on Android.
 
@@ -20,13 +20,13 @@ Watch: Suunto 9 Peak Pro, with the Suunto app on Android.
   - A silence of more than 10 s is a pause, told by the watch or not. The pace uses the time in motion; the best times use the clock, so a rest makes no record.
   - A run is known by its start: the same file twice gives one run.
   - Not read: files with several sports (triathlon), and old Garmin files with speed and distance packed in one field.
-- **Unknown**: the type that the Suunto app gives to the file it shares. The app accepts `application/octet-stream` and the usual FIT types. If MeVsMe is not in the
-  share list, save the file and use Import, which accepts any file.
+- **The Suunto app does not share a file straight to MeVsMe** (seen by the user on the test phone, 2026-12-30): save the file, then Add, which accepts any file.
+  Sharing from another app works when the file is given as `application/octet-stream` or one of the usual FIT types.
 - **intervals.icu gives the files of the watch back, for free** (`watch/IntervalsIcu.kt`, decision 0007). Suunto, Garmin, Polar, Coros and Wahoo send it their files; its description is at https://intervals.icu/api/v1/docs.
   - The list of the activities since a day, then the original file of each one, compressed. A personal key (Settings > Developer Settings there), 5000 requests a day.
     Sources: https://forum.intervals.icu/t/api-access-to-intervals-icu/609, https://forum.intervals.icu/t/intervals-icu-api-integration-cookbook/80090
   - What came to it from Strava is not given out. Connect Suunto there, not Strava.
-  - Checked with invented answers and with a wrong key on the true website. **Not checked with a true account**: that a file of Suunto comes back whole, zones included, is said by its users only.
+  - Works with a true account and a Suunto watch (tested by the user, 2026-12-30).
 - **The Suunto Cloud API is not open to personal use.** Source: https://apizone.suunto.com/
 - **The Strava API needs a paid subscription** since 30 June 2026. With one, an app can read the activities of its own developer only ("Single Player Mode"): each friend would need the same.
   Sources: https://www.techrepublic.com/article/news-strava-api-scraping-crackdown/, https://communityhub.strava.com/insider-journal-9/an-update-to-our-developer-program-13428

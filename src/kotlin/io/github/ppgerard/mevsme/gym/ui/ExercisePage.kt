@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Page
 import kotlinx.coroutines.flow.map
@@ -41,24 +42,24 @@ fun ExercisePage(gym: GymDao, id: Long, back: () -> Unit, edit: () -> Unit, hist
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(16.dp)) {
             FilledTonalButton(history, Modifier.fillMaxWidth()) {
                 Icon(painterResource(R.drawable.ic_history), null, Modifier.size(18.dp))
-                Text("History", Modifier.padding(start = 8.dp))
+                Text(tr("History", "Historique"), Modifier.padding(start = 8.dp))
             }
             Block("Muscles", null) {
                 BodyMap(primary.map { it.muscle }, secondary.map { it.muscle }, Modifier.fillMaxWidth().height(190.dp).padding(vertical = 8.dp))
-                Line("Primary", primary.names())
-                Line("Secondary", secondary.names())
+                Line(tr("Primary", "Principaux"), primary.names())
+                Line(tr("Secondary", "Secondaires"), secondary.names())
             }
-            Block("Sets", null) {
-                Line("Load", exercise.kind.load.label)
-                Line("Count", exercise.kind.count.label)
-                Line("Weight in", exercise.unit?.name?.lowercase() ?: "Auto")
+            Block(tr("Sets", "Séries"), null) {
+                Line(tr("Load", "Charge"), exercise.kind.load.label)
+                Line(tr("Count", "Se compte en"), exercise.kind.count.label)
+                Line(tr("Weight in", "Poids en"), exercise.unit?.name?.lowercase() ?: "Auto")
             }
-            pinned.forEach { NoteLine(if (it.setNumber == 0) "Pinned" else "Pinned to set ${it.setNumber}", it.text, null) }
+            pinned.forEach { NoteLine(if (it.setNumber == 0) tr("Pinned", "Épinglé") else tr("Pinned to set ${it.setNumber}", "Épinglé à la série ${it.setNumber}"), it.text, null) }
         }
     }
 }
 
-private fun List<ExerciseMuscle>.names() = joinToString(", ") { it.muscle.label }.ifEmpty { "None" }
+private fun List<ExerciseMuscle>.names() = joinToString(", ") { it.muscle.label }.ifEmpty { tr("None", "Aucun") }
 
 @Composable
 private fun Line(name: String, value: String) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(16.dp)) {

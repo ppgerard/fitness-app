@@ -11,26 +11,27 @@ import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.setsPer
+import io.github.ppgerard.mevsme.language
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Bar
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Star
-import java.util.Locale
 
 /** What stands face to face in the star: the chest and the back, the shoulders and the legs, the arms and the abs. */
 private val AROUND = listOf(MuscleGroup.CHEST_, MuscleGroup.SHOULDERS, MuscleGroup.ARMS, MuscleGroup.BACK, MuscleGroup.LEGS, MuscleGroup.ABS_)
 
-private fun text(weeks: Double?) = { value: Double -> if (weeks == null) formatWeight(value) else String.format(Locale.ROOT, "%.1f", value) }
+private fun text(weeks: Double?) = { value: Double -> if (weeks == null) formatWeight(value) else String.format(language.locale, "%.1f", value) }
 
 /** How the sets are shared between the muscle groups, as a star: a group left behind is a dent. */
 @Composable
 fun BalanceBlock(sets: List<Planned>, muscles: Map<Long, List<ExerciseMuscle>>, weeks: Double? = null) {
     val counts = setsPer(sets, muscles) { it.group }
-    Block("Balance", "Sets for each muscle group" + (if (weeks == null) "" else ", per week") + ". The rounder the shape, the more even the split.") {
+    Block(tr("Balance", "Équilibre"), tr("Sets for each muscle group", "Séries pour chaque groupe musculaire") + (if (weeks == null) "" else tr(", per week", ", par semaine")) + tr(". The rounder the shape, the more even the split.", ". Plus la forme est ronde, plus la répartition est équilibrée.")) {
         Star(AROUND.map { it.label to (counts[it] ?: 0.0) / (weeks ?: 1.0) }, text(weeks), Modifier.padding(top = 12.dp))
     }
 }
 
-private const val HOW = "A set counts 1 for a primary muscle, ½ for a secondary one."
+private val HOW get() = tr("A set counts 1 for a primary muscle, ½ for a secondary one.", "Une série compte 1 pour un muscle principal, ½ pour un secondaire.")
 
 /**
  * The sets of each muscle, done or planned, always in the same order, from the chest to the calves: two of them compare at a glance.

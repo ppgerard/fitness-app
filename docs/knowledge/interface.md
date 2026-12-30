@@ -13,6 +13,11 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - Never colour alone. A choice among a few is a dark pill, light in the dark theme, with bold text (`Segments`). A primary muscle is full and marked "1"; a secondary one is an outline and marked "½".
 - The body drawing (`gym/ui/BodyMap.kt`) shows muscles wherever they matter: exercise list, exercise, weekly sets.
 - No animation between screens.
+- A text is written `tr("English", "Français")` (decision 0009). French says "tu", and is longer: a label under a number holds about 13 characters in large text ("Un pas", not "Longueur du pas").
+  The same word everywhere: séance (workout), programme (routine), série (set), course (run), nage (swim), style (stroke), cadence (step rate), allure (pace).
+  The space before ? ! : ; % and the curved apostrophe are added by `tr`. A plural goes through `count`: French has no plural at 0. Dates go through `dates`.
+- Names are searched and put in order without their accents (`plain`): the database puts "Écarté" after Z, and "ecarte" found nothing (2026-12-30).
+- Check a new screen in French too: Settings > Language.
 - Check each screen with large text too (`adb shell settings put system font_scale 1.3`, `wm density 520`): the real phone writes larger than the virtual one,
   and cut the label of a button (2026-12-29). A one-line label uses `OneLine` (`ui/Parts.kt`), which shrinks instead of losing a word.
 - The icon of a "New" button carries its label: the button hides its text from screen readers.
@@ -25,6 +30,7 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
   Only a folded exercise opens its sets instead.
 - A chart (`ui/Chart.kt`) shows one series, with round values on one axis. The average, drawn as a dashed line, and the best stay written above it.
   A finger on the chart shows the value under it in a bubble, which has its own room and covers nothing. The value used to replace the average: disliked (2026-12-29).
+- Dashes are drawn as a path (`drawDashes`): before Android 9, a straight line ignores them (seen on Android 8.0, 2026-12-30).
 - Columns (weekly distance) start at 0. A pace goes up when it gets faster.
 - What concerns the body and not one sport (weight, pains) has its own section, "Body". One screen enters a value and lists the past ones: a tap on one corrects it.
 - The question about a pain has one answer among three: "It hurt", "No pain", "Healed". "It is resolved" used to stand apart from Yes and No: two answers to one question, unclear (2026-12-29).

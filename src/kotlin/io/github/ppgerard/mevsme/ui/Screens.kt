@@ -78,6 +78,7 @@ import io.github.ppgerard.mevsme.run.ui.RunScreen
 import io.github.ppgerard.mevsme.run.ui.RunsScreen
 import io.github.ppgerard.mevsme.swim.ui.SwimScreen
 import io.github.ppgerard.mevsme.swim.ui.SwimsScreen
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.watch.AutomaticImport
 import io.github.ppgerard.mevsme.watch.IntervalsIcu
 import io.github.ppgerard.mevsme.watch.WatchImport
@@ -89,13 +90,12 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.map
 
 /** The main sections, in the bar at the bottom. */
-enum class Tab(val label: String, @DrawableRes val icon: Int) {
-    WORKOUT("Workout", R.drawable.ic_workout),
-    RUNNING("Running", R.drawable.ic_run),
-    SWIMMING("Swimming", R.drawable.ic_swim),
-    HISTORY("History", R.drawable.ic_history),
-    BODY("Body", R.drawable.ic_body),
-    EXERCISES("Exercises", R.drawable.ic_exercises),
+enum class Tab(@DrawableRes val icon: Int) {
+    WORKOUT(R.drawable.ic_workout), RUNNING(R.drawable.ic_run), SWIMMING(R.drawable.ic_swim), HISTORY(R.drawable.ic_history), BODY(R.drawable.ic_body), EXERCISES(R.drawable.ic_exercises);
+
+    val label get() = when (this) {
+        WORKOUT -> tr("Workout", "Séance"); RUNNING -> tr("Running", "Course"); SWIMMING -> tr("Swimming", "Natation"); HISTORY -> tr("History", "Historique"); BODY -> tr("Body", "Corps"); EXERCISES -> tr("Exercises", "Exercices")
+    }
 }
 
 /** The tabs that are not shown. */
@@ -109,14 +109,15 @@ val LocalToday = compositionLocalOf<LocalDate> { error("Given by Screens") }
 /** What surrounds a main section: the tabs, and the way to the settings. */
 class Frame(val openSettings: () -> Unit, val bar: @Composable () -> Unit)
 
-/** All the screens of the app, and how one leads to another. [shared] are the files given by another app, to read once. [website] gives the account of a key. */
+/** All the screens of the app, and how one leads to another. [shared] are the files given by another app, to read once. [website] gives the account of a key, and [releases] tells the last version. */
 @Composable
-fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), clock: () -> LocalDate = LocalDate::now, website: (String) -> IntervalsIcu = ::IntervalsIcu, sharedRead: () -> Unit = {}) {
+fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), clock: () -> LocalDate = LocalDate::now, website: (String) -> IntervalsIcu = ::IntervalsIcu, releases: String? = null, sharedRead: () -> Unit = {}) {
     var today by remember { mutableStateOf(clock()) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val automatic = remember { AutomaticImport(db, context.getSharedPreferences("automatic-import", Context.MODE_PRIVATE), write, scope, website) }
-    LifecycleResumeEffect(Unit) { today = clock(); automatic.checkAgain(Instant.now()); onPauseOrDispose {} }
+    val newVersion = remember { NewVersion(context.version, context.getSharedPreferences("new-version", Context.MODE_PRIVATE), scope, releases) }
+    LifecycleResumeEffect(Unit) { today = clock(); Instant.now().let { automatic.checkAgain(it); newVersion.checkAgain(it) }; onPauseOrDispose {} }
     automatic.news?.let { news -> LaunchedEffect(news) { Toast.makeText(context, news, Toast.LENGTH_LONG).show(); automatic.news = null } }
     val gym = db.gym()
     val hidden = remember { db.settings().observe().map { it?.hidden.orEmpty() } }.collectAsState(null).value ?: return
@@ -127,7 +128,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
     val go: (Tab) -> Unit = { nav.navigate(it.name) { popUpTo(first.name) { saveState = true }; launchSingleTop = true; restoreState = true } }
     val back: () -> Unit = { nav.popBackStack() }
     val import = remember { WatchImport(db, context.contentResolver, write) }
-    val setUp: () -> Unit = { nav.navigate("automatic-import") }
+    val setUp = { nav.navigate("automatic-import") }
     LaunchedEffect(shared) { if (shared.isNotEmpty()) { import.read(shared); sharedRead() } }
     import.report?.let { report ->
         val single = report.single
@@ -141,7 +142,9 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
     val openPain: (Long) -> Unit = { nav.navigate("pain/$it") }
     val editExercise: (Long) -> Unit = { nav.navigate("edit-exercise/$it") } // 0 for a new one
     val frame: (Tab) -> Frame = { current -> Frame({ nav.navigate("settings") }) { Column {
-        openSession?.let { ResumeBar(it) { resume(it.id) } }
+        val session = openSession
+        if (session != null) ResumeBar(session) { resume(session.id) }
+        else newVersion.release?.takeIf { newVersion.isShown }?.let { NewVersionBar(it) { newVersion.later(Instant.now()) } }
         if (tabs.size > 1) TabBar(tabs, current, go)
     } } }
     val activity = LocalActivity.current
@@ -184,7 +187,9 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
         screen("workout") { id ->
             WorkoutScreen(gym, id, write, back, picked, taken = { picked = emptyList() }, addExercises = { nav.navigate("pick") }, openExercise, editExercise)
         }
-        composable("settings") { SettingsScreen(db, write, back, automatic.isConnected, setUp) }
+        composable("settings") { SettingsScreen(db, write, back, automatic.isConnected, setUp, newVersion.release, openLicences = { nav.navigate("licences") }) }
+        composable("licences") { LicencesScreen(back, open = { nav.navigate("licence/${it.ordinal}") }) }
+        screen("licence") { LicenceScreen(Licence.entries[it.toInt()], back) }
         composable("automatic-import") { AutomaticImportScreen(automatic, back) }
         screen("session") { id ->
             val sport by remember { gym.observeSession(id).map { it?.sport } }.collectAsState(null)
@@ -237,8 +242,8 @@ fun Page(
         topBar = {
             TopAppBar(
                 title = { if (back == null) Text(title, style = MaterialTheme.typography.headlineMedium) else Text(title, autoSize = TextAutoSize.StepBased(12.sp, 22.sp, 1.sp), maxLines = 2, style = MaterialTheme.typography.titleLarge.copy(lineHeight = 1.2.em)) },
-                navigationIcon = { if (back != null) IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Back") } },
-                actions = { actions(); frame?.let { IconButton(it.openSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") } } },
+                navigationIcon = { if (back != null) IconButton(back) { Icon(painterResource(R.drawable.ic_back), tr("Back", "Retour")) } },
+                actions = { actions(); frame?.let { IconButton(it.openSettings) { Icon(painterResource(R.drawable.ic_settings), tr("Settings", "Réglages")) } } },
             )
         },
         bottomBar = { frame?.bar() ?: bar() },

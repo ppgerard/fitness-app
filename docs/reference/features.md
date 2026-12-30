@@ -3,7 +3,9 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 
 ## All sports
 - One app, one section per sport. The workout screen shows only gym functions.
-- English; km, min/km. Weights in lb or kg: one setting for the app, which an exercise can override.
+- English or French: as the phone, or chosen in the settings. Dates, numbers and notifications follow. What you typed stays as typed; the exercises that come with the app keep
+  the names of the language of the first start.
+- km, min/km. Weights in lb or kg: one setting for the app, which an exercise can override.
   Every weight shows in that unit, the past ones too, so that they compare. A set is stored as it was typed: going back to its unit gives the same number.
 - No chart or screen relies on hue alone: line style, marker, label or position as well.
 - The app starts empty and works for anybody: nothing in it is specific to one user.
@@ -14,6 +16,8 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Body weight over time: one a day at most. The list and the curve are in the unit of the settings.
 - Light or dark theme: as the phone, or chosen in the settings.
 - Backup: manual export to a file, and restore from it. Once there is one, the home screen shows its age.
+- About, in the settings: the version, a button for the last one, and the licences of what the app contains.
+- New version: once a day the app asks GitHub which one is the last. A newer one shows above the tabs, with a button to download its file; it can be put off for a week, and leaves its place to a workout in progress.
 
 ### Pain and injury log
 - A pain has a body part, a side, a start date and a comment. It can be linked to a set, a workout, a run or a swim. The link says in words what it was, and stays true
@@ -25,7 +29,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 ### No fap tracker
 - In the section Body, once it is switched on in the settings. It must motivate: the days since the last relapse, the next goal (1 day to 1 year, then each year), one sentence for the day.
 - What is reached stays after a relapse: the goals, the longest time, the days held among the last 30. The words never blame.
-- Your own reason, written by you, shows on the page and when it is hard.
+- Your reason shows on the page and when it is hard. One is there from the start, to put in your own words.
 - "I feel an urge": ten minutes to wait, a disc to breathe with, your reason, things to do instead. The urges held are counted.
 - A calendar where the days held make a chain. A tap on a day logs a relapse there, or removes it. One a day at most.
 
@@ -70,7 +74,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Muscles are pre-filled for common exercises and editable.
 
 ## Running
-- Automatic import, once it is set up: the new runs and swims of the watch come each time the app opens, through the website intervals.icu (decision 0007).
+- Automatic import, once it is set up: the new runs and swims of the watch come each time the app opens, through the website intervals.icu (decisions 0007 and 0010). Later, a sign-in page instead of a typed key.
 - Import of the watch's FIT files (`../knowledge/watch-data.md`): several at once with "Add", or one shared or opened from another app. The same run twice is stored once.
 - One run, in this order: map, totals, kilometres (or laps), pace, heart rate, step rate, heart rate zones, altitude, VMA. On each curve, the average and the best stay visible.
   The step rate (steps per minute of both legs) shows on each lap and each kilometre too, and the length of a step in the totals.

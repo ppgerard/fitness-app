@@ -41,7 +41,9 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.gym.ui.EditButton
+import io.github.ppgerard.mevsme.gym.ui.sessionName
 import io.github.ppgerard.mevsme.swim.swum
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Chips
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
@@ -65,14 +67,14 @@ fun PainScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, edit: 
     val pain = (pains ?: return).find { it.id == id } ?: return
     Page(pain.name, back, actions = { EditButton(false) { edit() } }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
-            if (pain.comment.isNotEmpty()) Block("Comment", null) { Text(pain.comment, Modifier.padding(top = 4.dp)) }
-            Block("History", null) {
-                Step(pain.start, "Started", pain.origin?.let { "after $it" }, pain.sessionId?.let { { openSession(it) } })
-                answers.filter { it.painId == id }.forEach { Step(it.day, if (it.cameBack) "It hurt" else "No pain", it.name) { openSession(it.sessionId) } }
-                pain.resolvedOn?.let { Step(it, "Healed", null, null) }
+            if (pain.comment.isNotEmpty()) Block(tr("Comment", "Commentaire"), null) { Text(pain.comment, Modifier.padding(top = 4.dp)) }
+            Block(tr("History", "Historique"), null) {
+                Step(pain.start, tr("Started", "Début"), pain.origin?.let { tr("after $it", "après $it") }, pain.sessionId?.let { { openSession(it) } })
+                answers.filter { it.painId == id }.forEach { Step(it.day, if (it.cameBack) tr("It hurt", "J'ai eu mal") else tr("No pain", "Aucun mal"), sessionName(it.name)) { openSession(it.sessionId) } }
+                pain.resolvedOn?.let { Step(it, tr("Healed", "Guérie"), null, null) }
             }
-            if (pain.resolvedOn == null) Button({ write { body.heal(id, today) } }, Modifier.fillMaxWidth()) { Text("It is healed") }
-            else OutlinedButton({ write { body.heal(id, null) } }, Modifier.fillMaxWidth()) { Text("It is not healed") }
+            if (pain.resolvedOn == null) Button({ write { body.heal(id, today) } }, Modifier.fillMaxWidth()) { Text(tr("It is healed", "Elle est guérie")) }
+            else OutlinedButton({ write { body.heal(id, null) } }, Modifier.fillMaxWidth()) { Text(tr("It is not healed", "Elle n'est pas guérie")) }
         }
     }
 }
@@ -80,7 +82,7 @@ fun PainScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, edit: 
 /** A day of the story. A tap opens the session, when it is still there. */
 @Composable
 private fun Step(day: LocalDate, what: String, after: String?, open: (() -> Unit)?) = Row(
-    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).then(if (open == null) Modifier else Modifier.clickable(onClickLabel = "Open the session", onClick = open)).padding(vertical = 8.dp),
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).then(if (open == null) Modifier else Modifier.clickable(onClickLabel = tr("Open the session", "Ouvrir la séance"), onClick = open)).padding(vertical = 8.dp),
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
@@ -92,13 +94,13 @@ private fun Step(day: LocalDate, what: String, after: String?, open: (() -> Unit
 
 /** What a pain comes from, in words: the run, the swim, or the workout, and maybe the exercise and the set. */
 private suspend fun AppDatabase.origin(sessionId: Long, entryId: Long, set: Int): String? {
-    val name = gym().session(sessionId)?.name ?: return null
+    val name = gym().session(sessionId)?.name?.let(::sessionName) ?: return null
     run().observeRun(sessionId).first()?.let { return "$name · ${distance(it.run.metres)}" }
     swim().observeSwim(sessionId).first()?.let { return "$name · ${swum(it.swim.metres)}" }
     val entry = gym().entry(entryId) ?: return name
     val exercise = gym().exercise(entry.row.exerciseId)!!
     val logged = entry.sets.find { it.number == set }?.let { " (${it.short(exercise.shownIn(settings().get().unit), exercise.kind.load)})" }.orEmpty()
-    return "$name · ${exercise.name}" + if (set > 0) ", set $set$logged" else ""
+    return "$name · ${exercise.name}" + if (set > 0) tr(", set $set$logged", ", série $set$logged") else ""
 }
 
 /** Notes a pain, or corrects it. A new one can come from a session, an exercise of it and a set: 0 for none. */
@@ -131,23 +133,23 @@ fun PainForm(db: AppDatabase, id: Long, write: Write, back: () -> Unit, deleted:
         }
     }
 
-    Page(if (id == 0L) "Note a pain" else "Edit the pain", back, actions = { Button(save, Modifier.padding(end = 12.dp), enabled = loaded && part != null) { Text("Save") } }) { padding ->
+    Page(if (id == 0L) tr("Note a pain", "Noter une douleur") else tr("Edit the pain", "Modifier la douleur"), back, actions = { Button(save, Modifier.padding(end = 12.dp), enabled = loaded && part != null) { Text(tr("Save", "Enregistrer")) } }) { padding ->
         Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
-            origin?.let { Block("After", null) { Text(it, Modifier.padding(top = 4.dp)) } }
-            Block("Where", null) {
+            origin?.let { Block(tr("After", "Après"), null) { Text(it, Modifier.padding(top = 4.dp)) } }
+            Block(tr("Where", "Où"), null) {
                 Chips(BodyPart.entries, part, { it.label }) { part = it }
-                Text("Side, if there is one", Modifier.padding(top = 12.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Side, if there is one", "Côté, s'il y en a un"), Modifier.padding(top = 12.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                 Chips(Side.entries, side, { it.label }) { side = if (side == it) null else it }
             }
-            Block("Since", null) { DayButton(start, today) { start = it } }
+            Block(tr("Since", "Depuis"), null) { DayButton(start, today) { start = it } }
             OutlinedTextField(
-                comment, { comment = it }, Modifier.fillMaxWidth(), label = { Text("Comment") }, placeholder = { Text("What it feels like, what makes it worse") }, minLines = 2,
+                comment, { comment = it }, Modifier.fillMaxWidth(), label = { Text(tr("Comment", "Commentaire")) }, placeholder = { Text(tr("What it feels like, what makes it worse", "Ce que tu ressens, ce qui l'aggrave")) }, minLines = 2,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            if (id != 0L) DeleteButton("Delete this pain") { deleting = true }
+            if (id != 0L) DeleteButton(tr("Delete this pain", "Supprimer cette douleur")) { deleting = true }
         }
     }
-    if (deleting) ConfirmDialog("Delete ${stored!!.name}?", "Its history will be deleted for good. If it is over, mark it as healed instead.", "Delete", { deleting = false }) {
+    if (deleting) ConfirmDialog(tr("Delete ${stored!!.name}?", "Supprimer ${stored!!.name} ?"), tr("Its history will be deleted for good. If it is over, mark it as healed instead.", "Son historique sera supprimé définitivement. Si elle est passée, marque-la plutôt comme guérie."), tr("Delete", "Supprimer"), { deleting = false }) {
         write { body.delete(stored!!) }
         deleted()
     }

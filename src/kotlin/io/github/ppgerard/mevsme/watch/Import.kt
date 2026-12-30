@@ -6,10 +6,12 @@ import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import io.github.ppgerard.mevsme.count
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.Sport
 import io.github.ppgerard.mevsme.run.readRun
 import io.github.ppgerard.mevsme.swim.readSwim
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Write
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -27,10 +29,10 @@ suspend fun AppDatabase.importActivity(bytes: ByteArray, phone: ZoneId): Importe
     val add: suspend (ByteArray) -> Imported = when (activity.sport) {
         RUNNING -> readRun(activity, phone).let { run -> { run().add(run, it) } }
         SWIMMING -> readSwim(activity, phone).let { swim -> { swim().add(swim, it) } }
-        else -> throw UnreadableFile("it is neither a run nor a swim")
+        else -> throw UnreadableFile(tr("it is neither a run nor a swim", "ce n'est ni une course ni une nage"))
     }
     val packed = packed(bytes)
-    if (packed.size > LARGEST_ROW) throw UnreadableFile("it is too large")
+    if (packed.size > LARGEST_ROW) throw UnreadableFile(tr("it is too large", "il est trop gros"))
     add(packed)
 }
 
@@ -40,8 +42,8 @@ class ImportReport(val sessions: List<Imported>, val refused: List<Pair<String, 
     val single get() = sessions.singleOrNull()?.id.takeIf { refused.isEmpty() }
     val text: String get() {
         val (new, known) = sessions.partition { it.isNew }
-        return (new.groupBy { it.sport }.toSortedMap().map { (sport, same) -> "${same.size} new ${sport.name.lowercase()}" + if (same.size > 1) "s." else "." } +
-            listOfNotNull(if (known.isNotEmpty()) "${known.size} already there." else null) + refused.map { (name, reason) -> "$name: $reason." }).joinToString("\n")
+        return (new.groupBy { it.sport }.toSortedMap().map { (sport, same) -> (if (sport == Sport.RUN) tr("new run", "nouvelle course") else tr("new swim", "nouvelle nage")).let { count(same.size, it) } + "." } +
+            listOfNotNull(if (known.isNotEmpty()) tr("${known.size} already there.", "${known.size} déjà là.") else null) + refused.map { (name, reason) -> tr("$name: $reason.", "$name : $reason.") }).joinToString("\n")
     }
 }
 
@@ -64,9 +66,9 @@ class WatchImport(private val db: AppDatabase, private val files: ContentResolve
                 } catch (problem: UnreadableFile) {
                     refused += name(uri) to problem.message!!
                 } catch (_: IOException) {
-                    refused += name(uri) to "the phone cannot open it"
+                    refused += name(uri) to tr("the phone cannot open it", "le téléphone ne peut pas l'ouvrir")
                 } catch (_: SecurityException) {
-                    refused += name(uri) to "the phone does not allow to open it"
+                    refused += name(uri) to tr("the phone does not allow to open it", "le téléphone ne permet pas de l'ouvrir")
                 }
             }
             report = ImportReport(sessions, refused)
@@ -78,7 +80,7 @@ class WatchImport(private val db: AppDatabase, private val files: ContentResolve
 
     private fun name(uri: Uri): String = runCatching {
         files.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-    }.getOrNull() ?: uri.lastPathSegment ?: "File"
+    }.getOrNull() ?: uri.lastPathSegment ?: tr("File", "Fichier")
 }
 
 /** An activity is at most a few MB: a film chosen by mistake must not fill the memory. */
@@ -89,7 +91,7 @@ fun InputStream.readAtMost(most: Int): ByteArray {
         val size = read(part)
         if (size < 0) break
         bytes.write(part, 0, size)
-        if (bytes.size() > most) throw UnreadableFile("it is too large for a file of a watch")
+        if (bytes.size() > most) throw UnreadableFile(tr("it is too large for a file of a watch", "il est trop gros pour un fichier de montre"))
     }
     return bytes.toByteArray()
 }

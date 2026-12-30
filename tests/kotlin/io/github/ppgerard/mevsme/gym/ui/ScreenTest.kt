@@ -61,6 +61,9 @@ abstract class ScreenTest {
     /** The account of a key. No test reaches the true website. */
     protected open fun website(key: String): IntervalsIcu = error("Not in this test")
 
+    /** The website that tells the last version of the app. Null: none is asked. */
+    protected open val releases: String? get() = null
+
     protected var today: LocalDate = LocalDate.now()
     /** The phone is put away, then taken out again. */
     protected fun leaveAndComeBack() = screen.activityRule.scenario.run { moveToState(Lifecycle.State.CREATED); moveToState(Lifecycle.State.RESUMED) }.let {}
@@ -73,7 +76,7 @@ abstract class ScreenTest {
             gym.save(Exercise(name = "Bench press"), setOf(Muscle.CHEST), setOf(Muscle.TRICEPS))
             gym.save(Exercise(name = "Cable row"), setOf(Muscle.LATS), emptySet())
         }
-        screen.setContent { Screens(db, { change -> runBlocking { change() } }, shared, { today }, ::website) { shared = emptyList() } }
+        screen.setContent { Screens(db, { change -> runBlocking { change() } }, shared, { today }, ::website, releases) { shared = emptyList() } }
         waitFor("No routine yet")
     }
 

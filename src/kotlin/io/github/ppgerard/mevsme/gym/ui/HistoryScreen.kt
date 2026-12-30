@@ -30,15 +30,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.capital
+import io.github.ppgerard.mevsme.count
+import io.github.ppgerard.mevsme.dates
+import io.github.ppgerard.mevsme.gym.FREE_WORKOUT
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.PastSession
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.gym.Sport
+import io.github.ppgerard.mevsme.run.RUN_NAME
 import io.github.ppgerard.mevsme.run.pace
 import io.github.ppgerard.mevsme.run.title
 import io.github.ppgerard.mevsme.run.ui.icon
+import io.github.ppgerard.mevsme.swim.SWIM_NAME
 import io.github.ppgerard.mevsme.swim.pace
 import io.github.ppgerard.mevsme.swim.swum
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Badge
 import io.github.ppgerard.mevsme.ui.DayCell
 import io.github.ppgerard.mevsme.ui.Empty
@@ -59,11 +66,9 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
-private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
+private val DAY get() = dates("EEE d MMM")
 
 /** "Tue 29 Dec": the year is in the title of the month. */
 fun LocalDate.short(): String = format(DAY)
@@ -73,25 +78,25 @@ fun Duration.text(): String = toMinutes().coerceAtLeast(0).let { if (it < 60) "$
 fun duration(from: Instant, to: Instant): String = Duration.between(from, to).text()
 
 /** The day of a finished session, how long it took and its sets. */
-fun Session.summary(sets: Int) = listOfNotNull(day.short(), endedAt?.let { duration(startedAt, it) }, count(sets, "set")).joinToString(" · ")
+fun Session.summary(sets: Int) = listOfNotNull(day.short(), endedAt?.let { duration(startedAt, it) }, count(sets, tr("set", "série"))).joinToString(" · ")
 
 /** What was done, of all sports: day by day, and what it adds up to over a period. */
 @Composable
 fun HistoryScreen(gym: GymDao, frame: Frame, open: (Long) -> Unit) {
     val past by remember { gym.observePast() }.collectAsState(null)
     var totals by rememberSaveable { mutableStateOf(false) }
-    Page("History", frame = frame) { padding ->
+    Page(tr("History", "Historique"), frame = frame) { padding ->
         val all = past ?: return@Page
-        if (all.isEmpty()) Empty(R.drawable.ic_history, "No workout done yet", "Each workout you finish is kept here, and each run and swim you import. You can open it, correct it or delete it.", Modifier.padding(padding))
+        if (all.isEmpty()) Empty(R.drawable.ic_history, tr("No workout done yet", "Pas encore de séance faite"), tr("Each workout you finish is kept here, and each run and swim you import. You can open it, correct it or delete it.", "Chaque séance que tu termines est gardée ici, comme chaque course et chaque nage importées. Tu peux les ouvrir, les corriger ou les supprimer."), Modifier.padding(padding))
         else Column(Modifier.padding(padding)) {
-            Box(Modifier.padding(horizontal = 16.dp)) { Segments(listOf(false, true), totals, { if (it) "Totals" else "Calendar" }) { totals = it } }
+            Box(Modifier.padding(horizontal = 16.dp)) { Segments(listOf(false, true), totals, { if (it) tr("Totals", "Totaux") else tr("Calendar", "Calendrier") }) { totals = it } }
             if (totals) Totals(gym, all) else Calendar(all, open)
         }
     }
 }
 
-private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
-private val WHOLE_DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH)
+private val MONTH get() = dates("MMMM yyyy")
+private val WHOLE_DAY get() = dates("EEEE d MMMM")
 
 /** One month, the last one with a session at first. Under it, the sessions of the chosen day, or of the month. */
 @Composable
@@ -106,8 +111,8 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
     val day = chosen?.let(LocalDate::parse)?.takeIf { day -> same.any { it.session.day == day } }
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item("month") {
-            val total = same.groupBy { it.session.sport }.toSortedMap().map { (sport, done) -> count(done.size, sport.one) }.joinToString(" · ").ifEmpty { "Nothing done" }
-            Steps(month.format(MONTH), total, "Month before", "Month after", slides)
+            val total = same.groupBy { it.session.sport }.toSortedMap().map { (sport, done) -> count(done.size, sport.one) }.joinToString(" · ").ifEmpty { tr("Nothing done", "Rien de fait") }
+            Steps(month.format(MONTH).capital(), total, tr("Month before", "Mois précédent"), tr("Month after", "Mois suivant"), slides)
         }
         item("calendar") {
             Slides(slides) { ago -> MonthCalendar(last.minusMonths(ago.toLong())) { here ->
@@ -131,17 +136,19 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
         }
         if (day != null) item("day") {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                OneLine(day.format(WHOLE_DAY), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, align = TextAlign.Start)
-                TextButton({ chosen = null }) { Text("Whole month") }
+                OneLine(day.format(WHOLE_DAY).capital(), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, align = TextAlign.Start)
+                TextButton({ chosen = null }) { Text(tr("Whole month", "Tout le mois")) }
             }
         }
         items(if (day == null) same else same.filter { it.session.day == day }.asReversed(), key = { it.session.id }) { PastCard(it) { open(it.session.id) } }
     }
 }
 
-private val Sport.one get() = if (this == Sport.GYM) "workout" else name.lowercase()
+private val Sport.one get() = when (this) { Sport.GYM -> tr("workout", "séance"); Sport.RUN -> tr("run", "course"); Sport.SWIM -> tr("swim", "nage") }
 
-private val PastSession.title get() = run?.title ?: session.name
+/** The name of a session as it is told: the names given by the app itself are stored in English. */
+fun sessionName(stored: String) = when (stored) { RUN_NAME -> tr("Run", "Course"); SWIM_NAME -> tr("Swim", "Nage"); FREE_WORKOUT -> tr("Free workout", "Séance libre"); else -> stored }
+private val PastSession.title get() = run?.title ?: sessionName(session.name)
 
 @Composable
 private fun PastCard(past: PastSession, open: () -> Unit) {

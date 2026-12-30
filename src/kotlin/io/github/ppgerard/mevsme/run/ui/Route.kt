@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.run.Track
 import io.github.ppgerard.mevsme.run.flat
 import io.github.ppgerard.mevsme.run.points
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.watch.distance
 
 /** The shape of the route on an empty ground, north up, [inside] the edges, with its kilometres and its scale: what shows without a map. */
@@ -34,7 +35,7 @@ fun Route(track: Track, inside: PaddingValues, modifier: Modifier) {
     val label = MaterialTheme.typography.labelMedium.copy(color = colors.onSurfaceVariant)
     val bold = label.copy(color = colors.onSurface, fontWeight = FontWeight.Bold)
     if (route.isEmpty()) return
-    Canvas(modifier.semantics { contentDescription = "Route of the run" }) {
+    Canvas(modifier.semantics { contentDescription = tr("Route of the run", "Tracé de la course") }) {
         val left = inside.calculateStartPadding(layoutDirection).toPx()
         val top = inside.calculateTopPadding().toPx()
         val wide = size.width - left - inside.calculateEndPadding(layoutDirection).toPx()

@@ -2,6 +2,7 @@ package io.github.ppgerard.mevsme.watch
 
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.gym.monday
+import io.github.ppgerard.mevsme.tr
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 import java.time.ZoneId
@@ -35,8 +36,8 @@ class Activity(private val messages: List<FitMessage>, val session: FitMessage) 
 fun readActivity(bytes: ByteArray): Activity {
     val messages = readFit(bytes)
     val sessions = messages.filter { it.kind == SESSION }
-    if (sessions.isEmpty()) throw UnreadableFile("it holds no activity")
-    return Activity(messages, sessions.singleOrNull() ?: throw UnreadableFile("it holds several activities"))
+    if (sessions.isEmpty()) throw UnreadableFile(tr("it holds no activity", "il ne contient aucune activité"))
+    return Activity(messages, sessions.singleOrNull() ?: throw UnreadableFile(tr("it holds several activities", "il contient plusieurs activités")))
 }
 
 /** The total of the watch when it is near the computed one, or when nothing could be computed. */

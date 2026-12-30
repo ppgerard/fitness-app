@@ -53,9 +53,12 @@ import io.github.ppgerard.mevsme.body.GOALS
 import io.github.ppgerard.mevsme.body.Goal
 import io.github.ppgerard.mevsme.body.Relapse
 import io.github.ppgerard.mevsme.body.Streak
+import io.github.ppgerard.mevsme.body.reason
 import io.github.ppgerard.mevsme.body.days
+import io.github.ppgerard.mevsme.capital
 import io.github.ppgerard.mevsme.data.AppDatabase
-import io.github.ppgerard.mevsme.gym.ui.count
+import io.github.ppgerard.mevsme.dates
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayCell
 import io.github.ppgerard.mevsme.ui.LocalToday
@@ -73,20 +76,18 @@ import io.github.ppgerard.mevsme.ui.rememberSlides
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+private val MONTH get() = dates("MMMM yyyy")
 
 /** "3 days to 2 weeks". */
-val Streak.toNext get() = "${(next.days - now).days()} to ${next.name}"
+val Streak.toNext get() = tr("${(next.days - now).days()} to ${next.name}", "${next.name} dans ${(next.days - now).days()}")
 
 /** In the section Body: the days, the next goal, and the way to the rest. */
 @Composable
 fun NoFapBlock(relapses: List<Relapse>, open: () -> Unit, openUrge: () -> Unit) = Block("No fap", null, R.drawable.ic_shield) {
     val today = LocalToday.current
     val streak = remember(relapses, today) { if (relapses.isEmpty()) null else Streak(relapses, today) }
-    if (streak == null) Text("Count your days, and get help when it is hard.", Modifier.padding(top = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+    if (streak == null) Text(tr("Count your days, and get help when it is hard.", "Compte tes jours, et trouve de l'aide quand c'est dur."), Modifier.padding(top = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant)
     else Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         DaysRing(streak, large = false)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -95,8 +96,8 @@ fun NoFapBlock(relapses: List<Relapse>, open: () -> Unit, openUrge: () -> Unit) 
         }
     }
     Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(12.dp)) {
-        Button(open, Modifier.weight(1f)) { Text(if (streak == null) "Start" else "Open") }
-        if (streak != null) OutlinedButton(openUrge, Modifier.weight(1f)) { OneLine("I feel an urge") }
+        Button(open, Modifier.weight(1f)) { Text(if (streak == null) tr("Start", "Commencer") else tr("Open", "Ouvrir")) }
+        if (streak != null) OutlinedButton(openUrge, Modifier.weight(1f)) { OneLine(tr("I feel an urge", "J'ai une envie")) }
     }
 }
 
@@ -106,11 +107,11 @@ private fun DaysRing(streak: Streak, large: Boolean) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val part by animateFloatAsState(if (shown) streak.now.toFloat() / streak.next.days else 0f, tween(700))
-    Box(Modifier.clearAndSetSemantics { contentDescription = "${streak.now.days()} since the last relapse, ${streak.last.long()}" }) {
+    Box(Modifier.clearAndSetSemantics { contentDescription = tr("${streak.now.days()} since the last relapse, ${streak.last.long()}", "${streak.now.days()} depuis la dernière rechute, ${streak.last.long()}") }) {
         Ring(part, if (large) 204.dp else 76.dp, if (large) 16.dp else 8.dp) {
             Column(Modifier.padding(if (large) 28.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 OneLine("${streak.now}", style = if (large) MaterialTheme.typography.displayLarge.let { it.copy(fontSize = it.fontSize * 1.4f, lineHeight = it.lineHeight * 1.3f) } else MaterialTheme.typography.headlineMedium)
-                if (large) OneLine(if (streak.now == 1) "day" else "days", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
+                if (large) OneLine(if (streak.now == 1) tr("day", "jour") else tr("days", "jours"), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -127,13 +128,13 @@ fun NoFapScreen(db: AppDatabase, write: Write, back: () -> Unit, openUrge: () ->
     val streak = remember(relapses, today) { if (relapses.isEmpty()) null else Streak(relapses, today) }
     Page("No fap", back) { padding ->
         Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
-            if (streak == null) Block("Your first day", "Start from today. If you already hold for some time, choose the day of your last relapse in the calendar below, and log it: your days count from there.", R.drawable.ic_shield) {
-                Button({ write { db.body().save(Relapse(today)) } }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Start today") }
+            if (streak == null) Block(tr("Your first day", "Ton premier jour"), tr("Start from today. If you already hold for some time, choose the day of your last relapse in the calendar below, and log it: your days count from there.", "Commence aujourd'hui. Si tu tiens déjà depuis un moment, choisis le jour de ta dernière rechute dans le calendrier plus bas, et note-la : tes jours comptent à partir de là."), R.drawable.ic_shield) {
+                Button({ write { db.body().save(Relapse(today)) } }, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(tr("Start today", "Commencer aujourd'hui")) }
             } else {
                 Days(streak, settings.urgesHeld)
-                Button(openUrge, Modifier.fillMaxWidth().height(52.dp)) { Text("I feel an urge") }
+                Button(openUrge, Modifier.fillMaxWidth().height(52.dp)) { Text(tr("I feel an urge", "J'ai une envie")) }
             }
-            Reason(settings.noFapReason) { text -> write { db.settings().edit { it.copy(noFapReason = text) } } }
+            Reason(settings.reason) { text -> write { db.settings().edit { it.copy(noFapReason = text) } } }
             if (streak != null) Goals(streak)
             RelapseCalendar(relapses, today, write, db)
         }
@@ -148,9 +149,9 @@ private fun Days(streak: Streak, urges: Int) = Surface(Modifier.fillMaxWidth(), 
         Text(streak.message, Modifier.padding(16.dp, 4.dp), MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Stats(
             listOfNotNull(
-                Stat(if (streak.isRecord) "Longest: now" else "Longest", streak.longest.days()),
-                if (streak.recent > 0) Stat("Held, of the last ${streak.recent}", streak.held.days()) else null,
-                if (urges > 0) Stat(if (urges == 1) "Urge held" else "Urges held", "$urges") else null,
+                Stat(if (streak.isRecord) tr("Longest: now", "Record : en cours") else tr("Longest", "Record"), streak.longest.days()),
+                if (streak.recent > 0) Stat(tr("Held, of the last ${streak.recent}", "Sur ${streak.recent} jours"), streak.held.days()) else null,
+                if (urges > 0) Stat(if (urges == 1) tr("Urge held", "Envie tenue") else tr("Urges held", "Envies tenues"), "$urges") else null,
             ), Modifier.padding(top = 18.dp),
         )
     }
@@ -158,7 +159,7 @@ private fun Days(streak: Streak, urges: Int) = Surface(Modifier.fillMaxWidth(), 
 
 /** What was reached once stays, even after a relapse: a full disc with a check mark. The next one is a ring that fills up. */
 @Composable
-private fun Goals(streak: Streak) = Block("Goals", "What you reached stays yours, even after a relapse.", R.drawable.ic_trophy) {
+private fun Goals(streak: Streak) = Block(tr("Goals", "Objectifs"), tr("What you reached stays yours, even after a relapse.", "Ce que tu as atteint reste à toi, même après une rechute."), R.drawable.ic_trophy) {
     // After a year, the last one shown is the next year.
     val goals = if (streak.next in GOALS) GOALS else GOALS.drop(1) + streak.next
     Column(Modifier.padding(top = 14.dp), Arrangement.spacedBy(14.dp)) { goals.chunked(3).forEach { line -> Row { line.forEach { goal -> GoalMark(goal, streak, Modifier.weight(1f)) } } } }
@@ -169,7 +170,7 @@ private fun GoalMark(goal: Goal, streak: Streak, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val reached = goal.days <= streak.longest
     val isNext = goal == streak.next
-    Column(modifier.clearAndSetSemantics { contentDescription = "${goal.name}: " + if (reached) "reached" else if (isNext) "next" else "to come" }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+    Column(modifier.clearAndSetSemantics { contentDescription = "${goal.name}: " + if (reached) tr("reached", "atteint") else if (isNext) tr("next", "le prochain") else tr("to come", "à venir") }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
         if (reached) Box(Modifier.size(52.dp).background(colors.primary, CircleShape), Alignment.Center) { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(28.dp), colors.onPrimary) }
         else Ring(if (isNext) streak.now.toFloat() / goal.days else 0f, 52.dp, 5.dp) { OneLine("${goal.days}", Modifier.width(32.dp), colors.onSurfaceVariant, MaterialTheme.typography.labelLarge) }
         OneLine(goal.name, color = if (reached || isNext) colors.onSurface else colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall.let { if (isNext) it.copy(fontWeight = FontWeight.Bold) else it })
@@ -190,20 +191,20 @@ private fun RelapseCalendar(relapses: List<Relapse>, today: LocalDate, write: Wr
     val first = days.minOrNull()
     val held = { day: LocalDate -> first != null && day > first && day <= today && day !in days }
     val month = now.minusMonths(slides.ago.toLong())
-    Steps(month.format(MONTH), (1..month.lengthOfMonth()).count { held(month.atDay(it)) }.let { "${it.days()} held" }, "Month before", "Month after", slides)
+    Steps(month.format(MONTH).capital(), (1..month.lengthOfMonth()).count { held(month.atDay(it)) }.let { tr("${it.days()} held", "${it.days()} tenus") }, tr("Month before", "Mois précédent"), tr("Month after", "Mois suivant"), slides)
     Slides(slides) { ago -> MonthCalendar(now.minusMonths(ago.toLong()), gap = 0.dp) { day ->
         val relapse = day in days
         DayCell(
-            day, if (day > today) null else if (relapse) "relapse" else if (held(day)) "held" else "nothing logged", day == chosen, day == today,
+            day, if (day > today) null else if (relapse) tr("relapse", "rechute") else if (held(day)) tr("held", "tenu") else tr("nothing logged", "rien de noté"), day == chosen, day == today,
             if (held(day)) colors.onPrimary else colors.onSurfaceVariant, held(day), { chosen = day },
         ) {
             if (relapse) Canvas(Modifier.size(30.dp)) { drawCircle(colors.outline, (size.width - 2.dp.toPx()) / 2, style = Stroke(2.dp.toPx())) }
             if (held(day)) Chain(starts = day.dayOfWeek == DayOfWeek.MONDAY || day.dayOfMonth == 1 || !held(day.minusDays(1)), ends = day.dayOfWeek == DayOfWeek.SUNDAY || day.dayOfMonth == day.lengthOfMonth() || !held(day.plusDays(1)))
         }
     } }
-    val name = if (chosen == today) "today" else "on ${chosen.long()}"
-    if (chosen in days) OutlinedButton({ write { db.body().delete(Relapse(chosen)) } }, Modifier.fillMaxWidth()) { Text("Remove the relapse $name") }
-    else OutlinedButton({ write { db.body().save(Relapse(chosen)) } }, Modifier.fillMaxWidth()) { Text("Log a relapse $name") }
+    val name = if (chosen == today) tr("today", "d'aujourd'hui") else tr("on ${chosen.long()}", "du ${chosen.long()}")
+    if (chosen in days) OutlinedButton({ write { db.body().delete(Relapse(chosen)) } }, Modifier.fillMaxWidth()) { Text(tr("Remove the relapse $name", "Retirer la rechute $name")) }
+    else OutlinedButton({ write { db.body().save(Relapse(chosen)) } }, Modifier.fillMaxWidth()) { Text(tr("Log a relapse $name", "Noter une rechute $name")) }
 }
 
 /** One link of the chain, round where the chain [starts] and [ends]. */
@@ -218,12 +219,12 @@ private fun Chain(starts: Boolean, ends: Boolean) {
     }
 }
 
-/** Your own words, large. They are written on the spot. */
+/** The reason, large. It is changed on the spot. */
 @Composable
-private fun Reason(now: String, save: (String) -> Unit) = Block("Why I do it", if (now.isEmpty()) "Write your reason. You will read it again here, and when it is hard." else null, R.drawable.ic_heart) {
+private fun Reason(now: String, save: (String) -> Unit) = Block(tr("Why I do it", "Pourquoi je le fais"), tr("You also read it when it is hard. Put it in your own words.", "Tu la relis aussi quand c'est dur. Dis-la avec tes mots."), R.drawable.ic_heart) {
     var writing by rememberSaveable { mutableStateOf(false) }
     var text by rememberSaveable(now) { mutableStateOf(now) }
-    if (writing) OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("In your own words") }, minLines = 2, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-    else if (now.isNotEmpty()) Text(now, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge)
-    TextButton({ if (writing) save(text.trim()); writing = !writing }, Modifier.align(Alignment.End)) { Text(if (writing) "Save" else if (now.isEmpty()) "Write it" else "Change") }
+    if (writing) OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(tr("In your own words", "Avec tes mots")) }, minLines = 2, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+    else Text(now, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge)
+    TextButton({ if (writing) save(text.trim()); writing = !writing }, Modifier.align(Alignment.End)) { Text(if (writing) tr("Save", "Enregistrer") else tr("Change", "Modifier")) }
 }

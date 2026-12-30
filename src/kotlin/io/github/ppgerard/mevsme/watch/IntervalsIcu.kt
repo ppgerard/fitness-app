@@ -1,13 +1,10 @@
 package io.github.ppgerard.mevsme.watch
 
+import io.github.ppgerard.mevsme.ask
+import io.github.ppgerard.mevsme.tr
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
-import java.util.Base64
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 
@@ -40,32 +37,21 @@ class IntervalsIcu(private val key: String, private val address: String = "https
 
     /** The file as the watch wrote it. The website sends it compressed. */
     suspend fun file(id: String): ByteArray {
-        val file = read("/api/v1/activity/$id/file") ?: throw UnreadableFile("the website does not have it")
+        val file = read("/api/v1/activity/$id/file") ?: throw UnreadableFile(tr("the website does not have it", "le site ne l'a pas"))
         if (file.size < 2 || file[0] != 0x1f.toByte() || file[1] != 0x8b.toByte()) return file
-        return try { unpacked(file) } catch (_: IOException) { throw UnreadableFile("the file is damaged") }
+        return try { unpacked(file) } catch (_: IOException) { throw UnreadableFile(tr("the file is damaged", "le fichier est abîmé")) }
     }
 
     /** Null when there is nothing at this place. */
-    private suspend fun read(path: String): ByteArray? = withContext(Dispatchers.IO) {
-        val connection = URL(address + path).openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 30_000
-            connection.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString("API_KEY:$key".toByteArray()))
-            connection.setRequestProperty("User-Agent", "Android") // else the model of the phone
-            when (val code = connection.responseCode) {
-                200 -> connection.inputStream.use { it.readAtMost(LARGEST) }
-                404 -> null
-                401 -> throw WebsiteProblem("intervals.icu refuses the key.", isKeyRefused = true)
-                429 -> throw WebsiteProblem("intervals.icu asks to wait: too many files at once.")
-                else -> throw WebsiteProblem("intervals.icu does not answer as expected ($code).")
-            }
-        } catch (_: IOException) {
-            throw WebsiteProblem("No connection to intervals.icu.")
-        } finally {
-            connection.disconnect()
+    private suspend fun read(path: String): ByteArray? {
+        val (code, page) = try { ask(address + path, "API_KEY:$key") } catch (_: IOException) { throw WebsiteProblem(tr("No connection to intervals.icu.", "Pas de connexion à intervals.icu.")) }
+        return when (code) {
+            200, 404 -> page
+            401 -> throw WebsiteProblem(tr("intervals.icu refuses the key.", "intervals.icu refuse la clé."), isKeyRefused = true)
+            429 -> throw WebsiteProblem(tr("intervals.icu asks to wait: too many files at once.", "intervals.icu demande d'attendre : trop de fichiers à la fois."))
+            else -> throw WebsiteProblem(tr("intervals.icu does not answer as expected ($code).", "intervals.icu ne répond pas comme prévu ($code)."))
         }
     }
 }
 
-private const val STRANGE = "intervals.icu gave a list that the app cannot read."
+private val STRANGE get() = tr("intervals.icu gave a list that the app cannot read.", "intervals.icu a donné une liste que l'application ne sait pas lire.")

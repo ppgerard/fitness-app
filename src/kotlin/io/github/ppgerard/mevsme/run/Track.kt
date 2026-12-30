@@ -1,5 +1,6 @@
 package io.github.ppgerard.mevsme.run
 
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.watch.Activity
 import io.github.ppgerard.mevsme.watch.EVENT
 import io.github.ppgerard.mevsme.watch.FIT_EPOCH
@@ -177,7 +178,7 @@ fun readRun(activity: Activity, phone: ZoneId): Track {
         }
     }
     val begin = minOf(session[2]?.toLong() ?: Long.MAX_VALUE, readings.keys.firstOrNull() ?: Long.MAX_VALUE)
-    if (readings.size < 2) throw UnreadableFile("it holds no measure")
+    if (readings.size < 2) throw UnreadableFile(tr("it holds no measure", "il ne contient aucune mesure"))
     val distances = distances(readings)
     // The heart rate and the steps are not written at each second: the last value holds until the next one.
     val hearts = held(readings) { it.heart }

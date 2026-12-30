@@ -24,10 +24,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.language
 import io.github.ppgerard.mevsme.run.VMA_DAYS
 import io.github.ppgerard.mevsme.run.Vma
 import io.github.ppgerard.mevsme.run.distanceName
 import io.github.ppgerard.mevsme.run.vma
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.OneLine
@@ -36,11 +38,10 @@ import io.github.ppgerard.mevsme.ui.RunTheme
 import io.github.ppgerard.mevsme.ui.Total
 import io.github.ppgerard.mevsme.ui.long
 import io.github.ppgerard.mevsme.watch.clock
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** "15.4 km/h". */
-fun speed(kmh: Double): String = String.format(Locale.ROOT, "%.1f km/h", kmh)
+fun speed(kmh: Double): String = String.format(language.locale, "%.1f km/h", kmh)
 
 /** The VMA today, or null when nothing tells it. */
 @Composable
@@ -51,39 +52,39 @@ fun rememberVma(db: AppDatabase): Vma? {
     return remember(runs, efforts) { vma(runs, efforts) }
 }
 
-private const val HOW = "For a true one: in a run, cover as much as you can in 6 minutes, then open that run here and mark it as a test."
+private val HOW get() = tr("For a true one: in a run, cover as much as you can in 6 minutes, then open that run here and mark it as a test.", "Pour une vraie valeur : pendant une course, parcours le plus de distance possible en 6 minutes, puis ouvre cette course ici et marque-la comme un test.")
 
 /** The VMA, where it comes from, and the way to the paces. */
 @Composable
-fun VmaBlock(vma: Vma?, openRun: (Long) -> Unit, openPaces: () -> Unit) = Block("VMA", "Your speed at the maximum of oxygen.", R.drawable.ic_bolt) {
+fun VmaBlock(vma: Vma?, openRun: (Long) -> Unit, openPaces: () -> Unit) = Block("VMA", tr("Your speed at the maximum of oxygen.", "Ta vitesse maximale aérobie."), R.drawable.ic_bolt) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     if (vma == null) { Text(HOW, Modifier.padding(top = 8.dp)); return@Block }
     Numbers(vma)
     Text(vma.origin, Modifier.padding(top = 12.dp))
-    if (!vma.isTest) Text("Too low if you did not run it all out. $HOW", Modifier.padding(top = 4.dp), muted, style = MaterialTheme.typography.bodySmall)
+    if (!vma.isTest) Text(tr("Too low if you did not run it all out. $HOW", "Trop basse si tu n'as pas couru à fond. $HOW"), Modifier.padding(top = 4.dp), muted, style = MaterialTheme.typography.bodySmall)
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Button(openPaces) { Text("Paces") }
-        TextButton({ openRun(vma.from.sessionId) }) { Text("Open the run") }
+        Button(openPaces) { Text(tr("Paces", "Allures")) }
+        TextButton({ openRun(vma.from.sessionId) }) { Text(tr("Open the run", "Ouvrir la course")) }
     }
 }
 
 @Composable
 private fun Numbers(vma: Vma) = Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
     // An estimate says so in its value: it is never read as a test.
-    Total(if (vma.isTest) "VMA, from a test" else "VMA, estimated", if (vma.isTest) speed(vma.kmh) else "≈ " + speed(vma.kmh))
+    Total(if (vma.isTest) tr("VMA, from a test", "VMA, d'après un test") else tr("VMA, estimated", "VMA, estimée"), if (vma.isTest) speed(vma.kmh) else "≈ " + speed(vma.kmh))
     Total("VO2max, ml/kg/min", "≈ ${vma.vo2max.roundToInt()}")
 }
 
-private val Vma.origin get() = if (isTest) "6-minute test: ${from.metres} m, ${from.day.long()}." else "From ${distanceName(from.metres)} in ${clock(from.seconds)}, ${from.day.long()}."
+private val Vma.origin get() = if (isTest) tr("6-minute test: ${from.metres} m, ${from.day.long()}.", "Test de 6 minutes : ${from.metres} m, ${from.day.long()}.") else tr("From ${distanceName(from.metres)} in ${clock(from.seconds)}, ${from.day.long()}.", "D'après ${distanceName(from.metres)} en ${clock(from.seconds)}, ${from.day.long()}.")
 
 /** The times at each part of the VMA. */
 @Composable
 fun PacesScreen(db: AppDatabase, back: () -> Unit) = RunTheme {
     val vma = rememberVma(db)
-    Page("Interval paces", back) { padding ->
+    Page(tr("Interval paces", "Allures de fractionné"), back) { padding ->
         if (vma != null) Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
             Block("VMA", null, R.drawable.ic_bolt) { Numbers(vma); Text(vma.origin, Modifier.padding(top = 12.dp)) }
-            Block("Time for a distance", "At each part of your VMA.", R.drawable.ic_pace) {
+            Block(tr("Time for a distance", "Temps pour une distance"), tr("At each part of your VMA.", "À chaque pourcentage de ta VMA."), R.drawable.ic_pace) {
                 val lines = (120 downTo 60 step 5).map { percent -> listOf("$percent%") + listOf(200.0, 400.0, 1000.0).map { clock(vma.seconds(it, percent / 100.0)) } + speed(vma.kmh * percent / 100).removeSuffix(" km/h") }
                 Line(listOf("", "200 m", "400 m", "1 km", "km/h"), Modifier.padding(top = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                 lines.forEachIndexed { i, line -> Line(line, if (line.first() == "100%") Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.small) else Modifier, bold = lines[i].first() == "100%") }
