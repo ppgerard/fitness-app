@@ -86,4 +86,18 @@ class SettingsScreenTest : ScreenTest() {
         waitFor("Allow the notifications")
         screen.onNodeWithText("Notifications").performScrollTo().assertIsDisplayed()
     }
+
+    @Test fun `every licence can be read in the app`() {
+        tapIcon("Settings")
+        waitFor("About")
+        screen.onNodeWithText("Licences").performScrollTo().performClick()
+        val files = ApplicationProvider.getApplicationContext<Context>().assets.list("licences")!!.toSet()
+        assertEquals(files, Licence.entries.map { it.file }.toSet())
+        Licence.entries.forEach {
+            tap(it.label)
+            waitFor(hasText("Copyright", substring = true) or hasText("Apache License", substring = true))
+            tapIcon("Back")
+            waitFor(it.used)
+        }
+    }
 }

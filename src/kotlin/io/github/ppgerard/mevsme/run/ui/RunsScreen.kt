@@ -35,7 +35,7 @@ import io.github.ppgerard.mevsme.watch.ui.RUNS
 val Run.icon get() = if (isTrail) R.drawable.ic_trail else R.drawable.ic_run
 
 @Composable
-fun RunsScreen(db: AppDatabase, import: WatchImport, write: Write, frame: Frame, setUp: () -> Unit, tell: () -> Unit, open: (Long) -> Unit, openPaces: () -> Unit) {
+fun RunsScreen(db: AppDatabase, import: WatchImport, write: Write, frame: Frame, setUp: (() -> Unit)?, tell: () -> Unit, open: (Long) -> Unit, openPaces: () -> Unit) {
     val runs by remember { db.run().observeRuns() }.collectAsState(null)
     OutingsScreen(RUNS, runs, import, frame, setUp, tell, { RunTheme(it) }, { Progress(db, it, write, open, openPaces) }) { past ->
         val run = past.run

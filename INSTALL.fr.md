@@ -1,0 +1,48 @@
+# Installer MeVsMe
+
+[In English](INSTALL.md)
+
+Il te faut un téléphone avec Android 8.0 ou plus récent. Il n'y a pas de version iPhone. L'application est en anglais pour l'instant ; le français arrive.
+
+## Installer
+1. Sur le téléphone, ouvre la [dernière version](https://github.com/ppgerard/fitness-app/releases/latest). Sous « Assets », touche le fichier qui finit par `.apk`.
+2. Ouvre le fichier une fois téléchargé. Android demande si ton navigateur peut installer des applications : autorise-le, reviens en arrière et touche Installer.
+3. Android peut avertir que l'application ne vient pas du Play Store. C'est normal pour une application partagée directement. Ne l'installe que depuis cette page.
+
+Si le téléphone refuse :
+- **Samsung** : désactive Paramètres > Sécurité et confidentialité > Blocage automatique, installe, puis réactive-le.
+- **« Applications de développeurs non validés »** : certains pays demandent ce réglage, et d'autres suivront en 2027. Android fait attendre 24 heures la première fois. [Google l'explique ici](https://support.google.com/android/answer/17588095?hl=fr).
+
+## Premiers pas
+- Autorise les notifications : elles montrent le repos entre deux séries sur l'écran verrouillé.
+- Dans les réglages (en haut à droite), choisis kg ou lb, et cache les onglets dont tu n'as pas besoin.
+- **Musculation** : crée une routine et ses séances (« Create a routine »), ou commence une séance vide (« Start an empty workout »). Une soixantaine d'exercices sont déjà là, et tu peux ajouter les tiens.
+- **Course et natation** : voir plus bas.
+
+**Xiaomi, Redmi et POCO** : ces téléphones peuvent arrêter une application quand l'écran est éteint. Si le téléphone ne vibre pas à la fin d'un repos, ouvre Paramètres > Applications > Gérer les applications > MeVsMe,
+active « Démarrage automatique », et règle l'économie de batterie sur « Aucune restriction ». Les noms changent un peu d'une version à l'autre.
+
+## Ajouter tes courses et tes nages
+L'application lit le fichier FIT que ta montre enregistre. Seules les nages en piscine sont lues.
+- **Suunto** : dans l'application Suunto, ouvre l'activité, puis les trois points, et exporte le fichier FIT. Partage-le avec MeVsMe.
+- **Garmin** : sur le site Garmin Connect, ouvre l'activité, puis la roue dentée, et choisis l'export du fichier d'origine (« Export Original »). Décompresse le fichier, puis dans MeVsMe touche « Add » et choisis le fichier `.fit`.
+- **Autres montres** : tout fichier FIT devrait marcher. Dis-le-nous si ce n'est pas le cas.
+- **Sans montre** : touche « Add », puis « Enter by hand ».
+
+## Mettre à jour
+Installe la nouvelle version par-dessus l'ancienne : tes données restent. L'application ne prévient pas quand une nouvelle version sort. Dans Settings > About, tu vois la tienne, et un bouton ouvre la page de la dernière.
+
+**Ne désinstalle jamais l'application pour la mettre à jour : cela efface tes données.**
+
+## Tes données
+Tout reste sur ton téléphone, et personne d'autre ne peut le voir. Personne ne peut donc te rendre tes données si tu perds le téléphone.
+De temps en temps, utilise Settings > Backup > Export, et garde le fichier ailleurs. Sur un nouveau téléphone, installe l'application et utilise Restore.
+
+L'application n'utilise internet que pour une chose : la carte derrière une course. Tu peux la désactiver dans les réglages.
+
+## Dis-nous ce que tu en penses
+C'est une première version, et tes remarques décident de la suite. Écris à la personne qui t'a envoyé ici, ou [ouvre une « issue »](https://github.com/ppgerard/fitness-app/issues) si tu as un compte GitHub.
+Toutes les remarques aident : ce qui n'est pas clair, ce qui manque, ce que tu n'utilises jamais. Pour un problème, donne :
+- ta version (Settings > About) et ton téléphone ;
+- ce que tu as fait, et ce qui s'est passé ;
+- une capture d'écran, s'il y a quelque chose à voir. Ne publie pas ton fichier de sauvegarde : il contient toutes tes données.

@@ -8,4 +8,4 @@ Last verified: 2026-12-29
   have no effect on it. The alarm clock is kept for when the service is stopped. It works on this phone (2026-12-29).
 - The lock screen shows the time left, on this phone too. If it does not on another Xiaomi: there is a switch per app for notifications on the lock screen, and others for the start in the background ("Autostart")
   and the battery ("No restrictions"). The app cannot read these switches, so it does not speak of them; its own settings show a link only when its notifications are off.
-  The names are not checked. To say in the install notes for friends.
+  The names come from guides found on the web, not checked on the phone. `INSTALL.md` tells them.

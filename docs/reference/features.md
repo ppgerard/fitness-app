@@ -14,6 +14,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Body weight over time: one a day at most. The list and the curve are in the unit of the settings.
 - Light or dark theme: as the phone, or chosen in the settings.
 - Backup: manual export to a file, and restore from it. Once there is one, the home screen shows its age.
+- About, in the settings: the version, a link to the page of the last one (the app never looks for it by itself), and the licences of what the app contains.
 
 ### Pain and injury log
 - A pain has a body part, a side, a start date and a comment. It can be linked to a set, a workout, a run or a swim. The link says in words what it was, and stays true
@@ -70,7 +71,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Muscles are pre-filled for common exercises and editable.
 
 ## Running
-- Automatic import, once it is set up: the new runs and swims of the watch come each time the app opens, through the website intervals.icu (decision 0007).
+- Automatic import, once it is set up: the new runs and swims of the watch come each time the app opens, through the website intervals.icu (decision 0007). Not in the app given to others, until it has a sign-in page (decision 0008).
 - Import of the watch's FIT files (`../knowledge/watch-data.md`): several at once with "Add", or one shared or opened from another app. The same run twice is stored once.
 - One run, in this order: map, totals, kilometres (or laps), pace, heart rate, step rate, heart rate zones, altitude, VMA. On each curve, the average and the best stay visible.
   The step rate (steps per minute of both legs) shows on each lap and each kilometre too, and the length of a step in the totals.

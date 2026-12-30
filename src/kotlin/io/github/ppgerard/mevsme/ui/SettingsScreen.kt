@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -52,10 +53,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+private const val LAST_VERSION = "https://github.com/ppgerard/fitness-app/releases/latest"
 private val THEMES = mapOf(Theme.PHONE to "Auto", Theme.LIGHT to "Light", Theme.DARK to "Dark")
 
 @Composable
-fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected: Boolean, setUp: () -> Unit) {
+fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected: Boolean, setUp: (() -> Unit)?, openLicences: () -> Unit) {
     val stored by remember { db.settings().observe() }.collectAsState(null)
     val settings = stored ?: Settings()
     Page("Settings", back) { padding ->
@@ -70,7 +72,7 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected:
             if (Tab.RUNNING !in settings.hidden) Block("Map behind a run", "The area of the run is downloaded from openfreemap.org, which then sees where it is. The route itself stays on the phone.") {
                 Choice(R.drawable.ic_map, "Show the map", settings.showMap) { show -> write { db.settings().edit { it.copy(showMap = show) } } }
             }
-            if (!settings.hidden.containsAll(listOf(Tab.RUNNING, Tab.SWIMMING))) Block("Automatic import", "The new runs and swims of your watch, each time the app opens. They come through intervals.icu, a free website.") {
+            if (setUp != null && !settings.hidden.containsAll(listOf(Tab.RUNNING, Tab.SWIMMING))) Block("Automatic import", "The new runs and swims of your watch, each time the app opens. They come through intervals.icu, a free website.") {
                 OutlinedButton(setUp, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(if (isConnected) "Connected" else "Set it up") }
             }
             if (Tab.BODY !in settings.hidden) Block("No fap tracker", "In the section Body: the days since the last relapse, and the calendar of them all.") {
@@ -78,6 +80,7 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected:
             }
             RestAlertBlock()
             BackupBlock(db, settings, write)
+            AboutBlock(openLicences)
         }
     }
 }
@@ -145,6 +148,20 @@ private fun BackupBlock(db: AppDatabase, settings: Settings, write: Write) {
     }
     if (goingBack) ConfirmDialog("Undo the last restore?", "The data you had before it comes back. What you logged since is lost. The app restarts.", "Undo", { goingBack = false }) {
         attempt { backup.goBack(); context.restart() }
+    }
+}
+
+/** The app does not look for new versions by itself: this page tells which one it is, and where the last one is. */
+@Composable
+private fun AboutBlock(openLicences: () -> Unit) {
+    val context = LocalContext.current
+    val links = LocalUriHandler.current
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    Block("About", "Version $version. To update, install the last version over this one: your data stays. Do not uninstall the app, that deletes your data.") {
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
+            OutlinedButton({ links.openUri(LAST_VERSION) }, Modifier.weight(1f)) { OneLine("Last version") }
+            OutlinedButton(openLicences, Modifier.weight(1f)) { OneLine("Licences") }
+        }
     }
 }
 
