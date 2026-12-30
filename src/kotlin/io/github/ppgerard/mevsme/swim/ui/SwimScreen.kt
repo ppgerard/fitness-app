@@ -115,7 +115,7 @@ private fun Sets(sets: List<SwimSet>) = Block("Sets", null, R.drawable.ic_flag) 
         }
     Column(Modifier.padding(top = 12.dp)) {
         line("swum", "time", "rest", muted) { OneLine("pace /100 m", Modifier.padding(start = 10.dp), muted, style) }
-        sets.forEach { set -> line(swum(set.metres), clock(set.seconds), set.rest?.let(::clock) ?: "–", Color.Unspecified) { SpeedBar(clock(set.pace), (fastest.pace / set.pace).toFloat(), set === fastest) } }
+        sets.forEach { set -> line(swum(set.metres), clock(set.seconds), set.rest?.let(::clock) ?: "–", Color.Unspecified) { SpeedBar(clock(set.pace), (fastest.pace / set.pace).toFloat(), "fastest set".takeIf { set === fastest }) } }
     }
 }
 

@@ -200,13 +200,17 @@ fun Bar(label: String, part: Float, value: String, labelWidth: Dp = 100.dp, valu
     }
 }
 
-/** A speed from 0 to the best one, with what it is written on it. The [best] one is darker (lighter in the dark theme), and full. */
+/** A speed from 0 to the best one, with what it is written on it. The best one is darker (lighter in the dark theme), full, and says what it is: its [title]. */
 @Composable
-fun SpeedBar(text: String, share: Float, best: Boolean) {
+fun SpeedBar(text: String, share: Float, title: String?) {
     val colors = MaterialTheme.colorScheme
+    val best = title != null
     val part = share.coerceIn(0f, 1f)
     Box(contentAlignment = Alignment.CenterStart) {
         Box(Modifier.fillMaxWidth(part).height(26.dp).background(if (best) colors.primary else colors.primaryContainer, RoundedCornerShape(8.dp)))
-        Text(text, Modifier.padding(start = 10.dp), if (best) colors.onPrimary else if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(text, color = if (best) colors.onPrimary else if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            if (title != null) OneLine(title, Modifier.weight(1f), colors.onPrimary, MaterialTheme.typography.bodySmall, TextAlign.End)
+        }
     }
 }
