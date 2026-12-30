@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.count
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.MAX_SETS
@@ -60,6 +61,7 @@ import io.github.ppgerard.mevsme.gym.places
 import io.github.ppgerard.mevsme.gym.removed
 import io.github.ppgerard.mevsme.gym.setsChanged
 import io.github.ppgerard.mevsme.gym.toPlan
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.Empty
@@ -77,10 +79,10 @@ fun rememberEditing(unlocked: Boolean) = rememberSaveable { mutableStateOf(unloc
 
 @Composable
 fun EditButton(editing: Boolean, change: (Boolean) -> Unit) {
-    if (editing) Button({ change(false) }, Modifier.padding(end = 12.dp)) { Text("Done") }
+    if (editing) Button({ change(false) }, Modifier.padding(end = 12.dp)) { Text(tr("Done", "Terminé")) }
     else TextButton({ change(true) }) {
         Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(18.dp))
-        Text("Edit", Modifier.padding(start = 6.dp))
+        Text(tr("Edit", "Modifier"), Modifier.padding(start = 6.dp))
     }
 }
 
@@ -132,35 +134,35 @@ fun WorkoutScreen(
     val drop: (Int) -> Unit = { block -> order.indexOf(block).let { to -> if (to != block) change { it.moved(block, to) } } }
 
     Page(
-        if (editing) "Edit workout" else name, leave, actions = { if (editing) Button(save, Modifier.padding(end = 12.dp)) { Text("Save") } else EditButton(false) { editing = it } },
-        button = { if (editing) BigButton("Exercises", "Add exercises", action = addExercises) },
+        if (editing) tr("Edit workout", "Modifier la séance") else name, leave, actions = { if (editing) Button(save, Modifier.padding(end = 12.dp)) { Text(tr("Save", "Enregistrer")) } else EditButton(false) { editing = it } },
+        button = { if (editing) BigButton(tr("Exercises", "Exercices"), tr("Add exercises", "Ajouter des exercices"), action = addExercises) },
     ) { padding ->
         LazyColumn(Modifier.padding(padding), list, PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (editing) item { NameField(name) { name = it } }
-            if (plan.isEmpty()) item { Empty(R.drawable.ic_exercises, "No exercise yet", "Add the exercises of this workout, in the order you do them.") }
+            if (plan.isEmpty()) item { Empty(R.drawable.ic_exercises, tr("No exercise yet", "Pas encore d'exercice"), tr("Add the exercises of this workout, in the order you do them.", "Ajoute les exercices de cette séance, dans l'ordre où tu les fais.")) }
             if (plan.isNotEmpty()) item { Text(plan.summary(), Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant) }
             itemsIndexed(order, key = { _, block -> block }) { place, block ->
                 ReorderableItem(drag, block) {
                     val handle: @Composable () -> Unit = {
                         if (editing) IconButton({}, Modifier.draggableHandle(onDragStopped = { drop(block) })) {
-                            Icon(painterResource(R.drawable.ic_drag), "Move ${label(place, 0, 1)}")
+                            Icon(painterResource(R.drawable.ic_drag), tr("Move ${label(place, 0, 1)}", "Déplacer ${label(place, 0, 1)}"))
                         }
                     }
                     BlockCard(plan, block, place, exercises, handle, change.takeIf { editing }, if (editing) editExercise else openExercise) { grouping = it }
                 }
             }
-            if (editing && plan.sumOf { it.size } > 1) item { OutlinedButton({ grouping = emptyList() }, Modifier.fillMaxWidth()) { Text("Make a superset") } }
+            if (editing && plan.sumOf { it.size } > 1) item { OutlinedButton({ grouping = emptyList() }, Modifier.fillMaxWidth()) { Text(tr("Make a superset", "Faire un superset")) } }
             // Under the exercises: it follows what is changed above, without moving it.
-            if (plan.isNotEmpty()) item { MuscleBlock(plan.flatten(), muscles, "Sets per muscle", onlyWorked = true) }
-            if (editing) item { DeleteButton("Delete this workout") { deleting = true } }
+            if (plan.isNotEmpty()) item { MuscleBlock(plan.flatten(), muscles, tr("Sets per muscle", "Séries par muscle"), onlyWorked = true) }
+            if (editing) item { DeleteButton(tr("Delete this workout", "Supprimer cette séance")) { deleting = true } }
         }
     }
     grouping?.let { now ->
         val places = plan.places.flatMap { block -> block.map { Candidate(it, label(it.block, it.place, block.size), exercises.getValue(plan[it.block][it.place].exerciseId).name) } }
         SupersetDialog(places, now, null, { grouping = null }) { chosen -> change { plan.grouped(now.firstOrNull(), chosen) } }
     }
-    if (leaving) ConfirmDialog("Save your changes?", "${workout.name} was changed.", "Save", { leaving = false }, "Discard", back) { save(); back() }
-    if (deleting) ConfirmDialog("Delete ${workout.name}?", "What you logged stays in your history.", "Delete", { deleting = false }) {
+    if (leaving) ConfirmDialog(tr("Save your changes?", "Enregistrer les changements ?"), tr("${workout.name} was changed.", "${workout.name} a changé."), tr("Save", "Enregistrer"), { leaving = false }, tr("Discard", "Ne pas garder"), back) { save(); back() }
+    if (deleting) ConfirmDialog(tr("Delete ${workout.name}?", "Supprimer ${workout.name} ?"), tr("What you logged stays in your history.", "Ce que tu as noté reste dans l'historique."), tr("Delete", "Supprimer"), { deleting = false }) {
         write { gym.delete(workout) }
         back()
     }
@@ -185,13 +187,13 @@ private fun BlockCard(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { rows.forEachIndexed { i, planned ->
                     if (edit == null) Row(Modifier.clip(MaterialTheme.shapes.small).clickable { openExercise(planned.exerciseId) }, Arrangement.spacedBy(8.dp)) {
                         Title(label(place, i, rows.size), exercises[planned.exerciseId]?.name.orEmpty(), Modifier.weight(1f))
-                        Text(count(planned.sets, "set"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(count(planned.sets, tr("set", "série")), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     else ExerciseRow(label(place, i, rows.size), planned, exercises[planned.exerciseId]?.name.orEmpty(), change = { by -> edit { it.setsChanged(block, i, by) } }) { close ->
                         val item: @Composable (String, () -> Unit) -> Unit = { text, action -> DropdownMenuItem({ Text(text) }, { close(); action() }) }
-                        if (superset || plan.size > 1) item(if (superset) "Edit superset" else "Make a superset", whole)
-                        item("Edit the exercise") { openExercise(planned.exerciseId) }
-                        item("Remove") { edit { it.removed(block, i) } }
+                        if (superset || plan.size > 1) item(if (superset) tr("Edit superset", "Modifier le superset") else tr("Make a superset", "Faire un superset"), whole)
+                        item(tr("Edit the exercise", "Modifier l'exercice")) { openExercise(planned.exerciseId) }
+                        item(tr("Remove", "Retirer")) { edit { it.removed(block, i) } }
                     }
                 } }
             }
@@ -219,13 +221,13 @@ private fun ExerciseRow(label: String, planned: Planned, name: String, change: (
         Column(Modifier.weight(1f)) {
             Title(label, name)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                StepButton(R.drawable.ic_minus, "Fewer sets for $label", planned.sets > 1) { change(-1) }
-                Text(count(planned.sets, "set"), Modifier.width(64.dp), textAlign = TextAlign.Center)
-                StepButton(R.drawable.ic_add, "More sets for $label", planned.sets < MAX_SETS) { change(+1) }
+                StepButton(R.drawable.ic_minus, tr("Fewer sets for $label", "Moins de séries pour $label"), planned.sets > 1) { change(-1) }
+                Text(count(planned.sets, tr("set", "série")), Modifier.width(64.dp), textAlign = TextAlign.Center)
+                StepButton(R.drawable.ic_add, tr("More sets for $label", "Plus de séries pour $label"), planned.sets < MAX_SETS) { change(+1) }
             }
         }
         Box {
-            IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), "Options for $label") }
+            IconButton({ open = true }) { Icon(painterResource(R.drawable.ic_more), tr("Options for $label", "Options de $label")) }
             DropdownMenu(open, { open = false }) { menu { open = false } }
         }
     }

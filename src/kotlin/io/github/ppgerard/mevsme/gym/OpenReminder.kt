@@ -12,6 +12,8 @@ import androidx.core.app.NotificationManagerCompat
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.gym.rest.openApp
 import io.github.ppgerard.mevsme.gym.rest.show
+import io.github.ppgerard.mevsme.gym.ui.sessionName
+import io.github.ppgerard.mevsme.tr
 import java.time.Instant
 
 /** Asks about a session still open after [LONG_SESSION]: its end was probably forgotten. */
@@ -33,9 +35,11 @@ object OpenReminder {
 
     fun ask(context: Context, intent: Intent) {
         context.getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel(CHANNEL, "Workout left open", NotificationManager.IMPORTANCE_DEFAULT))
+            .createNotificationChannel(NotificationChannel(CHANNEL, tr("Workout left open", "Séance restée ouverte"), NotificationManager.IMPORTANCE_DEFAULT))
         show(context, ID, NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_workout)
-            .setContentTitle("Did you finish your workout?").setContentText("${intent.getStringExtra(NAME)} started ${LONG_SESSION.toHours()} hours ago and is still open.")
+            .setContentTitle(tr("Did you finish your workout?", "As-tu fini ta séance ?")).setContentText(sessionName(intent.getStringExtra(NAME).orEmpty()).let {
+                tr("$it started ${LONG_SESSION.toHours()} hours ago and is still open.", "$it a commencé il y a ${LONG_SESSION.toHours()} heures, et est toujours ouverte.")
+            })
             .setContentIntent(openApp(context)).setAutoCancel(true).build())
     }
 

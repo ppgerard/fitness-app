@@ -7,6 +7,7 @@ import androidx.room3.ForeignKey
 import androidx.room3.PrimaryKey
 import io.github.ppgerard.mevsme.data.WeightUnit
 import io.github.ppgerard.mevsme.gym.Session
+import io.github.ppgerard.mevsme.tr
 import java.time.Instant
 import java.time.LocalDate
 
@@ -67,11 +68,24 @@ data class PainQuestion(@Embedded val pain: Pain, val session: Long, val session
 }
 
 /** "Left knee", "Knee, both sides". */
-val Pain.name: String get() = part.label.let { if (side == null) it else if (side == Side.BOTH) "$it, both sides" else "${side.label} ${it.lowercase()}" }
+val Pain.name: String get() = part.label.let { when (side) {
+    null -> it
+    Side.BOTH -> tr("$it, both sides", "$it, des deux côtés")
+    Side.LEFT -> tr("Left ${it.lowercase()}", "$it gauche")
+    Side.RIGHT -> tr("Right ${it.lowercase()}", "$it " + if (part in FEMININE) "droite" else "droit")
+} }
 
-val BodyPart.label get() = name.words()
-val Side.label get() = name.words()
-private fun String.words() = lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+val BodyPart.label get() = when (this) {
+    BodyPart.HEAD -> tr("Head", "Tête"); BodyPart.NECK -> tr("Neck", "Cou"); BodyPart.SHOULDER -> tr("Shoulder", "Épaule"); BodyPart.UPPER_ARM -> tr("Upper arm", "Bras")
+    BodyPart.ELBOW -> tr("Elbow", "Coude"); BodyPart.FOREARM -> tr("Forearm", "Avant-bras"); BodyPart.WRIST -> tr("Wrist", "Poignet"); BodyPart.HAND -> tr("Hand", "Main")
+    BodyPart.CHEST -> tr("Chest", "Poitrine"); BodyPart.ABDOMEN -> tr("Abdomen", "Ventre"); BodyPart.UPPER_BACK -> tr("Upper back", "Haut du dos"); BodyPart.LOWER_BACK -> tr("Lower back", "Bas du dos")
+    BodyPart.HIP -> tr("Hip", "Hanche"); BodyPart.GROIN -> tr("Groin", "Aine"); BodyPart.GLUTE -> tr("Glute", "Fessier"); BodyPart.THIGH -> tr("Thigh", "Cuisse")
+    BodyPart.HAMSTRING -> tr("Hamstring", "Ischio-jambier"); BodyPart.KNEE -> tr("Knee", "Genou"); BodyPart.SHIN -> tr("Shin", "Tibia"); BodyPart.CALF -> tr("Calf", "Mollet")
+    BodyPart.ANKLE -> tr("Ankle", "Cheville"); BodyPart.FOOT -> tr("Foot", "Pied"); BodyPart.OTHER -> tr("Other", "Autre")
+}
+/** In French, the right side of these is "droite", the one of the others "droit". */
+private val FEMININE = setOf(BodyPart.HEAD, BodyPart.SHOULDER, BodyPart.HAND, BodyPart.CHEST, BodyPart.HIP, BodyPart.GROIN, BodyPart.THIGH, BodyPart.ANKLE)
+val Side.label get() = when (this) { Side.LEFT -> tr("Left", "Gauche"); Side.RIGHT -> tr("Right", "Droite"); Side.BOTH -> tr("Both", "Les deux") }
 
 /** A relapse of the "no fap" tracker: at most one a day. */
 @Entity(tableName = "relapse")

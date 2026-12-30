@@ -22,6 +22,7 @@ import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.run.Run
 import io.github.ppgerard.mevsme.run.pace
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Frame
 import io.github.ppgerard.mevsme.ui.RunTheme
 import io.github.ppgerard.mevsme.ui.Write
@@ -49,7 +50,7 @@ fun RunsScreen(db: AppDatabase, import: WatchImport, write: Write, frame: Frame,
             Text(listOfNotNull(clock(run.seconds.toDouble()), run.pace, run.heart?.let { "$it bpm" }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             if (run.isTrail) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_trail), null, Modifier.size(16.dp), color)
-                Text(listOfNotNull("Trail", run.ascent?.let { "$it m of climb" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                Text(listOfNotNull("Trail", run.ascent?.let { tr("$it m of climb", "$it m de dénivelé") }).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
             }
         }
     }

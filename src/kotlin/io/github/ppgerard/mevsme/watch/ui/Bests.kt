@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.long
 import io.github.ppgerard.mevsme.watch.Best
@@ -24,11 +25,11 @@ import io.github.ppgerard.mevsme.watch.clock
 
 /** One line for each distance, under what [choose] offers. A tap opens where it comes from. */
 @Composable
-fun Bests(look: Look, note: String, bests: List<Best>, name: (Int) -> String, pace: (Best) -> String, open: (Long) -> Unit, choose: @Composable () -> Unit = {}) = Block("Best times", note, R.drawable.ic_trophy) {
+fun Bests(look: Look, note: String, bests: List<Best>, name: (Int) -> String, pace: (Best) -> String, open: (Long) -> Unit, choose: @Composable () -> Unit = {}) = Block(tr("Best times", "Meilleurs temps"), note, R.drawable.ic_trophy) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     choose()
     bests.forEach { best ->
-        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Open the ${look.one}") { open(best.sessionId) }.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClickLabel = tr("Open the ${look.one}", "Ouvrir la ${look.one}")) { open(best.sessionId) }.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name(best.metres), fontWeight = FontWeight.Bold)
                 Text(best.day.long(), color = muted, style = MaterialTheme.typography.bodySmall)

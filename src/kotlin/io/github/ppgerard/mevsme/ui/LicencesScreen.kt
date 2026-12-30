@@ -14,19 +14,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.tr
 
 /** What others made and the app contains. The [file] of the folder "licences" holds the terms, which must come with the app. */
-enum class Licence(val file: String, val label: String, val used: String) {
-    APACHE("apache-2.0.txt", "Apache 2.0", "Jetpack Compose, Room and the other Android libraries, Kotlin, OkHttp, Okio, Gson, Timber, Reorderable"),
-    MAPLIBRE("maplibre.txt", "MapLibre", "The map, and the libraries it is made with"),
-    FIGTREE("figtree.txt", "Figtree", "The letters of the texts"),
-    BARLOW("barlow-semi-condensed.txt", "Barlow", "The letters of the titles and the numbers"),
+enum class Licence(val file: String, val label: String, private val english: String, private val french: String) {
+    APACHE("apache-2.0.txt", "Apache 2.0", "Jetpack Compose, Room and the other Android libraries, Kotlin, OkHttp, Okio, Gson, Timber, Reorderable", "Jetpack Compose, Room et les autres bibliothèques d'Android, Kotlin, OkHttp, Okio, Gson, Timber, Reorderable"),
+    MAPLIBRE("maplibre.txt", "MapLibre", "The map, and the libraries it is made with", "La carte, et les bibliothèques dont elle est faite"),
+    FIGTREE("figtree.txt", "Figtree", "The letters of the texts", "Les lettres des textes"),
+    BARLOW("barlow-semi-condensed.txt", "Barlow", "The letters of the titles and the numbers", "Les lettres des titres et des chiffres");
+
+    val used get() = tr(english, french)
 }
 
 @Composable
 fun LicencesScreen(back: () -> Unit, open: (Licence) -> Unit) = Page("Licences", back) { padding ->
     Column(Modifier.padding(padding)) {
-        Text("MeVsMe is made with the free work of others.", Modifier.padding(16.dp))
+        Text(tr("MeVsMe is made with the free work of others.", "MeVsMe est fait avec le travail libre d'autres personnes."), Modifier.padding(16.dp))
         Licence.entries.forEach { ListItem({ open(it) }, supportingContent = { Text(it.used) }) { Text(it.label) } }
     }
 }

@@ -41,6 +41,7 @@ import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.Load
 import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.PinnedComment
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Segments
@@ -83,8 +84,8 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
         val clean = name.trim()
         val same = gym.exerciseNamed(clean)
         problem = when {
-            clean.isEmpty() -> "Give it a name"
-            same != null && same.id != id -> "Another exercise has this name"
+            clean.isEmpty() -> tr("Give it a name", "Donne-lui un nom")
+            same != null && same.id != id -> tr("Another exercise has this name", "Un autre exercice a ce nom")
             else -> null
         }
         if (problem == null) {
@@ -96,17 +97,17 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
         }
     }
 
-    Page(if (id == 0L) "New exercise" else "Edit exercise", back, actions = { Button({ save() }, Modifier.padding(end = 12.dp)) { Text("Save") } }) { padding ->
+    Page(if (id == 0L) tr("New exercise", "Nouvel exercice") else tr("Edit exercise", "Modifier l'exercice"), back, actions = { Button({ save() }, Modifier.padding(end = 12.dp)) { Text(tr("Save", "Enregistrer")) } }) { padding ->
         Column(
             Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             Arrangement.spacedBy(16.dp),
         ) {
             OutlinedTextField(
                 name, { name = it; problem = null }, Modifier.fillMaxWidth(),
-                label = { Text("Name") }, isError = problem != null, supportingText = problem?.let { { Text(it) } }, singleLine = true,
+                label = { Text(tr("Name", "Nom")) }, isError = problem != null, supportingText = problem?.let { { Text(it) } }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             )
-            Block("Muscles", "Tap once: primary, each set counts 1. Tap again: secondary, each set counts ½.") {
+            Block("Muscles", tr("Tap once: primary, each set counts 1. Tap again: secondary, each set counts ½.", "Touche une fois : principal, chaque série compte 1. Touche encore : secondaire, chaque série compte ½.")) {
                 BodyMap(primary, secondary, Modifier.fillMaxWidth().height(190.dp).padding(vertical = 8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Muscle.entries.forEach { muscle ->
@@ -120,19 +121,19 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
                     }
                 }
             }
-            OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("Pinned note: seat, grip...") }, supportingText = { Text("Shown in every workout with this exercise.") })
-            val fixed = "Fixed, because sets are logged.".takeIf { kindIsFixed }
-            Block("Load", fixed ?: if (kind.load == Load.WEIGHT) "Each set has a weight." else "A set can also have a weight, added or as a help.") {
+            OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(tr("Pinned note: seat, grip...", "Note épinglée : siège, prise...")) }, supportingText = { Text(tr("Shown in every workout with this exercise.", "Affichée dans chaque séance avec cet exercice.")) })
+            val fixed = tr("Fixed, because sets are logged.", "Fixé, car des séries sont notées.").takeIf { kindIsFixed }
+            Block(tr("Load", "Charge"), fixed ?: if (kind.load == Load.WEIGHT) tr("Each set has a weight.", "Chaque série a un poids.") else tr("A set can also have a weight, added or as a help.", "Une série peut aussi avoir un poids, ajouté ou en aide.")) {
                 Segments(Load.entries, kind.load, { it.label }, !kindIsFixed) { kind = ExerciseKind.of(it, kind.count) }
             }
-            Block("Count", fixed) {
+            Block(tr("Count", "Se compte en"), fixed) {
                 Segments(Count.entries, kind.count, { it.label }, !kindIsFixed) { kind = ExerciseKind.of(kind.load, it) }
             }
-            Block("Weight in", "Auto: as in the settings of the app. The past sets show in it too, converted.") {
+            Block(tr("Weight in", "Poids en"), tr("Auto: as in the settings of the app. The past sets show in it too, converted.", "Auto : comme dans les réglages de l'application. Les séries passées s'affichent aussi dans cette unité, converties.")) {
                 Segments(listOf(null) + WeightUnit.entries, unit, { it?.name?.lowercase() ?: "Auto" }) { unit = it }
             }
             if (id != 0L) TextButton({ deleting = true }, Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Delete this exercise", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr("Delete this exercise", "Supprimer cet exercice"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -160,20 +161,20 @@ private fun DeleteDialog(gym: GymDao, id: Long, name: String, close: () -> Unit,
     var used by rememberSaveable { mutableStateOf<String?>("") }
     LaunchedEffect(id) {
         used = when {
-            gym.isInSession(id) -> "It is in your history."
-            gym.isPlanned(id) -> "It is in a routine. Remove it from there first."
+            gym.isInSession(id) -> tr("It is in your history.", "Il est dans ton historique.")
+            gym.isPlanned(id) -> tr("It is in a routine. Remove it from there first.", "Il est dans un programme. Retire-le d'abord de là.")
             else -> null
         }
     }
     if (used == "") return
     AlertDialog(
         onDismissRequest = close,
-        title = { Text(if (used == null) "Delete $name?" else "$name cannot be deleted") },
-        text = { Text(used ?: "This cannot be undone.") },
+        title = { Text(if (used == null) tr("Delete $name?", "Supprimer $name ?") else tr("$name cannot be deleted", "$name ne peut pas être supprimé")) },
+        text = { Text(used ?: tr("This cannot be undone.", "C'est définitif.")) },
         confirmButton = {
-            if (used == null) TextButton({ scope.launch { gym.exercise(id)?.let { gym.delete(it) }; close(); deleted() } }) { Text("Delete") }
+            if (used == null) TextButton({ scope.launch { gym.exercise(id)?.let { gym.delete(it) }; close(); deleted() } }) { Text(tr("Delete", "Supprimer")) }
             else TextButton(close) { Text("OK") }
         },
-        dismissButton = { if (used == null) TextButton(close) { Text("Cancel") } },
+        dismissButton = { if (used == null) TextButton(close) { Text(tr("Cancel", "Annuler")) } },
     )
 }

@@ -25,6 +25,7 @@ import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.run.Track
 import io.github.ppgerard.mevsme.run.track
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.RunTheme
 import java.time.ZoneId
@@ -38,8 +39,8 @@ fun MapScreen(db: AppDatabase, id: Long, back: () -> Unit) = RunTheme {
     Box(Modifier.fillMaxSize().background(colors.surfaceVariant)) {
         track?.let { RouteMap(it, map = true, PaddingValues(48.dp, 120.dp), Modifier.fillMaxSize(), moves = true) }
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(10.dp)) {
-            IconButton(back, Modifier.background(colors.surfaceContainerLow, CircleShape).size(44.dp)) { Icon(painterResource(R.drawable.ic_back), "Back") }
-            Credit(Modifier.align(Alignment.BottomStart).clickable(onClickLabel = "Licence of the map") { links.openUri(MAP_LICENCE) }.padding(vertical = 8.dp))
+            IconButton(back, Modifier.background(colors.surfaceContainerLow, CircleShape).size(44.dp)) { Icon(painterResource(R.drawable.ic_back), tr("Back", "Retour")) }
+            Credit(Modifier.align(Alignment.BottomStart).clickable(onClickLabel = tr("Licence of the map", "Licence de la carte")) { links.openUri(MAP_LICENCE) }.padding(vertical = 8.dp))
         }
     }
 }

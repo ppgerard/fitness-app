@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.capital
+import io.github.ppgerard.mevsme.dates
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Badge
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Stat
@@ -26,24 +29,22 @@ import io.github.ppgerard.mevsme.ui.Total
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val DAY = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
-private val HOUR = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+private val DAY get() = dates("EEEE d MMMM yyyy")
+private val HOUR get() = dates("HH:mm")
 
 /** "Tuesday 29 December 2026". */
-fun LocalDate.whole(): String = format(DAY)
+fun LocalDate.whole(): String = format(DAY).capital()
 /** "18:05". */
 fun hour(start: Instant, zone: ZoneId): String = start.atZone(zone).format(HOUR)
 
-const val FILE_AGAIN = "It can be imported again from its file."
-const val TOLD_AGAIN = "It has no file: it is lost for good."
+val FILE_AGAIN get() = tr("It can be imported again from its file.", "Elle peut être importée à nouveau depuis son fichier.")
+val TOLD_AGAIN get() = tr("It has no file: it is lost for good.", "Elle n'a pas de fichier : elle est perdue pour de bon.")
 
 /** On the page of an outing without a file: why there is no more, and the way to edit it. */
 @Composable
-fun ToldNote(one: String, correct: () -> Unit) = Block("Entered by hand", "Only the totals of this $one are known. For the best times, it counts over its whole distance only.", R.drawable.ic_edit) {
-    OutlinedButton(correct, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Edit") }
+fun ToldNote(one: String, correct: () -> Unit) = Block(tr("Entered by hand", "Entrée à la main"), tr("Only the totals of this $one are known. For the best times, it counts over its whole distance only.", "Seuls les totaux de cette $one sont connus. Pour les meilleurs temps, elle ne compte que sur sa distance entière."), R.drawable.ic_edit) {
+    OutlinedButton(correct, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(tr("Edit", "Modifier")) }
 }
 
 /** A total of the second rank, with its icon. */

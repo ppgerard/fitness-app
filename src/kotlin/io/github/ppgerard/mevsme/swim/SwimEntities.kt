@@ -6,10 +6,16 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.PrimaryKey
 import io.github.ppgerard.mevsme.gym.Session
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.watch.Outing
 
 /** How you swam, chosen by hand: the watch can be wrong about it. */
-enum class Stroke(val label: String) { FREESTYLE("Freestyle"), BREASTSTROKE("Breaststroke"), BACKSTROKE("Backstroke"), BUTTERFLY("Butterfly"), MIXED("Mixed") }
+enum class Stroke {
+    FREESTYLE, BREASTSTROKE, BACKSTROKE, BUTTERFLY, MIXED;
+    val label get() = when (this) {
+        FREESTYLE -> tr("Freestyle", "Crawl"); BREASTSTROKE -> tr("Breaststroke", "Brasse"); BACKSTROKE -> tr("Backstroke", "Dos"); BUTTERFLY -> tr("Butterfly", "Papillon"); MIXED -> tr("Mixed", "Mixte")
+    }
+}
 
 /** The totals of a swim. Its day and its start are in its session. [seconds] is the time spent swimming, without the rests at the wall. */
 @Entity(tableName = "swim", foreignKeys = [ForeignKey(Session::class, ["id"], ["sessionId"], onDelete = ForeignKey.CASCADE)])

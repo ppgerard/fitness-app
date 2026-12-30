@@ -32,11 +32,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.gym.Sport
+import io.github.ppgerard.mevsme.language
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
-import java.util.Locale
 
 /** The days of a month, by week from Monday. Null for those of the months around it. */
 fun YearMonth.weeks(): List<List<LocalDate?>> =
@@ -48,7 +48,7 @@ fun MonthCalendar(month: YearMonth, gap: Dp = 1.dp, cell: @Composable (LocalDate
     Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
         Row(Modifier.clearAndSetSemantics {}) {
             DayOfWeek.entries.forEach {
-                Text(it.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+                Text(it.getDisplayName(TextStyle.NARROW, language.locale), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
             }
         }
         month.weeks().forEach { week -> Row { week.forEach { day -> Box(Modifier.weight(1f).padding(gap, 1.dp), Alignment.Center) { if (day != null) cell(day) } } } }
@@ -63,7 +63,7 @@ fun MonthCalendar(month: YearMonth, gap: Dp = 1.dp, cell: @Composable (LocalDate
 fun DayCell(day: LocalDate, told: String?, chosen: Boolean, today: Boolean, color: Color, bold: Boolean, choose: () -> Unit, raised: Boolean = false, mark: @Composable () -> Unit) = Box(
     Modifier.fillMaxWidth().height(44.dp).clip(MaterialTheme.shapes.small).background(if (chosen) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
         .then(if (told == null) Modifier else Modifier.clickable(onClick = choose).clearAndSetSemantics {
-            contentDescription = "${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}: $told"; selected = chosen; onClick { choose(); true }
+            contentDescription = "${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.FULL, language.locale)}: $told"; selected = chosen; onClick { choose(); true }
         }),
     Alignment.Center,
 ) {

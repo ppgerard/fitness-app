@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.ui.text
+import io.github.ppgerard.mevsme.language
 import io.github.ppgerard.mevsme.run.PastRun
 import io.github.ppgerard.mevsme.run.ZONES
 import io.github.ppgerard.mevsme.run.distanceName
@@ -44,6 +45,7 @@ import io.github.ppgerard.mevsme.run.metresPerBeat
 import io.github.ppgerard.mevsme.run.pace
 import io.github.ppgerard.mevsme.run.zoneStarts
 import io.github.ppgerard.mevsme.run.zones
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayChart
 import io.github.ppgerard.mevsme.ui.LocalToday
@@ -55,7 +57,6 @@ import io.github.ppgerard.mevsme.watch.ui.Bests
 import io.github.ppgerard.mevsme.watch.ui.RUNS
 import io.github.ppgerard.mevsme.watch.ui.WeeksBlock
 import java.time.Duration
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.map
@@ -74,21 +75,21 @@ fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) ->
     val road = remember(runs) { runs.asReversed().filter { !it.run.isTrail } }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 10.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
         WeeksBlock(RUNS, runs, today)
-        if (bests.isNotEmpty()) Bests(RUNS, "The fastest part of any run on the road. A pause counts in the time.", bests, ::distanceName, { pace(it.metres.toDouble(), it.seconds)!! }, open)
+        if (bests.isNotEmpty()) Bests(RUNS, tr("The fastest part of any run on the road. A pause counts in the time.", "La partie la plus rapide de toutes tes courses sur route. Une pause compte dans le temps."), bests, ::distanceName, { pace(it.metres.toDouble(), it.seconds)!! }, open)
         VmaBlock(rememberVma(db), open, openPaces)
         val beats = remember(road) { road.mapNotNull { past -> past.run.metresPerBeat?.let { past.session.day to it } } }
-        if (beats.isNotEmpty()) Block("Metres per heartbeat", "Your pace against your heart rate. The line goes up when the same effort takes you further. Heat and intervals pull it down.", R.drawable.ic_heart, tints.heart) {
-            DayChart(beats, { String.format(Locale.ROOT, "%.2f m", it) }, Modifier.padding(top = 12.dp), color = tints.heart, average = beats.map { it.second }.average()) { listOf("Best" to it.max()) }
+        if (beats.isNotEmpty()) Block(tr("Metres per heartbeat", "Mètres par battement"), tr("Your pace against your heart rate. The line goes up when the same effort takes you further. Heat and intervals pull it down.", "Ton allure par rapport à ton cœur. La courbe monte quand le même effort te mène plus loin. La chaleur et le fractionné la font baisser."), R.drawable.ic_heart, tints.heart) {
+            DayChart(beats, { String.format(language.locale, "%.2f m", it) }, Modifier.padding(top = 12.dp), color = tints.heart, average = beats.map { it.second }.average()) { listOf(tr("Best", "Meilleur") to it.max()) }
         }
         val steps = remember(road) { road.mapNotNull { past -> past.run.cadence?.let { past.session.day to it.toDouble() } } }
-        if (steps.isNotEmpty()) Block("Step rate", "The steps per minute of each run. It also goes up with the pace: compare runs of the same kind.", R.drawable.ic_steps, tints.steps) {
-            DayChart(steps, { "${it.roundToInt()} /min" }, Modifier.padding(top = 12.dp), WHOLE, tints.steps, steps.map { it.second }.average()) { listOf("Highest" to it.max()) }
+        if (steps.isNotEmpty()) Block(tr("Step rate", "Cadence"), tr("The steps per minute of each run. It also goes up with the pace: compare runs of the same kind.", "Les pas par minute de chaque course. La cadence monte aussi avec l'allure : compare des courses du même genre."), R.drawable.ic_steps, tints.steps) {
+            DayChart(steps, { "${it.roundToInt()} /min" }, Modifier.padding(top = 12.dp), WHOLE, tints.steps, steps.map { it.second }.average()) { listOf(tr("Highest", "Maximum") to it.max()) }
         }
-        if (runs.any { it.run.heart != null }) Zones(db, hearts.associate { it.bpm to it.seconds }, "The last 4 weeks, trails included.", write)
+        if (runs.any { it.run.heart != null }) Zones(db, hearts.associate { it.bpm to it.seconds }, tr("The last 4 weeks, trails included.", "Les 4 dernières semaines, trails compris."), write)
     }
 }
 
-private val NAMES = listOf("Very easy", "Easy", "Steady", "Hard", "Maximum")
+private val NAMES get() = listOf(tr("Very easy", "Très facile"), tr("Easy", "Facile"), tr("Steady", "Modérée"), tr("Hard", "Dure"), "Maximum")
 
 /** The time in each heart rate zone. They are those set on the watch. When it does not tell them, they come from the highest heart rate, which is changed here. */
 @Composable
@@ -104,13 +105,13 @@ fun Zones(db: AppDatabase, hearts: Map<Int, Double>, note: String?, write: Write
     val total = zones.sum()
     val tint = MaterialTheme.tints.heart
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Block("Time in heart rate zones", note, R.drawable.ic_heart, tint) {
+    Block(tr("Time in heart rate zones", "Temps par zone cardiaque"), note, R.drawable.ic_heart, tint) {
         Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
             (ZONES downTo 1).forEach { zone ->
                 val seconds = zones[zone - 1]
                 val share = if (total > 0) seconds / total else 0.0
                 val (start, next) = starts[zone - 1] to starts.getOrNull(zone)
-                val range = if (next == null) "$start+" else if (start == 0) "under $next" else "$start–${next - 1}"
+                val range = if (next == null) "$start+" else if (start == 0) tr("under $next", "moins de $next") else "$start–${next - 1}"
                 Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Column(Modifier.width(92.dp)) {
                         OneLine("$zone ${NAMES[zone - 1]}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), align = TextAlign.Start)
@@ -127,10 +128,10 @@ fun Zones(db: AppDatabase, hearts: Map<Int, Double>, note: String?, write: Write
                 }
             }
         }
-        if (told.isNotEmpty()) Text("Zones set on your watch, as in your last run.", Modifier.padding(top = 12.dp), muted, style = MaterialTheme.typography.bodySmall)
+        if (told.isNotEmpty()) Text(tr("Zones set on your watch, as in your last run.", "Zones réglées sur ta montre, comme dans ta dernière course."), Modifier.padding(top = 12.dp), muted, style = MaterialTheme.typography.bodySmall)
         else Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (settings?.maxHeart == null) "Highest heart rate: $highest bpm, from your runs" else "Highest heart rate: $highest bpm", Modifier.weight(1f), muted, style = MaterialTheme.typography.bodySmall)
-            TextButton({ changing = true }) { Text("Change") }
+            Text(if (settings?.maxHeart == null) tr("Highest heart rate: $highest bpm, from your runs", "Fréquence cardiaque maximale : $highest bpm, d'après tes courses") else tr("Highest heart rate: $highest bpm", "Fréquence cardiaque maximale : $highest bpm"), Modifier.weight(1f), muted, style = MaterialTheme.typography.bodySmall)
+            TextButton({ changing = true }) { Text(tr("Change", "Modifier")) }
         }
     }
     if (changing) HighestDialog(highest, seen, settings?.maxHeart != null, { changing = false }) { bpm -> write { db.settings().edit { it.copy(maxHeart = bpm) } } }
@@ -143,10 +144,10 @@ private fun HighestDialog(now: Int, seen: Int?, chosen: Boolean, close: () -> Un
     val bpm = text.toIntOrNull()?.takeIf { it in 100..230 }
     AlertDialog(
         close, { Button({ save(bpm); close() }, enabled = bpm != null) { Text("OK") } },
-        dismissButton = { if (chosen && seen != null) TextButton({ save(null); close() }) { Text("Use $seen, from my runs") } else TextButton(close) { Text("Cancel") } },
-        title = { Text("Highest heart rate") },
+        dismissButton = { if (chosen && seen != null) TextButton({ save(null); close() }) { Text(tr("Use $seen, from my runs", "Utiliser $seen, d'après mes courses")) } else TextButton(close) { Text(tr("Cancel", "Annuler")) } },
+        title = { Text(tr("Highest heart rate", "Fréquence cardiaque maximale")) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("The zones start at 50, 60, 70, 80 and 90% of it. Without a test, the app takes the highest one held for 10 seconds in a run.")
+            Text(tr("The zones start at 50, 60, 70, 80 and 90% of it. Without a test, the app takes the highest one held for 10 seconds in a run.", "Les zones commencent à 50, 60, 70, 80 et 90 % de celle-ci. Sans test, l'application prend la plus haute tenue pendant 10 secondes en course."))
             OutlinedTextField(text, { text = it }, Modifier.width(140.dp), label = { Text("bpm") }, singleLine = true, isError = bpm == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         } },
     )

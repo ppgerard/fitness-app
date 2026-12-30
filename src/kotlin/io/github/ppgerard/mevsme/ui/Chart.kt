@@ -35,15 +35,15 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.dates
+import io.github.ppgerard.mevsme.tr
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.pow
 
-private val DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
+private val DAY get() = dates("d MMM yyyy")
 
 /** The steps between round numbers, and between round times. */
 val ROUND = (-2..5).flatMap { power -> listOf(1.0, 2.0, 5.0).map { it * 10.0.pow(power) } }
@@ -75,8 +75,8 @@ fun DayChart(
     if (points.isEmpty()) return
     val name = { at: Double -> LocalDate.ofEpochDay(at.toLong()).format(DAY) }
     val places = points.map { (day, value) -> day.toEpochDay().toDouble() to value }
-    val stats = listOf(Stat("Latest", text(points.last().second))) + if (points.size < 2) emptyList() else
-        more(points.map { it.second }).map { (label, value) -> Stat(label, text(value)) } + listOfNotNull(average?.let { Stat("Average", text(it), isLine = true) })
+    val stats = listOf(Stat(tr("Latest", "Dernier"), text(points.last().second))) + if (points.size < 2) emptyList() else
+        more(points.map { it.second }).map { (label, value) -> Stat(label, text(value)) } + listOfNotNull(average?.let { Stat(tr("Average", "Moyenne"), text(it), isLine = true) })
     LineChart(places, text, name, listOf(places.first(), places.last()).distinctBy { it.first }.map { it.first to name(it.first) }, modifier, stats, average.takeIf { points.size > 1 }, color, steps = steps)
 }
 
@@ -108,7 +108,7 @@ fun LineChart(
         if (stats.isNotEmpty()) Stats(stats)
         Canvas(
             Modifier.fillMaxWidth().padding(top = 4.dp).height(190.dp)
-                .semantics { contentDescription = "Chart of ${points.size} values, from ${text(points.first().second)} to ${text(points.last().second)}" }
+                .semantics { contentDescription = tr("Chart of ${points.size} values, from ${text(points.first().second)} to ${text(points.last().second)}", "Courbe de ${points.size} valeurs, de ${text(points.first().second)} à ${text(points.last().second)}") }
                 .pointerInput(Unit) { detectTapGestures { at -> chosen = nearest(at.x).takeIf { it != chosen } } } // the same point again: the bubble goes
                 .pointerInput(columns) { if (!columns) detectHorizontalDragGestures(onDragStart = { chosen = nearest(it.x) }) { change, _ -> chosen = nearest(change.position.x) } },
         ) {

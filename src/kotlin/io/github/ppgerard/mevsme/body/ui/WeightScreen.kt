@@ -48,6 +48,7 @@ import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.parseWeight
 import io.github.ppgerard.mevsme.gym.shownWeight
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.DayButton
@@ -79,31 +80,31 @@ fun WeightScreen(db: AppDatabase, write: Write, back: () -> Unit) {
     // Left as it was shown, a weight of the other unit stays the one that was typed.
     val save = { if (weight != null) { if (text.text != stored?.let(shown)) write { body.save(BodyWeight(day, weight, unit)) }; back() } }
 
-    Page("Body weight", back) { padding ->
+    Page(tr("Body weight", "Poids du corps"), back) { padding ->
         LazyColumn(Modifier.padding(padding).consumeWindowInsets(padding).imePadding(), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                Block(if (stored == null) "Weight of the day" else "Correct the weight", null) {
+                Block(if (stored == null) tr("Weight of the day", "Poids du jour") else tr("Correct the weight", "Corriger le poids"), null) {
                     DayButton(day, today) { day = it }
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         OutlinedTextField(
-                            text, { text = it }, Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = "Weight" },
+                            text, { text = it }, Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = tr("Weight", "Poids") },
                             placeholder = { all.firstOrNull()?.takeIf { it.unit == unit }?.let { Text(formatWeight(it.weight)) } }, suffix = { Text(unit.name.lowercase()) }, singleLine = true,
                             textStyle = MaterialTheme.typography.headlineSmall, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { save() },
                         )
-                        Button(save, enabled = weight != null) { Text("Save") }
+                        Button(save, enabled = weight != null) { Text(tr("Save", "Enregistrer")) }
                     }
                 }
             }
             items(all, key = { it.day.toString() }) { entry ->
-                Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Correct") { day = entry.day }, MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClickLabel = tr("Correct", "Corriger")) { day = entry.day }, MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(Modifier.padding(start = 16.dp, end = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         Text(entry.day.long(), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("${shown(entry)} ${unit.name.lowercase()}", fontWeight = FontWeight.Bold)
-                        IconButton({ deleting = entry }) { Icon(painterResource(R.drawable.ic_clear), "Delete the weight of ${entry.day.long()}") }
+                        IconButton({ deleting = entry }) { Icon(painterResource(R.drawable.ic_clear), tr("Delete the weight of ${entry.day.long()}", "Supprimer le poids du ${entry.day.long()}")) }
                     }
                 }
             }
         }
     }
-    deleting?.let { entry -> ConfirmDialog("Delete this weight?", "${shown(entry)} ${unit.name.lowercase()}, ${entry.day.long()}.", "Delete", { deleting = null }) { write { body.delete(entry) } } }
+    deleting?.let { entry -> ConfirmDialog(tr("Delete this weight?", "Supprimer ce poids ?"), "${shown(entry)} ${unit.name.lowercase()}, ${entry.day.long()}.", tr("Delete", "Supprimer"), { deleting = null }) { write { body.delete(entry) } } }
 }

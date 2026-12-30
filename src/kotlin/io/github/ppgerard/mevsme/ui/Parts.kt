@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.takeOrElse
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.tr
 
 /** Runs a change of the data to its end, in order, even when the screen that asked for it closes. */
 typealias Write = (suspend () -> Unit) -> Unit
@@ -108,17 +109,17 @@ fun NameDialog(title: String, example: String, close: () -> Unit, initial: Strin
         title = { Text(title) },
         text = {
             OutlinedTextField(
-                name, { name = it }, Modifier.fillMaxWidth().focusRequester(focus), label = { Text("Name") }, placeholder = { Text(example) }, singleLine = true,
+                name, { name = it }, Modifier.fillMaxWidth().focusRequester(focus), label = { Text(tr("Name", "Nom")) }, placeholder = { Text(example) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { ok() },
             )
         },
         confirmButton = { Button(ok, enabled = name.isNotBlank()) { Text("OK") } },
-        dismissButton = { TextButton(close) { Text("Cancel") } },
+        dismissButton = { TextButton(close) { Text(tr("Cancel", "Annuler")) } },
     )
 }
 
 @Composable
-fun ConfirmDialog(title: String, text: String, action: String, close: () -> Unit, other: String = "Cancel", otherwise: () -> Unit = {}, confirm: () -> Unit) = AlertDialog(
+fun ConfirmDialog(title: String, text: String, action: String, close: () -> Unit, other: String = tr("Cancel", "Annuler"), otherwise: () -> Unit = {}, confirm: () -> Unit) = AlertDialog(
     onDismissRequest = close,
     title = { Text(title) },
     text = { Text(text) },

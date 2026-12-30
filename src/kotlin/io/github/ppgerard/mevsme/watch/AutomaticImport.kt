@@ -11,6 +11,7 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Upsert
 import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Write
 import java.time.Duration
 import java.time.Instant
@@ -68,7 +69,7 @@ class AutomaticImport(private val db: AppDatabase, private val store: SharedPref
 
     private fun read(key: String, now: Instant) {
         if (doing != null) return
-        doing = "Looking for new ones…"
+        doing = tr("Looking for new ones…", "Recherche de nouvelles activités…")
         scope.launch {
             try {
                 tell(now, bring(website(key)) { store.edit { putString(KEY, key) }; isConnected = true })
@@ -89,7 +90,7 @@ class AutomaticImport(private val db: AppDatabase, private val store: SharedPref
         val new = listing.runsAndSwims.filter { it.id !in known }.sortedBy { it.day }
         val came = mutableListOf<Imported>()
         new.forEachIndexed { i, one ->
-            if (new.size > 1) doing = "Reading ${i + 1} of ${new.size}…"
+            if (new.size > 1) doing = tr("Reading ${i + 1} of ${new.size}…", "Lecture de ${i + 1} sur ${new.size}…")
             val file = try { website.file(one.id) } catch (_: UnreadableFile) { null }
             val stored = CompletableDeferred<Imported?>()
             write {
@@ -103,8 +104,8 @@ class AutomaticImport(private val db: AppDatabase, private val store: SharedPref
         if (fresh.isNotEmpty()) news = fresh
         val refused = new.size - came.size
         return listOfNotNull(
-            fresh.ifEmpty { "Nothing new." }, if (refused > 0) "$refused could not be read: a swim in open water, or a file the app does not know." else null,
-            if (listing.fromStrava > 0) "${listing.fromStrava} came to intervals.icu from Strava, which does not let them out: connect the app of your watch there instead." else null,
+            fresh.ifEmpty { tr("Nothing new.", "Rien de nouveau.") }, if (refused > 0) tr("$refused could not be read: a swim in open water, or a file the app does not know.", "$refused n'ont pas pu être lues : une nage en eau libre, ou un fichier que l'application ne connaît pas.") else null,
+            if (listing.fromStrava > 0) tr("${listing.fromStrava} came to intervals.icu from Strava, which does not let them out: connect the app of your watch there instead.", "${listing.fromStrava} sont arrivées sur intervals.icu depuis Strava, qui ne les laisse pas sortir : connecte plutôt l'application de ta montre.") else null,
         ).joinToString(" ")
     }
 

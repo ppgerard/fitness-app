@@ -1,5 +1,6 @@
 package io.github.ppgerard.mevsme.swim
 
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.watch.Activity
 import io.github.ppgerard.mevsme.watch.FIT_EPOCH
 import io.github.ppgerard.mevsme.watch.LENGTH
@@ -53,7 +54,7 @@ private const val STOP = 3.0
  */
 fun readSwim(activity: Activity, phone: ZoneId): Lengths {
     val session = activity.session
-    if (session[6] == OPEN_WATER) throw UnreadableFile("it is a swim in open water, and the app reads pool swims only")
+    if (session[6] == OPEN_WATER) throw UnreadableFile(tr("it is a swim in open water, and the app reads pool swims only", "c'est une nage en eau libre, et l'application ne lit que les nages en piscine"))
 
     class Swum(val begin: Double, val seconds: Double)
     val swum = activity[LENGTH].filter { it[12] != IDLE }.mapNotNull { length ->
@@ -67,7 +68,7 @@ fun readSwim(activity: Activity, phone: ZoneId): Lengths {
     val pool = session.scaled(44, 100.0)?.takeIf { it > 0 } ?: if (swum.isEmpty()) null else total?.let { it / swum.size }
     val metres = agreed(total, swum.size * (pool ?: 0.0), 0.01)
     val begin = listOfNotNull(session[2], swum.firstOrNull()?.begin).minOrNull()
-    if (metres <= 0 || begin == null) throw UnreadableFile("it holds no length")
+    if (metres <= 0 || begin == null) throw UnreadableFile(tr("it holds no length", "il ne contient aucune longueur"))
 
     // Some watches round each start down, and the next one from there: over a long set the starts fall behind by many seconds.
     // The durations are right, so the end of a set is its start plus the time swum.

@@ -1,8 +1,9 @@
 package io.github.ppgerard.mevsme.gym
 
 import io.github.ppgerard.mevsme.data.WeightUnit
+import io.github.ppgerard.mevsme.language
+import io.github.ppgerard.mevsme.tr
 import java.time.Instant
-import java.util.Locale
 import kotlin.math.abs
 
 data class SetRef(val sessionExerciseId: Long, val number: Int)
@@ -50,10 +51,10 @@ fun entry(ref: SetRef, kind: ExerciseKind, unit: WeightUnit, input: SetInput, la
 fun parseWeight(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
 
 /** 60.0 is "60", 22.5 is "22.5". */
-fun formatWeight(weight: Double): String = String.format(Locale.ROOT, "%.2f", weight).trimEnd('0').trimEnd('.')
+fun formatWeight(weight: Double): String = String.format(language.locale, "%.2f", weight).trimEnd('0').trimEnd('.', ',')
 
 /** "72.4 kg", for a curve: a weight that was computed is not told to the gram. */
-fun roughWeight(weight: Double, unit: WeightUnit): String = String.format(Locale.ROOT, "%.1f", weight).removeSuffix(".0") + " " + unit.name.lowercase()
+fun roughWeight(weight: Double, unit: WeightUnit): String = String.format(language.locale, "%.1f", weight).removeSuffix(".0").removeSuffix(",0") + " " + unit.name.lowercase()
 
 /** "60 kg × 8", "45 s"; with bodyweight "12", "+10 kg × 6", "-20 kg × 6". Under a column that tells the unit, it is not [named]. */
 fun LoggedSet.short(unit: WeightUnit, load: Load, named: Boolean = true): String {
@@ -63,6 +64,6 @@ fun LoggedSet.short(unit: WeightUnit, load: Load, named: Boolean = true): String
 }
 
 /** "60 kg"; with bodyweight "+10 kg", "-20 kg", "Bodyweight". */
-fun LoggedSet.load(unit: WeightUnit, load: Load): String = if (weight == null) "Bodyweight" else "${signed(unit, load)} ${unit.name.lowercase()}"
+fun LoggedSet.load(unit: WeightUnit, load: Load): String = if (weight == null) tr("Bodyweight", "Poids du corps") else "${signed(unit, load)} ${unit.name.lowercase()}"
 
 private fun LoggedSet.signed(unit: WeightUnit, load: Load) = (if (load == Load.BODYWEIGHT && weight!! > 0) "+" else "") + formatWeight(shownWeight(weight!!, this.unit!!, unit))

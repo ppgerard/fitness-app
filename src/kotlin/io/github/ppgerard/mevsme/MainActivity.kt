@@ -1,6 +1,8 @@
 package io.github.ppgerard.mevsme
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -23,6 +25,9 @@ import kotlinx.coroutines.flow.map
 class MainActivity : ComponentActivity() {
     /** The files another app has just shared or opened with this one. */
     private val shared = MutableStateFlow<List<Uri>>(emptyList())
+
+    /** What Android writes itself, such as the names in its calendar, follows the language of the app. */
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(language.locale) }))
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

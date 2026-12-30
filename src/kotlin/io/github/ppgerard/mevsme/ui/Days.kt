@@ -16,12 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.dates
+import io.github.ppgerard.mevsme.tr
 import java.time.Duration
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private val DAY = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
+private val DAY get() = dates("EEE d MMM yyyy")
 
 /** "Tue 29 Dec 2026". */
 fun LocalDate.long(): String = format(DAY)
@@ -34,7 +34,7 @@ private val DAY_MS = Duration.ofDays(1).toMillis()
 @Composable
 fun DayButton(day: LocalDate, today: LocalDate, choose: (LocalDate) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton({ choosing = true }, Modifier.padding(top = 8.dp)) { Text(if (day == today) "Today, ${day.long()}" else day.long()) }
+    OutlinedButton({ choosing = true }, Modifier.padding(top = 8.dp)) { Text(if (day == today) tr("Today, ${day.long()}", "Aujourd'hui, ${day.long()}") else day.long()) }
     if (!choosing) return
     val state = rememberDatePickerState(
         day.toEpochDay() * DAY_MS, yearRange = 1950..today.year,
@@ -46,6 +46,6 @@ fun DayButton(day: LocalDate, today: LocalDate, choose: (LocalDate) -> Unit) {
     DatePickerDialog(
         { choosing = false },
         confirmButton = { TextButton({ state.selectedDateMillis?.let { choose(LocalDate.ofEpochDay(it / DAY_MS)) }; choosing = false }) { Text("OK") } },
-        dismissButton = { TextButton({ choosing = false }) { Text("Cancel") } },
+        dismissButton = { TextButton({ choosing = false }) { Text(tr("Cancel", "Annuler")) } },
     ) { DatePicker(state) }
 }

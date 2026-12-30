@@ -35,8 +35,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.count
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.GymDao
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.Empty
@@ -56,9 +58,9 @@ fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long)
     val active = active(routines, settings?.activeRoutineId)
     var naming by rememberSaveable { mutableStateOf(false) }
 
-    Page("Routines", back, button = { BigButton("New", "New routine") { naming = true } }) { padding ->
+    Page(tr("Routines", "Programmes"), back, button = { BigButton(tr("New", "Nouveau"), tr("New routine", "Nouveau programme")) { naming = true } }) { padding ->
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Text("Tap a routine to make it the active one: its workouts are then on the page Workout. The arrow opens it.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text(tr("Tap a routine to make it the active one: its workouts are then on the page Workout. The arrow opens it.", "Touche un programme pour le rendre actif : ses séances sont alors sur la page Séance. La flèche l'ouvre."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(routines, key = { it.id }) { routine ->
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(
@@ -69,11 +71,11 @@ fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long)
                         Column(Modifier.weight(1f)) {
                             Text(routine.name, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                count(workouts.count { it.routineId == routine.id }, "workout") + if (routine == active) " · Active" else "",
+                                count(workouts.count { it.routineId == routine.id }, tr("workout", "séance")) + if (routine == active) tr(" · Active", " · Actif") else "",
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton({ open(routine.id) }) { Icon(painterResource(R.drawable.ic_next), "Open ${routine.name}") }
+                        IconButton({ open(routine.id) }) { Icon(painterResource(R.drawable.ic_next), tr("Open ${routine.name}", "Ouvrir ${routine.name}")) }
                     }
                 }
             }
@@ -113,18 +115,18 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
     }
 
     Page(
-        if (editing) "Edit routine" else routine.name, back, actions = { EditButton(editing) { editing = it } },
-        button = { if (editing) BigButton("Workout", "New workout") { naming = true } },
+        if (editing) tr("Edit routine", "Modifier le programme") else routine.name, back, actions = { EditButton(editing) { editing = it } },
+        button = { if (editing) BigButton(tr("Workout", "Séance"), tr("New workout", "Nouvelle séance")) { naming = true } },
     ) { padding ->
         LazyColumn(Modifier.padding(padding), list, PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (editing) item { NameField(name) { name = it; if (it.isNotBlank()) write { gym.update(routine.copy(name = it.trim())) } } }
-            if (mine.isEmpty()) item { Empty(R.drawable.ic_workout, "No workout yet", "Add one for each day of this routine, such as Upper or Legs.") }
+            if (mine.isEmpty()) item { Empty(R.drawable.ic_workout, tr("No workout yet", "Pas encore de séance"), tr("Add one for each day of this routine, such as Upper or Legs.", "Ajoutes-en une pour chaque jour de ce programme, comme Haut du corps ou Jambes.")) }
             items(order, key = { it.id }) { workout ->
                 ReorderableItem(drag, workout.id) {
                     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { openWorkout(workout.id) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (editing) IconButton({}, Modifier.draggableHandle(onDragStopped = { drop(workout.id) })) {
-                                Icon(painterResource(R.drawable.ic_drag), "Move ${workout.name}")
+                                Icon(painterResource(R.drawable.ic_drag), tr("Move ${workout.name}", "Déplacer ${workout.name}"))
                             }
                             Column(Modifier.weight(1f).padding(if (editing) 0.dp else 8.dp, 8.dp)) {
                                 Text(workout.name, style = MaterialTheme.typography.titleMedium)
@@ -137,12 +139,12 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
             }
             val sets = mine.flatMap { plans[it.id].orEmpty().flatten() }
             if (sets.isNotEmpty()) item { BalanceBlock(sets, muscles) }
-            if (sets.isNotEmpty()) item { MuscleBlock(sets, muscles, "Sets per muscle", "With each workout done once.") }
-            if (editing) item { DeleteButton("Delete this routine") { deleting = true } }
+            if (sets.isNotEmpty()) item { MuscleBlock(sets, muscles, tr("Sets per muscle", "Séries par muscle"), tr("With each workout done once.", "Avec chaque séance faite une fois.")) }
+            if (editing) item { DeleteButton(tr("Delete this routine", "Supprimer ce programme")) { deleting = true } }
         }
     }
-    if (naming) NameDialog("New workout", "Upper", { naming = false }) { name -> write { openWorkout(gym.addWorkout(id, name)) } }
-    if (deleting) ConfirmDialog("Delete ${routine.name}?", "Its workouts are deleted too. What you logged stays in your history.", "Delete", { deleting = false }) {
+    if (naming) NameDialog(tr("New workout", "Nouvelle séance"), tr("Upper", "Haut du corps"), { naming = false }) { name -> write { openWorkout(gym.addWorkout(id, name)) } }
+    if (deleting) ConfirmDialog(tr("Delete ${routine.name}?", "Supprimer ${routine.name} ?"), tr("Its workouts are deleted too. What you logged stays in your history.", "Ses séances sont supprimées aussi. Ce que tu as noté reste dans l'historique."), tr("Delete", "Supprimer"), { deleting = false }) {
         write { gym.delete(routine) }
         back()
     }
@@ -151,8 +153,8 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
 /** A name must not be empty: whoever stores it checks. */
 @Composable
 fun NameField(name: String, change: (String) -> Unit) = OutlinedTextField(
-    name, change, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true,
-    isError = name.isBlank(), supportingText = if (name.isBlank()) ({ Text("Give it a name") }) else null,
+    name, change, Modifier.fillMaxWidth(), label = { Text(tr("Name", "Nom")) }, singleLine = true,
+    isError = name.isBlank(), supportingText = if (name.isBlank()) ({ Text(tr("Give it a name", "Donne-lui un nom")) }) else null,
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
 )
 

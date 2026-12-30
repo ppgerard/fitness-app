@@ -1,5 +1,6 @@
 package io.github.ppgerard.mevsme.watch
 
+import io.github.ppgerard.mevsme.tr
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -55,23 +56,23 @@ fun readFit(bytes: ByteArray): List<FitMessage> {
     try {
         do readPart(buffer, messages) while (buffer.remaining() > 14) // several files can follow each other in one
     } catch (_: RuntimeException) { // it says that more follows than there is
-        throw UnreadableFile("the file is damaged")
+        throw UnreadableFile(tr("the file is damaged", "le fichier est abîmé"))
     }
     return messages
 }
 
 private fun readPart(buffer: ByteBuffer, messages: MutableList<FitMessage>) {
-    if (buffer.remaining() < 14) throw UnreadableFile("the file is cut")
+    if (buffer.remaining() < 14) throw UnreadableFile(tr("the file is cut", "le fichier est incomplet"))
     val start = buffer.position()
     buffer.order(ByteOrder.LITTLE_ENDIAN)
     val header = buffer.get().toInt() and 0xff
     buffer.position(start + 4)
     val length = buffer.int
     val mark = ByteArray(4).also { buffer.get(it) }
-    if (String(mark, Charsets.US_ASCII) != ".FIT") throw UnreadableFile("it is not a FIT file")
+    if (String(mark, Charsets.US_ASCII) != ".FIT") throw UnreadableFile(tr("it is not a FIT file", "ce n'est pas un fichier FIT"))
     val end = start + header + length
-    if (length <= 0 || end + 2 > buffer.limit()) throw UnreadableFile("the file is cut")
-    if (crc(buffer.array(), start, end) != (buffer.getShort(end).toInt() and 0xffff)) throw UnreadableFile("the file is damaged")
+    if (length <= 0 || end + 2 > buffer.limit()) throw UnreadableFile(tr("the file is cut", "le fichier est incomplet"))
+    if (crc(buffer.array(), start, end) != (buffer.getShort(end).toInt() and 0xffff)) throw UnreadableFile(tr("the file is damaged", "le fichier est abîmé"))
     buffer.position(start + header)
 
     val definitions = arrayOfNulls<Definition>(16)
@@ -85,7 +86,7 @@ private fun readPart(buffer: ByteBuffer, messages: MutableList<FitMessage>) {
             definitions[local] = readDefinition(buffer, developer = head and 0x20 != 0)
             continue
         }
-        val definition = definitions[local] ?: throw UnreadableFile("the file is damaged")
+        val definition = definitions[local] ?: throw UnreadableFile(tr("the file is damaged", "le fichier est abîmé"))
         val fields = HashMap<Int, Double>()
         var name = ""
         buffer.order(definition.order)

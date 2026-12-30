@@ -42,19 +42,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.count
 import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseKind
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.Load
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Frame
 import io.github.ppgerard.mevsme.ui.Page
 
-val Load.label get() = if (this == Load.WEIGHT) "Weight" else "Bodyweight"
-val Count.label get() = if (this == Count.REPS) "Reps" else "Time"
+val Load.label get() = if (this == Load.WEIGHT) tr("Weight", "Poids") else tr("Bodyweight", "Poids du corps")
+val Count.label get() = if (this == Count.REPS) "Reps" else tr("Time", "Temps")
 
 /** What is not the usual weight and reps, one under the other. Null when there is nothing to say. */
 private val ExerciseKind.special
@@ -62,7 +64,7 @@ private val ExerciseKind.special
 
 @Composable
 fun ExercisesScreen(gym: GymDao, frame: Frame, open: (Long) -> Unit) {
-    Page("Exercises", frame = frame, button = { BigButton("New", "New exercise") { open(0) } }) { padding ->
+    Page(tr("Exercises", "Exercices"), frame = frame, button = { BigButton(tr("New", "Nouveau"), tr("New exercise", "Nouvel exercice")) { open(0) } }) { padding ->
         ExerciseList(gym, Modifier.padding(padding), tap = open)
     }
 }
@@ -72,8 +74,8 @@ fun ExercisesScreen(gym: GymDao, frame: Frame, open: (Long) -> Unit) {
 fun PickScreen(gym: GymDao, back: () -> Unit, newExercise: () -> Unit, add: (List<Long>) -> Unit) {
     var picked by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     Page(
-        "Add exercises", back, actions = { TextButton(newExercise) { Text("New exercise") } },
-        button = { if (picked.isNotEmpty()) BigButton("Add " + count(picked.size, "exercise")) { add(picked) } },
+        tr("Add exercises", "Ajouter des exercices"), back, actions = { TextButton(newExercise) { Text(tr("New exercise", "Nouvel exercice")) } },
+        button = { if (picked.isNotEmpty()) BigButton(tr("Add ", "Ajouter ") + count(picked.size, tr("exercise", "exercice"))) { add(picked) } },
     ) { padding ->
         ExerciseList(gym, Modifier.padding(padding), picked) { picked = if (it in picked) picked - it else picked + it }
     }
@@ -84,7 +86,7 @@ fun PickScreen(gym: GymDao, back: () -> Unit, newExercise: () -> Unit, add: (Lis
 fun ReplaceScreen(gym: GymDao, sessionExerciseId: Long, back: () -> Unit, newExercise: () -> Unit, replace: (Long) -> Unit) {
     val old by produceState<Long?>(null) { value = gym.entry(sessionExerciseId)?.row?.exerciseId }
     val name = rememberExercises(gym)?.get(old ?: return)?.name ?: return
-    Page("Replace $name", back, actions = { TextButton(newExercise) { Text("New exercise") } }) { padding ->
+    Page(tr("Replace $name", "Remplacer $name"), back, actions = { TextButton(newExercise) { Text(tr("New exercise", "Nouvel exercice")) } }) { padding ->
         ExerciseList(gym, Modifier.padding(padding), instead = old, tap = replace)
     }
 }
@@ -112,11 +114,11 @@ private fun ExerciseList(gym: GymDao, modifier: Modifier, picked: List<Long> = e
         SearchField(search) { search = it }
         LazyRow(state = filters, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(groups) {
-                FilterChip(it == group, { group = it }, { Text(it?.label ?: "All") }, leadingIcon = if (it == group) ({ Text("✓") }) else null)
+                FilterChip(it == group, { group = it }, { Text(it?.label ?: tr("All", "Tous")) }, leadingIcon = if (it == group) ({ Text("✓") }) else null)
             }
         }
         if (shown?.isEmpty() == true) {
-            Empty(R.drawable.ic_search, "Nothing found", "Change the search, or add the exercise.")
+            Empty(R.drawable.ic_search, tr("Nothing found", "Rien trouvé"), tr("Change the search, or add the exercise.", "Change la recherche, ou ajoute l'exercice."))
         } else LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp), // the last one clears the button
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -129,9 +131,9 @@ private fun ExerciseList(gym: GymDao, modifier: Modifier, picked: List<Long> = e
 @Composable
 private fun SearchField(search: String, change: (String) -> Unit) = TextField(
     search, change, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-    placeholder = { Text("Search a name or a muscle") }, singleLine = true, shape = CircleShape,
+    placeholder = { Text(tr("Search a name or a muscle", "Cherche un nom ou un muscle")) }, singleLine = true, shape = CircleShape,
     leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
-    trailingIcon = { if (search.isNotEmpty()) IconButton({ change("") }) { Icon(painterResource(R.drawable.ic_clear), "Clear") } },
+    trailingIcon = { if (search.isNotEmpty()) IconButton({ change("") }) { Icon(painterResource(R.drawable.ic_clear), tr("Clear", "Effacer")) } },
     colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
 )
 

@@ -79,6 +79,7 @@ import io.github.ppgerard.mevsme.run.ui.RunScreen
 import io.github.ppgerard.mevsme.run.ui.RunsScreen
 import io.github.ppgerard.mevsme.swim.ui.SwimScreen
 import io.github.ppgerard.mevsme.swim.ui.SwimsScreen
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.watch.AutomaticImport
 import io.github.ppgerard.mevsme.watch.IntervalsIcu
 import io.github.ppgerard.mevsme.watch.WatchImport
@@ -90,13 +91,12 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.map
 
 /** The main sections, in the bar at the bottom. */
-enum class Tab(val label: String, @DrawableRes val icon: Int) {
-    WORKOUT("Workout", R.drawable.ic_workout),
-    RUNNING("Running", R.drawable.ic_run),
-    SWIMMING("Swimming", R.drawable.ic_swim),
-    HISTORY("History", R.drawable.ic_history),
-    BODY("Body", R.drawable.ic_body),
-    EXERCISES("Exercises", R.drawable.ic_exercises),
+enum class Tab(@DrawableRes val icon: Int) {
+    WORKOUT(R.drawable.ic_workout), RUNNING(R.drawable.ic_run), SWIMMING(R.drawable.ic_swim), HISTORY(R.drawable.ic_history), BODY(R.drawable.ic_body), EXERCISES(R.drawable.ic_exercises);
+
+    val label get() = when (this) {
+        WORKOUT -> tr("Workout", "Séance"); RUNNING -> tr("Running", "Course"); SWIMMING -> tr("Swimming", "Natation"); HISTORY -> tr("History", "Historique"); BODY -> tr("Body", "Corps"); EXERCISES -> tr("Exercises", "Exercices")
+    }
 }
 
 /** The tabs that are not shown. */
@@ -240,8 +240,8 @@ fun Page(
         topBar = {
             TopAppBar(
                 title = { if (back == null) Text(title, style = MaterialTheme.typography.headlineMedium) else Text(title, autoSize = TextAutoSize.StepBased(12.sp, 22.sp, 1.sp), maxLines = 2, style = MaterialTheme.typography.titleLarge.copy(lineHeight = 1.2.em)) },
-                navigationIcon = { if (back != null) IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Back") } },
-                actions = { actions(); frame?.let { IconButton(it.openSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") } } },
+                navigationIcon = { if (back != null) IconButton(back) { Icon(painterResource(R.drawable.ic_back), tr("Back", "Retour")) } },
+                actions = { actions(); frame?.let { IconButton(it.openSettings) { Icon(painterResource(R.drawable.ic_settings), tr("Settings", "Réglages")) } } },
             )
         },
         bottomBar = { frame?.bar() ?: bar() },

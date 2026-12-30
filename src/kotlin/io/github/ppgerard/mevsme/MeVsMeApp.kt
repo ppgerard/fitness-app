@@ -1,6 +1,7 @@
 package io.github.ppgerard.mevsme
 
 import android.app.Application
+import android.content.res.Configuration
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.Backup
 import io.github.ppgerard.mevsme.data.fillIfNew
@@ -25,9 +26,15 @@ class MeVsMeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        LanguageChoice(this).use()
         write { db.fillIfNew { parseLibrary(assets.open("exercises.txt").bufferedReader().use { it.readText() }) } }
         scope.launch { db.completeRuns(ZoneId.systemDefault()) }
         scope.launch { db.gym().observeOpenSession().distinctUntilChanged().collect { OpenReminder.follow(this@MeVsMeApp, it) } }
+    }
+
+    override fun onConfigurationChanged(new: Configuration) {
+        super.onConfigurationChanged(new)
+        LanguageChoice(this).use()
     }
 
     /** One change at a time, in the order they were asked, to its end even when the screen closes. */

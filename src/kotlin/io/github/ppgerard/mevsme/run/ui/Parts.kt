@@ -23,16 +23,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.language
 import io.github.ppgerard.mevsme.run.Part
 import io.github.ppgerard.mevsme.run.Track
 import io.github.ppgerard.mevsme.run.Vma
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Segments
 import io.github.ppgerard.mevsme.ui.SpeedBar
 import io.github.ppgerard.mevsme.watch.clock
 import io.github.ppgerard.mevsme.watch.distance
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -44,8 +45,8 @@ fun Parts(track: Track, vma: Vma?) {
     var byLap by rememberSaveable { mutableStateOf(false) }
     if (kilometres.size < 2 && laps.isEmpty()) return
     val showLaps = byLap && laps.isNotEmpty()
-    Block(if (showLaps) "Per lap" else "Per kilometre", null, R.drawable.ic_flag) {
-        if (laps.isNotEmpty()) Segments(listOf(false, true), byLap, { if (it) "Laps" else "Kilometres" }) { byLap = it }
+    Block(if (showLaps) tr("Per lap", "Par tour") else tr("Per kilometre", "Par kilomètre"), null, R.drawable.ic_flag) {
+        if (laps.isNotEmpty()) Segments(listOf(false, true), byLap, { if (it) tr("Laps", "Tours") else tr("Kilometres", "Kilomètres") }) { byLap = it }
         Column(Modifier.padding(top = 12.dp)) { if (showLaps) Laps(laps, vma) else Kilometres(kilometres) }
     }
 }
@@ -67,9 +68,9 @@ private fun Kilometres(parts: List<Part>) {
             if (steps) OneLine(cadence, Modifier.width(38.dp), color, style, TextAlign.End)
             if (rise) OneLine(height, Modifier.width(38.dp), color, style, TextAlign.End)
         }
-    line("km", "bpm", "steps", "± m", muted) { OneLine("pace", Modifier.padding(start = 10.dp), muted, style) }
+    line("km", "bpm", tr("steps", "pas"), "± m", muted) { OneLine(tr("pace", "allure"), Modifier.padding(start = 10.dp), muted, style) }
     parts.forEachIndexed { i, part ->
-        val name = if (part.metres > 999) "${i + 1}" else String.format(Locale.ROOT, "%.2f", part.metres / 1000)
+        val name = if (part.metres > 999) "${i + 1}" else String.format(language.locale, "%.2f", part.metres / 1000)
         line(name, part.heart?.toString() ?: "–", part.cadence?.toString() ?: "–", part.rise?.let(::signed) ?: "–", Color.Unspecified) { Bar(part, fastest) }
     }
 }
@@ -84,7 +85,7 @@ private fun Laps(parts: List<Part>, vma: Vma?) {
             OneLine("${i + 1}", Modifier.width(24.dp).padding(top = 3.dp), muted, MaterialTheme.typography.bodyMedium, TextAlign.Start)
             Column(Modifier.weight(1f)) {
                 Bar(part, fastest)
-                val told = listOfNotNull(distance(part.metres), clock(part.seconds), part.heart?.let { "$it bpm" }, part.cadence?.let { "$it steps" }, vma?.let { "${(it.part(part) * 100).roundToInt()}% VMA" })
+                val told = listOfNotNull(distance(part.metres), clock(part.seconds), part.heart?.let { "$it bpm" }, part.cadence?.let { tr("$it steps", "$it pas") }, vma?.let { tr("${(it.part(part) * 100).roundToInt()}% VMA", "${(it.part(part) * 100).roundToInt()} % VMA") })
                 Text(told.joinToString(" · "), Modifier.padding(start = 2.dp, top = 2.dp), muted, style = MaterialTheme.typography.bodySmall)
             }
         }

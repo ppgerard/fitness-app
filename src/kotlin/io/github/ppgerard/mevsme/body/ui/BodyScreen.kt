@@ -20,6 +20,7 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.WeightUnit
 import io.github.ppgerard.mevsme.gym.convert
 import io.github.ppgerard.mevsme.gym.roughWeight
+import io.github.ppgerard.mevsme.tr
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayChart
 import io.github.ppgerard.mevsme.ui.Frame
@@ -38,7 +39,7 @@ fun BodyScreen(db: AppDatabase, write: Write, frame: Frame, enterWeight: () -> U
     val last by remember { db.gym().observeLastFinished() }.collectAsState(null)
     val questions by remember(last) { last?.let { body.observeQuestions(it) } ?: flowOf(emptyList()) }.collectAsState(emptyList())
     val relapses by remember { body.observeRelapses() }.collectAsState(null)
-    Page("Body", frame = frame) { padding ->
+    Page(tr("Body", "Corps"), frame = frame) { padding ->
         val all = weights ?: return@Page
         val noted = pains ?: return@Page
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -47,8 +48,8 @@ fun BodyScreen(db: AppDatabase, write: Write, frame: Frame, enterWeight: () -> U
                 relapses?.let { NoFapBlock(it, openNoFap, openUrge) }
             }
             item {
-                Block("Pain and injuries", if (noted.isEmpty()) "After each workout, run and swim, the app asks how a pain noted here was, until it is healed." else null) {
-                    Button(notePain, Modifier.padding(top = 12.dp)) { Text("Note a pain") }
+                Block(tr("Pain and injuries", "Douleurs et blessures"), if (noted.isEmpty()) tr("After each workout, run and swim, the app asks how a pain noted here was, until it is healed.", "Après chaque séance, course et nage, l'application demande comment allait une douleur notée ici, jusqu'à sa guérison.") else null) {
+                    Button(notePain, Modifier.padding(top = 12.dp)) { Text(tr("Note a pain", "Noter une douleur")) }
                 }
             }
             // The body parts that hurt now come first, then the last ones that did.
@@ -63,8 +64,8 @@ fun BodyScreen(db: AppDatabase, write: Write, frame: Frame, enterWeight: () -> U
 }
 
 @Composable
-private fun WeightBlock(weights: List<BodyWeight>, unit: WeightUnit, enter: () -> Unit) = Block("Body weight", null) {
-    if (weights.isEmpty()) Text("Enter it now and then: its curve will show here.", Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-    else DayChart(remember(weights, unit) { weights.asReversed().map { it.day to convert(it.weight, it.unit, unit) } }, { roughWeight(it, unit) }, Modifier.padding(top = 12.dp)) { listOf("Lowest" to it.min(), "Highest" to it.max()) }
-    Button(enter, Modifier.padding(top = 12.dp)) { Text("Enter weight") }
+private fun WeightBlock(weights: List<BodyWeight>, unit: WeightUnit, enter: () -> Unit) = Block(tr("Body weight", "Poids du corps"), null) {
+    if (weights.isEmpty()) Text(tr("Enter it now and then: its curve will show here.", "Note-le de temps en temps : sa courbe s'affichera ici."), Modifier.padding(top = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+    else DayChart(remember(weights, unit) { weights.asReversed().map { it.day to convert(it.weight, it.unit, unit) } }, { roughWeight(it, unit) }, Modifier.padding(top = 12.dp)) { listOf(tr("Lowest", "Minimum") to it.min(), tr("Highest", "Maximum") to it.max()) }
+    Button(enter, Modifier.padding(top = 12.dp)) { Text(tr("Enter weight", "Noter le poids")) }
 }
