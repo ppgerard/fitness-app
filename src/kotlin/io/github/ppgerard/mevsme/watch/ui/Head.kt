@@ -42,7 +42,7 @@ const val TOLD_AGAIN = "It has no file: it is lost for good."
 
 /** On the page of an outing without a file: why there is no more, and the way to correct it. */
 @Composable
-fun ToldNote(one: String, correct: () -> Unit) = Block("Entered by hand", "Only the totals of this $one are known. It is a best time when its distance is one of the list.", R.drawable.ic_edit) {
+fun ToldNote(one: String, correct: () -> Unit) = Block("Entered by hand", "Only the totals of this $one are known. For the best times, it counts over its whole distance only.", R.drawable.ic_edit) {
     OutlinedButton(correct, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Correct") }
 }
 

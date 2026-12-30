@@ -30,7 +30,7 @@ class RealFilesTest {
             }
             val bests = listOf(400, 1000, 5000, 10000).map { run.best(it.toDouble()) }
             assertTrue(name, bests.filterNotNull().zipWithNext().all { (a, b) -> a < b })
-            "$name: ${run.start} ${run.metres.toInt()} m, ${run.moving} s of ${run.seconds}, heart ${run.heart}/${run.maxHeart}, ascent ${run.ascent}, cadence ${run.cadence}, laps ${run.laps().size}, best $bests, 6 min ${run.farthest(360)?.toInt()}"
+            "$name: ${run.start} ${run.metres.toInt()} m, ${run.moving} s of ${run.seconds}, heart ${run.heart}/${run.maxHeart}, ascent ${run.ascent}, cadence ${run.cadence}, laps ${run.laps().size}, curve from ${run.moments().firstOrNull()?.pace?.toInt()} s/km, fastest ${run.moments().minOfOrNull { it.pace }?.toInt()}, best $bests, 6 min ${run.farthest(360)?.toInt()}"
         }
         println(report.joinToString("\n"))
     }
