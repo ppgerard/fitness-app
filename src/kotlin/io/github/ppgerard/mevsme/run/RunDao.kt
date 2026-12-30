@@ -4,11 +4,14 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Update
+import androidx.room3.Upsert
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.gym.Sport
 import io.github.ppgerard.mevsme.watch.Best
 import io.github.ppgerard.mevsme.watch.Imported
+import io.github.ppgerard.mevsme.watch.Told
 import io.github.ppgerard.mevsme.watch.UnreadableFile
 import io.github.ppgerard.mevsme.watch.readActivity
 import io.github.ppgerard.mevsme.watch.unpacked
@@ -49,6 +52,20 @@ interface RunDao {
     /** The highest heart rate held for 10 seconds in a run: a sensor on the wrist can jump for one or two. */
     @Query("SELECT MAX(bpm) FROM run_heart h WHERE (SELECT SUM(o.seconds) FROM run_heart o WHERE o.sessionId = h.sessionId AND o.bpm >= h.bpm) >= 10")
     fun observeHighest(): Flow<Int?>
+
+    @Update suspend fun update(session: Session)
+    @Upsert suspend fun save(run: Run)
+    @Query("DELETE FROM run_best WHERE sessionId = :id") suspend fun clearBests(id: Long)
+
+    /** A run told by hand, new or corrected. It has no file. */
+    @Transaction
+    suspend fun tell(told: Told, heart: Int?, isTrail: Boolean, old: Session?, now: Instant, zone: ZoneId) {
+        val session = told.session(Sport.RUN, RUN_NAME, old, now, zone)
+        val id = if (old == null) insert(session) else old.id.also { update(session) }
+        save(Run(id, told.metres, told.seconds, heart, isTrail = isTrail, outline = ""))
+        clearBests(id)
+        insertBests(told.distances(DISTANCES).map { RunBest(id, it, told.seconds.toDouble()) })
+    }
 
     /** A run is known by its start: the same file twice gives one run. */
     @Transaction

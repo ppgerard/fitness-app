@@ -63,6 +63,7 @@ import java.time.LocalDate
         AutoMigration(9, 10), // adds the trails and the outline of the runs, the map and the hidden tabs to the settings
         AutoMigration(10, 11), // adds the swims
         AutoMigration(11, 12), // adds the relapses, and their tracker to the settings
+        AutoMigration(12, 13), // adds the reason and the urges held to the settings
     ],
 )
 @ColumnTypeConverters(Converters::class)
@@ -74,7 +75,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun swim(): SwimDao
 
     companion object {
-        const val VERSION = 12
+        const val VERSION = 13
         const val FILE = "mevsme.db"
 
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */

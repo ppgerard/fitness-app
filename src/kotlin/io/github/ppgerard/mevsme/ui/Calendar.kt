@@ -42,16 +42,16 @@ import java.util.Locale
 fun YearMonth.weeks(): List<List<LocalDate?>> =
     (List(atDay(1).dayOfWeek.value - 1) { null } + (1..lengthOfMonth()).map { atDay(it) }).chunked(7).map { it + List(7 - it.size) { null } }
 
-/** A month, a week on each line. [cell] shows a day. */
+/** A month, a week on each line. [cell] shows a day, with a [gap] on its sides. */
 @Composable
-fun MonthCalendar(month: YearMonth, cell: @Composable (LocalDate) -> Unit) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
+fun MonthCalendar(month: YearMonth, gap: Dp = 1.dp, cell: @Composable (LocalDate) -> Unit) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
     Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
         Row(Modifier.clearAndSetSemantics {}) {
             DayOfWeek.entries.forEach {
                 Text(it.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
             }
         }
-        month.weeks().forEach { week -> Row { week.forEach { day -> Box(Modifier.weight(1f).padding(1.dp), Alignment.Center) { if (day != null) cell(day) } } } }
+        month.weeks().forEach { week -> Row { week.forEach { day -> Box(Modifier.weight(1f).padding(gap, 1.dp), Alignment.Center) { if (day != null) cell(day) } } } }
     }
 }
 

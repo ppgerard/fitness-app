@@ -95,6 +95,7 @@ class UpgradeTest {
         helper.runMigrationsAndValidate(10).close()
         helper.runMigrationsAndValidate(11).close()
         helper.runMigrationsAndValidate(12).close()
+        helper.runMigrationsAndValidate(13).close()
 
         val db = current()
         val gym = db.gym()
@@ -122,7 +123,7 @@ class UpgradeTest {
         val swim = db.importActivity(swimFile(Instant.parse("2027-01-06T17:00:00Z"), List(8) { 30.0 }), ZoneOffset.UTC)
         db.swim().setStroke(swim.id, Stroke.BACKSTROKE)
         assertEquals(Swim(swim.id, 200.0, 240, 25.0, Stroke.BACKSTROKE), db.swim().observeSwim(swim.id).first()!!.swim)
-        assertEquals("The settings the app did not have", listOf(true, "", false), db.settings().get().let { listOf(it.showMap, it.hiddenTabs, it.showNoFap) })
+        assertEquals("The settings the app did not have", listOf(true, "", false, "", 0), db.settings().get().let { listOf(it.showMap, it.hiddenTabs, it.showNoFap, it.noFapReason, it.urgesHeld) })
         db.body().save(Relapse(weight.day))
         assertEquals(listOf(Relapse(weight.day)), db.body().observeRelapses().first())
         assertEquals(listOf(2L), db.run().incomplete())

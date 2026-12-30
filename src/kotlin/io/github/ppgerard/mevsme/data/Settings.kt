@@ -41,6 +41,9 @@ data class Settings(
     @ColumnInfo(defaultValue = "") val hiddenTabs: String = "",
     /** The "no fap" tracker in the section Body. Off until it is asked for. */
     @ColumnInfo(defaultValue = "0") val showNoFap: Boolean = false,
+    /** Why you do it, in your own words, and how many urges you let pass. */
+    @ColumnInfo(defaultValue = "") val noFapReason: String = "",
+    @ColumnInfo(defaultValue = "0") val urgesHeld: Int = 0,
 )
 
 @Dao

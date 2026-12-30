@@ -19,7 +19,7 @@ Some countries ask for one more setting, see `docs/knowledge/android-distributio
 
 ## First steps
 - **Gym**: in Workout, create a routine and its workouts, or start an empty workout.
-- **Runs and swims**: export a FIT file from the app of your watch, then share it with MeVsMe, or save it and tap Import. Read so far: files of Suunto and Garmin watches.
+- **Runs and swims**: export a FIT file from the app of your watch, then share it with MeVsMe, or save it and tap Add. Without the watch, enter them by hand. Read so far: files of Suunto and Garmin watches.
 - **Backup**: your data is only on your phone. In Settings, export it to a file now and then, and keep that file somewhere else.
 
 ## What leaves the phone

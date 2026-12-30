@@ -75,8 +75,11 @@ import io.github.ppgerard.mevsme.ui.ticks
 import io.github.ppgerard.mevsme.ui.tints
 import io.github.ppgerard.mevsme.watch.clock
 import io.github.ppgerard.mevsme.watch.distance
+import io.github.ppgerard.mevsme.watch.ui.FILE_AGAIN
 import io.github.ppgerard.mevsme.watch.ui.Head
 import io.github.ppgerard.mevsme.watch.ui.Small
+import io.github.ppgerard.mevsme.watch.ui.TOLD_AGAIN
+import io.github.ppgerard.mevsme.watch.ui.ToldNote
 import io.github.ppgerard.mevsme.watch.ui.hour
 import io.github.ppgerard.mevsme.watch.ui.whole
 import java.time.ZoneId
@@ -89,7 +92,7 @@ private val OVER = 28.dp
 
 /** One run: its map and its totals at once, then its details, read from its file. */
 @Composable
-fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap: () -> Unit, notePain: () -> Unit, openPain: (Long) -> Unit) = RunTheme {
+fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap: () -> Unit, correct: () -> Unit, notePain: () -> Unit, openPain: (Long) -> Unit) = RunTheme {
     val past by remember { db.run().observeRun(id) }.collectAsState(null)
     val pains by remember { db.body().observePains() }.collectAsState(emptyList())
     val questions by remember { db.body().observeQuestions(id) }.collectAsState(emptyList())
@@ -127,7 +130,7 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap
                     track?.let { Details(it, vma) { Zones(db, remember(it) { it.hearts() }, null, write) } }
                     if (read) { // not before: the details would push the buttons away from under the finger
                         if (!run.run.isTrail) SixMinutes(run.run) { test -> write { db.run().setTest(id, test) } }
-                        TrailSwitch(run.run.isTrail) { trail -> write { db.run().setTrail(id, trail) } }
+                        if (track == null) ToldNote("run", correct) else TrailSwitch(run.run.isTrail) { trail -> write { db.run().setTrail(id, trail) } }
                         OutlinedButton(notePain, Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Note a pain") }
                         DeleteButton("Delete this run") { deleting = true }
                     }
@@ -137,7 +140,7 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap
         }
         TopBar(run, if (hasRoute) HERO - BAR - OVER else null, scroll::value, clock, back)
     }
-    if (deleting) ConfirmDialog("Delete this run?", "${run.session.day.whole()}, ${run.run.summary}. It can be imported again from its file.", "Delete", { deleting = false }) {
+    if (deleting) ConfirmDialog("Delete this run?", "${run.session.day.whole()}, ${run.run.summary}. ${if (track == null) TOLD_AGAIN else FILE_AGAIN}", "Delete", { deleting = false }) {
         write { db.gym().delete(run.session) }
         back()
     }
@@ -213,7 +216,7 @@ private fun Details(track: Track, vma: Vma?, zones: @Composable () -> Unit) {
 }
 
 @Composable
-private fun TrailSwitch(isTrail: Boolean, set: (Boolean) -> Unit) = Block("Trail run", "It counts in your weeks and your zones. It is left out of the best times and the VMA, as the hills slow you down.", R.drawable.ic_trail) {
+fun TrailSwitch(isTrail: Boolean, set: (Boolean) -> Unit) = Block("Trail run", "It counts in your weeks and your zones. It is left out of the best times and the VMA, as the hills slow you down.", R.drawable.ic_trail) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         Text(if (isTrail) "This run is a trail" else "This run is on the road", fontWeight = FontWeight.SemiBold)
         Switch(isTrail, set, Modifier.semantics { contentDescription = "Trail run" })

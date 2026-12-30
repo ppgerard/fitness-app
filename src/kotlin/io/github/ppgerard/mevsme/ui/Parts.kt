@@ -51,6 +51,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -121,6 +123,20 @@ fun ConfirmDialog(title: String, text: String, action: String, close: () -> Unit
     confirmButton = { Button({ confirm(); close() }) { Text(action) } },
     dismissButton = { TextButton(close) { Text("Cancel") } },
 )
+
+/** A circle that fills up to [part], around what it measures. */
+@Composable
+fun Ring(part: Float, size: Dp, width: Dp, content: @Composable () -> Unit) {
+    val (full, empty) = MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.surfaceContainerHighest
+    Box(Modifier.size(size), Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().padding(width / 2)) {
+            val line = Stroke(width.toPx(), cap = StrokeCap.Round)
+            drawCircle(empty, style = line)
+            if (part > 0) drawArc(full, -90f, 360 * part.coerceAtMost(1f), false, style = line)
+        }
+        content()
+    }
+}
 
 /** An icon on a soft disc of its [tint]. */
 @Composable

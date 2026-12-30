@@ -22,8 +22,11 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - History by body part: when it started, when it came back, after what.
 
 ### No fap tracker
-- In the section Body, once it is switched on in the settings: the days since the last relapse, and a calendar of the relapses. One a day at most.
-- A tap on a day of the calendar logs a relapse there, or removes it.
+- In the section Body, once it is switched on in the settings. It must motivate: the days since the last relapse, the next goal (1 day to 1 year, then each year), one sentence for the day.
+- What is reached stays after a relapse: the goals, the longest time, the days held among the last 30. The words never blame.
+- Your own reason, written by you, shows on the page and when it is hard.
+- "I feel an urge": ten minutes to wait, a disc to breathe with, your reason, things to do instead. The urges held are counted.
+- A calendar where the days held make a chain. A tap on a day logs a relapse there, or removes it. One a day at most.
 
 ## Gym
 - Several routines are stored, of 2 to 5 workouts each. One is active; switching keeps everything.
@@ -63,11 +66,13 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Muscles are pre-filled for common exercises and editable.
 
 ## Running
-- Import of the watch's FIT files (`../knowledge/watch-data.md`): several at once with "Import", or one shared or opened from another app. The same run twice is stored once.
+- Import of the watch's FIT files (`../knowledge/watch-data.md`): several at once with "Add", or one shared or opened from another app. The same run twice is stored once.
 - One run, in this order: map, totals, kilometres (or laps), pace, heart rate, step rate, heart rate zones, altitude, VMA. On each curve, the average and the best stay visible.
   The step rate (steps per minute of both legs) shows on each lap and each kilometre too, and the length of a step in the totals.
   The map is downloaded (decision 0006), opens on the whole screen, and can be turned off: the route is then drawn alone.
-  Laps show their percent of the VMA. A run can be deleted, not corrected.
+  Laps show their percent of the VMA. A run of the watch can be deleted, not corrected.
+- Without the watch, a run is entered by hand: day, distance, time, average heart rate if known, trail or not. It can be corrected. It counts in the calendar, the totals and the weeks,
+  and in the best times only when its distance is one of the list (up to 2 % longer), as nothing is known of its parts.
 - Progress: distance, time and number of runs of the last 12 weeks; best times by distance (400 m to the marathon), each with its run;
   pace against heart rate, as metres per heartbeat; mean step rate of each run; time in heart rate zones over 4 weeks. The highest heart rate comes from the runs, or is typed.
 - VMA: from a 6-minute test, VMA in km/h = metres / 100. The app finds the fastest 6 minutes of a run; you say it was a test.
@@ -81,6 +86,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 ## Swimming
 - Import of the watch's FIT files, from the same buttons as the runs: the app sees which sport a file holds. Pool swims only.
 - One swim: distance, time spent swimming, pace per 100 m, pool, rest, then its sets (what is swum between two rests, each with its pace, time and rest) and the pace
-  every 50 m. A swim can be deleted, not corrected.
+  every 50 m. A swim of the watch can be deleted, not corrected.
+- Without the watch, a swim is entered by hand: day, distance, time, stroke. Same rules as for a run.
 - The stroke is selected by hand, one for the whole swim, or "Mixed". The app never guesses it, not even from the watch.
 - Progress: distance of the last 12 weeks; best times of each stroke over 50, 100, 200, 400, 800, 1000 and 1500 m, each with its swim. They are made of whole lengths of the pool.

@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,7 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.ui.Badge
+import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Stat
 import io.github.ppgerard.mevsme.ui.Total
 import java.time.Instant
@@ -32,6 +36,15 @@ private val HOUR = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 fun LocalDate.whole(): String = format(DAY)
 /** "18:05". */
 fun hour(start: Instant, zone: ZoneId): String = start.atZone(zone).format(HOUR)
+
+const val FILE_AGAIN = "It can be imported again from its file."
+const val TOLD_AGAIN = "It has no file: it is lost for good."
+
+/** On the page of an outing without a file: why there is no more, and the way to correct it. */
+@Composable
+fun ToldNote(one: String, correct: () -> Unit) = Block("Entered by hand", "Only the totals of this $one are known. It is a best time when its distance is one of the list.", R.drawable.ic_edit) {
+    OutlinedButton(correct, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Correct") }
+}
 
 /** A total of the second rank, with its icon. */
 class Small(@DrawableRes val icon: Int, val tint: Color, val label: String, val value: String)

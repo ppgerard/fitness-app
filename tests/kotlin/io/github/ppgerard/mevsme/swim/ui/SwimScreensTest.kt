@@ -94,7 +94,7 @@ class SwimScreensTest : ScreenTest() {
         waitFor("The file holds the totals only: the lengths, the sets and the best times are not known.")
         tapIcon("Back")
         tap("Swimming")
-        screen.onNodeWithContentDescription("Import swims").assertIsDisplayed()
+        screen.onNodeWithContentDescription("Add a swim").assertIsDisplayed()
     }
 
     @Test fun `a swim counts in the calendar and in the totals, next to the gym and the runs`() {
