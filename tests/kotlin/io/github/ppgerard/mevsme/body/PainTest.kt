@@ -33,7 +33,7 @@ class PainTest {
     }
     private suspend fun asked(session: Long) = body.observeQuestions(session).first().map { it.pain.name to it.cameBack }
 
-    @Test fun `a pain is asked about after each later session, until it is resolved`() = runBlocking {
+    @Test fun `a pain is asked about after each later session, until it is healed`() = runBlocking {
         val before = session(-2)
         val first = session(0)
         body.save(Pain(part = BodyPart.SHOULDER, side = Side.LEFT, start = day, origin = "Upper", sessionId = first, notedAt = monday + Duration.ofMinutes(20)))
@@ -46,12 +46,20 @@ class PainTest {
         body.save(PainAnswer(pain.id, second, false)) // corrected
         body.save(PainAnswer(pain.id, second, true))
         assertEquals(listOf("Left shoulder" to true), asked(second))
-        body.resolve(body.observeQuestions(third).first().single(), day.plusDays(4))
-        assertEquals("Resolved: it did not come back", listOf("Left shoulder" to false), asked(third))
+        suspend fun question(session: Long) = body.observeQuestions(session).first().single()
+        body.answer(question(third), Answer.HEALED, day.plusDays(4))
+        assertEquals("Healed: no pain, and it is over", listOf(Answer.HEALED, day.plusDays(4)), question(third).let { listOf(it.answer, it.pain.resolvedOn) })
+        assertEquals("The older answer can be corrected, not end the pain", listOf(Answer.HURT, false), question(second).let { listOf(it.answer, it.canEnd) })
+        body.answer(question(second), Answer.NO_PAIN, day.plusDays(9))
+        assertEquals(listOf(Answer.NO_PAIN, Answer.HEALED), listOf(question(second).answer, question(third).answer))
+        body.answer(question(second), Answer.HURT, day.plusDays(9))
+        assertEquals("Healed on the day it was said", day.plusDays(4), question(third).pain.resolvedOn)
         assertEquals(emptyList<Any>(), asked(session(6)))
         assertEquals("What was answered stays", listOf(true, false), body.observeAnswers().first().map { it.cameBack })
 
-        body.resolve(pain.id, null)
+        body.answer(question(third), Answer.NO_PAIN, day.plusDays(4))
+        assertEquals("Another answer opens it again", listOf(Answer.NO_PAIN, null), question(third).let { listOf(it.answer, it.pain.resolvedOn) })
+        body.heal(pain.id, day.plusDays(4)); body.heal(pain.id, null)
         val fifth = session(8, finished = false)
         assertEquals("Not during the session", emptyList<Any>(), asked(fifth))
         gym.finish(fifth, monday + Duration.ofDays(9))

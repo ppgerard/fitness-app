@@ -40,10 +40,10 @@ fun hour(start: Instant, zone: ZoneId): String = start.atZone(zone).format(HOUR)
 const val FILE_AGAIN = "It can be imported again from its file."
 const val TOLD_AGAIN = "It has no file: it is lost for good."
 
-/** On the page of an outing without a file: why there is no more, and the way to correct it. */
+/** On the page of an outing without a file: why there is no more, and the way to edit it. */
 @Composable
 fun ToldNote(one: String, correct: () -> Unit) = Block("Entered by hand", "Only the totals of this $one are known. For the best times, it counts over its whole distance only.", R.drawable.ic_edit) {
-    OutlinedButton(correct, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Correct") }
+    OutlinedButton(correct, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text("Edit") }
 }
 
 /** A total of the second rank, with its icon. */

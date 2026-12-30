@@ -27,23 +27,24 @@ interface BodyDao {
     @Upsert suspend fun save(answer: PainAnswer)
     @Query("SELECT * FROM pain WHERE id = :id") suspend fun pain(id: Long): Pain?
     @Query("SELECT * FROM pain ORDER BY start DESC, id DESC") fun observePains(): Flow<List<Pain>>
-    @Query("UPDATE pain SET resolvedOn = :day WHERE id = :id") suspend fun resolve(id: Long, day: LocalDate?)
+    @Query("UPDATE pain SET resolvedOn = :day WHERE id = :id") suspend fun heal(id: Long, day: LocalDate?)
     @Query("SELECT a.*, s.name, s.day FROM pain_answer a JOIN session s ON s.id = a.sessionId ORDER BY s.startedAt")
     fun observeAnswers(): Flow<List<PastAnswer>>
 
     /** The pains to ask about after a finished session: those already answered, and those noted before it that are not resolved. */
     @Query(
-        """SELECT p.*, s.id AS session, s.name AS sessionName, s.day AS sessionDay, a.cameBack AS cameBack
+        """SELECT p.*, s.id AS session, s.name AS sessionName, s.day AS sessionDay, a.cameBack AS cameBack,
+        NOT EXISTS (SELECT 1 FROM pain_answer later JOIN session t ON t.id = later.sessionId WHERE later.painId = p.id AND t.startedAt > s.startedAt) AS canEnd
         FROM session s JOIN pain p LEFT JOIN pain_answer a ON a.painId = p.id AND a.sessionId = s.id
         WHERE s.id = :sessionId AND s.endedAt IS NOT NULL AND (a.painId IS NOT NULL OR (p.resolvedOn IS NULL AND p.notedAt < s.startedAt))
         ORDER BY p.start, p.id""",
     )
     fun observeQuestions(sessionId: Long): Flow<List<PainQuestion>>
 
-    /** Resolved with a session: it did not come back, unless said otherwise. */
+    /** The answer after a session. It ends the pain on that [day], or opens it again. */
     @Transaction
-    suspend fun resolve(question: PainQuestion, day: LocalDate) {
-        if (question.cameBack == null) save(PainAnswer(question.pain.id, question.session, false))
-        resolve(question.pain.id, day)
+    suspend fun answer(question: PainQuestion, answer: Answer, day: LocalDate) {
+        save(PainAnswer(question.pain.id, question.session, answer == Answer.HURT))
+        if (question.canEnd) heal(question.pain.id, day.takeIf { answer == Answer.HEALED })
     }
 }

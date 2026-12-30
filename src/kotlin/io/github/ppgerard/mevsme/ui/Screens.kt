@@ -143,7 +143,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
     // No animation between screens: at the gym, the next one must be there at once.
     CompositionLocalProvider(LocalToday provides today) { NavHost(nav, first.name, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
         main(Tab.WORKOUT) { frame ->
-            WorkoutsScreen(db, write, frame, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
+            WorkoutsScreen(db, write, frame, resume, openRoutines = { nav.navigate("routines") }, editRoutine = { nav.navigate("edit-routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
         main(Tab.RUNNING) { frame -> RunsScreen(db, import, write, frame, tell = { nav.navigate("told-run/0") }, open = { nav.navigate("session/$it") }, openPaces = { nav.navigate("paces") }) }
         composable("paces") { PacesScreen(db, back) }
@@ -168,6 +168,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
         screen("edit-exercise") { id -> ExerciseScreen(gym, id, back) }
         composable("routines") { RoutinesScreen(db, write, back, open = { nav.navigate("routine/$it") }) }
         screen("routine") { id -> RoutineScreen(gym, id, write, back, openWorkout = { nav.navigate("workout/$it") }) }
+        screen("edit-routine") { id -> RoutineScreen(gym, id, write, back, openWorkout = { nav.navigate("workout/$it") }, edit = true) }
         screen("workout") { id ->
             WorkoutScreen(gym, id, write, back, addExercises = { nav.navigate("pick/$id") }, openExercise, editExercise)
         }

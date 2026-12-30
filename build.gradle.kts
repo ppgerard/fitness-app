@@ -118,3 +118,6 @@ dependencies {
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.room.testing)
 }
+
+// The test classes do not depend on each other: several run at the same time.
+tasks.withType<Test>().configureEach { maxParallelForks = 3 }

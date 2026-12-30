@@ -70,7 +70,7 @@ private fun Kilometres(parts: List<Part>) {
     line("km", "bpm", "steps", "± m", muted) { OneLine("pace", Modifier.padding(start = 10.dp), muted, style) }
     parts.forEachIndexed { i, part ->
         val name = if (part.metres > 999) "${i + 1}" else String.format(Locale.ROOT, "%.2f", part.metres / 1000)
-        line(name, part.heart?.toString() ?: "–", part.cadence?.toString() ?: "–", part.rise?.let(::signed) ?: "–", Color.Unspecified) { Bar(part, fastest, "fastest km") }
+        line(name, part.heart?.toString() ?: "–", part.cadence?.toString() ?: "–", part.rise?.let(::signed) ?: "–", Color.Unspecified) { Bar(part, fastest) }
     }
 }
 
@@ -83,7 +83,7 @@ private fun Laps(parts: List<Part>, vma: Vma?) {
         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(6.dp)) {
             OneLine("${i + 1}", Modifier.width(24.dp).padding(top = 3.dp), muted, MaterialTheme.typography.bodyMedium, TextAlign.Start)
             Column(Modifier.weight(1f)) {
-                Bar(part, fastest, "fastest lap")
+                Bar(part, fastest)
                 val told = listOfNotNull(distance(part.metres), clock(part.seconds), part.heart?.let { "$it bpm" }, part.cadence?.let { "$it steps" }, vma?.let { "${(it.part(part) * 100).roundToInt()}% VMA" })
                 Text(told.joinToString(" · "), Modifier.padding(start = 2.dp, top = 2.dp), muted, style = MaterialTheme.typography.bodySmall)
             }
@@ -96,7 +96,7 @@ private fun fastest(parts: List<Part>): Part = (parts.filter { it.metres > parts
 
 /** The speed from 0, with the pace on it. */
 @Composable
-private fun Bar(part: Part, fastest: Part, title: String) = SpeedBar(clock(part.seconds / part.metres * 1000), (part.metres / part.seconds / (fastest.metres / fastest.seconds)).toFloat(), title.takeIf { part === fastest })
+private fun Bar(part: Part, fastest: Part) = SpeedBar(clock(part.seconds / part.metres * 1000), (part.metres / part.seconds / (fastest.metres / fastest.seconds)).toFloat(), part === fastest)
 
 /** "+12", "−5", "0". */
 private fun signed(metres: Double): String = metres.roundToInt().let { if (it > 0) "+$it" else if (it < 0) "−${-it}" else "0" }

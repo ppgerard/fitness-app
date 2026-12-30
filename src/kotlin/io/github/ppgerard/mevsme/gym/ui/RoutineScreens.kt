@@ -46,7 +46,7 @@ import io.github.ppgerard.mevsme.ui.Write
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
-/** All the routines. Tap one to use it, the arrow to see what it holds. */
+/** All the routines. A tap makes one the active routine, its arrow opens it. */
 @Composable
 fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long) -> Unit) {
     val gym = db.gym()
@@ -58,7 +58,7 @@ fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long)
 
     Page("Routines", back, button = { BigButton("New", "New routine") { naming = true } }) { padding ->
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Text("Tap the routine you want to use.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item { Text("Tap a routine to make it the active one: its workouts are then on the page Workout. The arrow opens it.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(routines, key = { it.id }) { routine ->
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(
@@ -69,7 +69,7 @@ fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long)
                         Column(Modifier.weight(1f)) {
                             Text(routine.name, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                count(workouts.count { it.routineId == routine.id }, "workout") + if (routine == active) " · In use" else "",
+                                count(workouts.count { it.routineId == routine.id }, "workout") + if (routine == active) " · Active" else "",
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -82,9 +82,9 @@ fun RoutinesScreen(db: AppDatabase, write: Write, back: () -> Unit, open: (Long)
     if (naming) NewRoutineDialog(db, write, { naming = false }, open)
 }
 
-/** One routine: its name, and its workouts in order. */
+/** One routine: its name, and its workouts in order. It opens locked, unless you asked to [edit] it. */
 @Composable
-fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWorkout: (Long) -> Unit) {
+fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWorkout: (Long) -> Unit, edit: Boolean = false) {
     val routines by remember { gym.observeRoutines() }.collectAsState(null)
     val workouts by remember { gym.observeWorkouts() }.collectAsState(null)
     val read = rememberPlans(gym)
@@ -92,7 +92,7 @@ fun RoutineScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, openWor
     val all = workouts ?: return
     val plans = read ?: return
     val mine = all.filter { it.routineId == id }
-    var editing by rememberEditing(mine.isEmpty())
+    var editing by rememberEditing(edit || mine.isEmpty())
     var order by remember(mine) { mutableStateOf(mine) } // follows the finger; stored when it is lifted
     var naming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -33,6 +34,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -216,17 +218,26 @@ fun Bar(label: String, part: Float, value: String, labelWidth: Dp = 100.dp, valu
     }
 }
 
-/** A speed from 0 to the best one, with what it is written on it. The best one is darker (lighter in the dark theme), full, and says what it is: its [title]. */
+/** Something to switch on or off, on a line that is all a button. Its words are the same on and off: nothing moves under the finger. */
 @Composable
-fun SpeedBar(text: String, share: Float, title: String?) {
+fun Choice(@DrawableRes icon: Int, text: String, on: Boolean, note: String? = null, enabled: Boolean = true, set: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).toggleable(on, enabled, Role.Switch, onValueChange = set).alpha(if (enabled) 1f else 0.5f).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.weight(1f)) {
+        Text(text)
+        if (note != null) Text(note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+    Switch(on, null, enabled = enabled)
+}
+
+/** A speed from 0 to the best one, with what it is written on it. The [best] one is full and darker (lighter in the dark theme), its text bold. */
+@Composable
+fun SpeedBar(text: String, share: Float, best: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val best = title != null
     val part = share.coerceIn(0f, 1f)
     Box(contentAlignment = Alignment.CenterStart) {
         Box(Modifier.fillMaxWidth(part).height(26.dp).background(if (best) colors.primary else colors.primaryContainer, RoundedCornerShape(8.dp)))
-        Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Text(text, color = if (best) colors.onPrimary else if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            if (title != null) OneLine(title, Modifier.weight(1f), colors.onPrimary, MaterialTheme.typography.bodySmall, TextAlign.End)
-        }
+        Text(text, Modifier.padding(horizontal = 10.dp), if (best) colors.onPrimary else if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
     }
 }
