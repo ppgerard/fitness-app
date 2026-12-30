@@ -69,20 +69,20 @@ fun SwimScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePa
     val questions by remember { db.body().observeQuestions(id) }.collectAsState(emptyList())
     var deleting by rememberSaveable { mutableStateOf(false) }
     val lengths by produceState<Lengths?>(null, id) { value = db.lengths(id, ZoneId.systemDefault()) }
-    val (session, swim) = past ?: return
     Page("Swim", back) { padding -> SwimTheme {
+        val (session, swim) = past ?: return@SwimTheme
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
-            val read = lengths ?: return@Column // the buttons under the details would move under the finger
             val tint = MaterialTheme.tints.height
             Head(
-                R.drawable.ic_swim, "Pool swim", session.day, hour(read.start, read.zone), listOf(Stat("Distance", swum(swim.metres)), Stat("Time", clock(swim.seconds.toDouble())), Stat("Pace", swim.pace)),
-                listOfNotNull(swim.pool?.let { Small(R.drawable.ic_swim, tint, "Pool", poolSize(it)) }, if (read.all.isEmpty()) null else Small(R.drawable.ic_history, tint, "Rest", clock(read.rest))),
+                R.drawable.ic_swim, "Pool swim", session.day, lengths?.let { hour(it.start, it.zone) }, listOf(Stat("Distance", swum(swim.metres)), Stat("Time", clock(swim.seconds.toDouble())), Stat("Pace", swim.pace)),
+                listOfNotNull(swim.pool?.let { Small(R.drawable.ic_swim, tint, "Pool", poolSize(it)) }, lengths?.takeIf { it.all.isNotEmpty() }?.let { Small(R.drawable.ic_history, tint, "Rest", clock(it.rest)) }),
             )
             pains.filter { it.sessionId == id }.forEach { PainLine(it) { openPain(it.id) } }
             if (questions.isNotEmpty()) PainQuestions(questions, db.body(), write)
             Block("Stroke", if (swim.stroke == null) "Choose it here: the watch can be wrong. The best times are kept for each stroke." else null, R.drawable.ic_swim) {
                 Chips(Stroke.entries, swim.stroke, { it.label }) { stroke -> write { db.swim().setStroke(id, stroke.takeIf { it != swim.stroke }) } } // the same again: not chosen
             }
+            val read = lengths ?: return@Column // the buttons come with the details, which would push them away from under the finger
             if (read.all.isEmpty()) Block("Sets", "The file holds the totals only: the lengths, the sets and the best times are not known.", R.drawable.ic_flag) {} else {
                 Sets(remember(read) { read.sets() })
                 Pace(read, swim.seconds / swim.metres * 100)
@@ -91,9 +91,11 @@ fun SwimScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePa
             DeleteButton("Delete this swim") { deleting = true }
         }
     } }
-    if (deleting) ConfirmDialog("Delete this swim?", "${session.day.whole()}, ${swim.summary}. It can be imported again from its file.", "Delete", { deleting = false }) {
-        write { db.gym().delete(session) }
-        back()
+    if (deleting) past?.let { (session, swim) ->
+        ConfirmDialog("Delete this swim?", "${session.day.whole()}, ${swim.summary}. It can be imported again from its file.", "Delete", { deleting = false }) {
+            write { db.gym().delete(session) }
+            back()
+        }
     }
 }
 
