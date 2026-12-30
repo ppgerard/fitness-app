@@ -82,7 +82,7 @@ fun DayChart(
 
 /**
  * A line, or [columns] from 0. The [stats] above it never move; the value under the finger shows in a bubble, with its
- * [place]. A single series: its name is the title of the block around it. [marks] are the places named under the chart.
+ * [place]. The finger follows a line; a column is tapped, and a slide is left to what is around the chart. A single series: its name is the title of the block around it. [marks] are the places named under the chart.
  * [average] is a dashed line. [down] puts the small values at the top: a pace. [axis] is the short form of [text], for the scale.
  */
 @Composable
@@ -110,7 +110,7 @@ fun LineChart(
             Modifier.fillMaxWidth().padding(top = 4.dp).height(190.dp)
                 .semantics { contentDescription = "Chart of ${points.size} values, from ${text(points.first().second)} to ${text(points.last().second)}" }
                 .pointerInput(Unit) { detectTapGestures { at -> chosen = nearest(at.x).takeIf { it != chosen } } } // the same point again: the bubble goes
-                .pointerInput(Unit) { detectHorizontalDragGestures(onDragStart = { chosen = nearest(it.x) }) { change, _ -> chosen = nearest(change.position.x) } },
+                .pointerInput(columns) { if (!columns) detectHorizontalDragGestures(onDragStart = { chosen = nearest(it.x) }) { change, _ -> chosen = nearest(change.position.x) } },
         ) {
             val names = scale.map { measurer.measure(axis(it), small) }
             val dot = 4.dp.toPx()

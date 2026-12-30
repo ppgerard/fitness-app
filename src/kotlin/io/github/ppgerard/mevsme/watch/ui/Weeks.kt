@@ -47,10 +47,13 @@ private val DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 private val DAY_AND_YEAR = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private const val WEEKS = 12
 
+/** The weeks since the first outing, this one included. */
+private fun since(all: List<Outing>, today: LocalDate) = ChronoUnit.WEEKS.between(all.minOf { it.session.day }.monday, today.monday).toInt().coerceAtLeast(0) + 1
+
 /** The distance of each day of a week, and their sum: this week, and those before with a slide. */
 @Composable
 fun WeekByWeek(look: Look, all: List<Outing>, today: LocalDate) {
-    val weeks = remember(all, today) { weeks(all, today, ChronoUnit.WEEKS.between(all.minOf { it.session.day }.monday, today.monday).toInt().coerceAtLeast(0) + 1) }
+    val weeks = remember(all, today) { weeks(all, today, since(all, today)) }
     val days = remember(all) { all.groupBy { it.session.day }.mapValues { (_, same) -> same.sumOf { it.metres } } }
     val slides = rememberSlides(weeks.size, today.monday)
     val ago = slides.ago
@@ -96,20 +99,31 @@ private fun WeekOf(look: Look, week: Week, before: Week?, metres: Map<LocalDate,
     }
 }
 
-/** The distance of each of the last weeks. */
+/** The distance of each week, [WEEKS] at a time: the last ones, and those before with a slide. They share one scale, so that they compare. */
 @Composable
 fun WeeksBlock(look: Look, all: List<Outing>, today: LocalDate) {
-    val weeks = remember(all, today) { weeks(all, today, WEEKS) }
+    val pages = remember(all, today) { (since(all, today) + WEEKS - 1) / WEEKS }
+    val weeks = remember(all, today) { weeks(all, today, pages * WEEKS) }
+    val scale = ticks(0.0, weeks.maxOf { it.metres }, WHOLE.filter { it >= look.step })
+    val slides = rememberSlides(pages, today.monday)
+    fun page(ago: Int) = weeks.subList(weeks.size - (ago + 1) * WEEKS, weeks.size - ago * WEEKS)
+    val days = page(slides.ago).let { "${it.first().monday.format(DAY)} – ${it.last().monday.plusDays(6).format(DAY_AND_YEAR)}" }
+    Block(
+        "Distance per week", if (slides.ago == 0) "The last $WEEKS weeks" else days, R.drawable.ic_bars,
+        end = { Row { Arrow("$WEEKS weeks before", true, slides.before); Arrow("$WEEKS weeks after", false, slides.after) } },
+    ) { Slides(slides) { ago -> WeekColumns(look, page(ago), (weeks.find { it.count > 0 } ?: weeks.first()).monday, scale, isLast = ago == 0) } }
+}
+
+@Composable
+private fun WeekColumns(look: Look, weeks: List<Week>, first: LocalDate, scale: List<Double>, isLast: Boolean) {
     // The average leaves out the weeks before the first outing, and this one, which is not over.
-    val over = weeks.dropWhile { it.count == 0 }.let { if (it.size > 1) it.dropLast(1) else it }
-    val average = if (over.isEmpty()) 0.0 else over.sumOf { it.metres } / over.size
-    Block("Distance per week", null, R.drawable.ic_bars) {
-        LineChart(
-            weeks.mapIndexed { i, week -> i.toDouble() to week.metres }, look.distance,
-            { weeks[it.toInt()].let { week -> "${count(week.count, look.one)}, ${week.monday.format(DAY)} – ${week.monday.plusDays(6).format(DAY)}" } },
-            weeks.mapIndexed { i, week -> i.toDouble() to week.monday.format(DAY) }.filterIndexed { i, _ -> i % 4 == 3 }, Modifier.padding(top = 12.dp),
-            listOf(Stat("This week", look.distance(weeks.last().metres)), Stat("Average", look.distance(average), isLine = true), Stat("Most", look.distance(weeks.maxOf { it.metres }))),
-            average, axis = { look.short(it).removeSuffix(".0") }, scale = ticks(0.0, weeks.maxOf { it.metres }, WHOLE.filter { it >= look.step }), columns = true,
-        )
-    }
+    val over = weeks.filter { it.monday >= first }.let { if (isLast && it.size > 1) it.dropLast(1) else it }
+    val average = over.sumOf { it.metres } / over.size
+    LineChart(
+        weeks.mapIndexed { i, week -> i.toDouble() to week.metres }, look.distance,
+        { weeks[it.toInt()].let { week -> "${count(week.count, look.one)}, ${week.monday.format(DAY)} – ${week.monday.plusDays(6).format(DAY)}" } },
+        weeks.mapIndexed { i, week -> i.toDouble() to week.monday.format(DAY) }.filterIndexed { i, _ -> i % 4 == 3 }, Modifier.padding(top = 12.dp),
+        listOf(if (isLast) Stat("This week", look.distance(weeks.last().metres)) else Stat("Total", look.distance(weeks.sumOf { it.metres })), Stat("Average", look.distance(average), isLine = true), Stat("Most", look.distance(weeks.maxOf { it.metres }))),
+        average, axis = { look.short(it).removeSuffix(".0") }, scale = scale, columns = true,
+    )
 }

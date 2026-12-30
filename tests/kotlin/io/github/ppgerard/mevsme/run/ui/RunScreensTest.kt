@@ -75,6 +75,7 @@ class RunScreensTest : ScreenTest() {
         share("evening.fit" to file) // again: the same run opens
         waitFor("Climb")
         assertEquals(1, runs().size)
+        waitFor("Delete this run") // it comes with the details
         screen.onNodeWithText("Delete this run").performScrollTo().performClick()
         waitFor("Delete this run?")
         tap("Delete")
@@ -210,6 +211,22 @@ class RunScreensTest : ScreenTest() {
         waitFor("Shin: how was it with this run?")
         tap("It hurt")
         screen.waitUntil(5_000) { runBlocking { db.body().observeAnswers().first() }.singleOrNull()?.let { it.cameBack && it.sessionId == next } == true }
+    }
+
+    @Test fun `the distance per week goes back in time`() {
+        val today = LocalDate.now()
+        runBlocking { listOf(0L to 1200, 13L * 7 to 1800, 14L * 7 to 600).forEach { (ago, seconds) -> db.importActivity(runFile(today.minusDays(ago).atTime(0, 5).toInstant(ZoneOffset.UTC), steady(seconds, 3.0)), ZoneOffset.UTC) } }
+        tap("Running")
+        tap("Progress")
+        waitFor("The last 12 weeks")
+        shown("This week", "3.60 km")
+        screen.onNodeWithContentDescription("12 weeks after").assertIsNotEnabled()
+        slide(hasText("The last 12 weeks"), right = true, below = 150) // on the chart itself
+        shown("Total", "7.20 km"); shown("Average", "2.40 km"); shown("Most", "5.40 km") // over the three weeks since the first run
+        waitGone("The last 12 weeks")
+        screen.onNodeWithContentDescription("12 weeks before").assertIsNotEnabled()
+        tapIcon("12 weeks after")
+        waitFor("The last 12 weeks")
     }
 
     @Test fun `the progress shows the weeks, the best times and the zones`() {
