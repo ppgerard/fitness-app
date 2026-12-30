@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.body.BodyPart
+import io.github.ppgerard.mevsme.gym.monday
 import io.github.ppgerard.mevsme.gym.ui.ScreenTest
 import io.github.ppgerard.mevsme.gym.ui.short
 import io.github.ppgerard.mevsme.run.Sample
@@ -141,6 +142,30 @@ class RunScreensTest : ScreenTest() {
         tapIcon("Back")
         tap("Progress")
         waitFor("Best times")
+    }
+
+    @Test fun `a slide shows the week before, then the progress`() {
+        val today = LocalDate.now()
+        val monday = today.monday
+        runBlocking { listOf(monday.minusDays(16) to 1200, monday.minusDays(3) to 1800).forEach { (day, seconds) -> db.importActivity(runFile(day.atTime(8, 0).toInstant(ZoneOffset.UTC), steady(seconds, 3.0)), ZoneOffset.UTC) } }
+        tap("Running")
+        waitFor("No run yet. Last week: 5.40 km, 1 run.")
+        screen.onNodeWithContentDescription("Week after").assertIsNotEnabled()
+        slide(hasText("This week"), right = true, below = 60)
+        waitFor("Last week")
+        waitFor("1 run.") // nothing in the week before
+        shown("Distance", "5.40 km")
+        tapIcon("Week before")
+        waitFor("No run. The week before: 3.60 km, 1 run.")
+        tapIcon("Week before")
+        shown("Distance", "3.60 km")
+        screen.onNodeWithContentDescription("Week before").assertIsNotEnabled()
+        repeat(3) { tapIcon("Week after") }
+        waitFor("This week")
+        slide(hasText("This week"), right = false, below = 60)
+        waitFor("Distance per week")
+        slide(hasText("Runs"), right = true, below = 50)
+        waitFor("No run yet. Last week: 5.40 km, 1 run.")
     }
 
     @Test fun `a run counts in the calendar and in the week, next to the gym`() {

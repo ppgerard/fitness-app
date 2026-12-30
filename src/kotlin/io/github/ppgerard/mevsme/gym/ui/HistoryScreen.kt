@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,7 +18,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +49,9 @@ import io.github.ppgerard.mevsme.ui.MonthCalendar
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Segments
+import io.github.ppgerard.mevsme.ui.Slides
+import io.github.ppgerard.mevsme.ui.Steps
+import io.github.ppgerard.mevsme.ui.rememberSlides
 import io.github.ppgerard.mevsme.ui.tints
 import io.github.ppgerard.mevsme.watch.clock
 import io.github.ppgerard.mevsme.watch.distance
@@ -60,6 +60,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
@@ -95,22 +96,21 @@ private val WHOLE_DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLIS
 /** One month, the last one with a session at first. Under it, the sessions of the chosen day, or of the month. */
 @Composable
 private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
-    val months = all.map { YearMonth.from(it.session.day) }
-    val last = months.max()
-    var back by rememberSaveable(last.toString()) { mutableIntStateOf(0) }
+    val days = remember(all) { all.asReversed().groupBy { it.session.day } }
+    val last = YearMonth.from(days.keys.max())
+    val slides = rememberSlides(ChronoUnit.MONTHS.between(YearMonth.from(days.keys.min()), last).toInt() + 1, last)
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    val month = last.minusMonths(back.toLong())
+    val month = last.minusMonths(slides.ago.toLong())
     val today = LocalToday.current
     val same = all.filter { YearMonth.from(it.session.day) == month }
     val day = chosen?.let(LocalDate::parse)?.takeIf { day -> same.any { it.session.day == day } }
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item("month") {
             val total = same.groupBy { it.session.sport }.toSortedMap().map { (sport, done) -> count(done.size, sport.one) }.joinToString(" · ").ifEmpty { "Nothing done" }
-            Steps(month.format(MONTH), total, "Month before", "Month after", { back++; chosen = null }.takeIf { month > months.min() }, { back--; chosen = null }.takeIf { back > 0 })
+            Steps(month.format(MONTH), total, "Month before", "Month after", slides)
         }
         item("calendar") {
-            val days = same.asReversed().groupBy { it.session.day }
-            MonthCalendar(month) { here ->
+            Slides(slides) { ago -> MonthCalendar(last.minusMonths(ago.toLong())) { here ->
                 val done = days[here].orEmpty()
                 val sports = done.map { it.session.sport }.toSet()
                 DayCell(
@@ -118,7 +118,7 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
                     if (Sport.GYM in sports) MaterialTheme.colorScheme.background else if (done.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     done.isNotEmpty(), { chosen = if (here == day) null else here.toString() }, raised = Sport.SWIM in sports,
                 ) { if (done.isNotEmpty()) Mark(sports, 38.dp) }
-            }
+            } }
         }
         val sports = all.map { it.session.sport }.distinct().sorted()
         if (sports.size > 1) item("key") {
@@ -137,17 +137,6 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
         }
         items(if (day == null) same else same.filter { it.session.day == day }.asReversed(), key = { it.session.id }) { PastCard(it) { open(it.session.id) } }
     }
-}
-
-/** The way to what is before and after, around what is shown. */
-@Composable
-fun Steps(title: String, note: String, beforeName: String, afterName: String, before: (() -> Unit)?, after: (() -> Unit)?) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-    IconButton({ before?.invoke() }, enabled = before != null) { Icon(painterResource(R.drawable.ic_next), beforeName, Modifier.rotate(180f)) }
-    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        OneLine(title, style = MaterialTheme.typography.titleLarge)
-        OneLine(note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-    }
-    IconButton({ after?.invoke() }, enabled = after != null) { Icon(painterResource(R.drawable.ic_next), afterName) }
 }
 
 private val Sport.one get() = if (this == Sport.GYM) "workout" else name.lowercase()

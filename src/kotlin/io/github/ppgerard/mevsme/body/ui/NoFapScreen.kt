@@ -31,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,7 +55,6 @@ import io.github.ppgerard.mevsme.body.Relapse
 import io.github.ppgerard.mevsme.body.Streak
 import io.github.ppgerard.mevsme.body.days
 import io.github.ppgerard.mevsme.data.AppDatabase
-import io.github.ppgerard.mevsme.gym.ui.Steps
 import io.github.ppgerard.mevsme.gym.ui.count
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayCell
@@ -65,10 +63,13 @@ import io.github.ppgerard.mevsme.ui.MonthCalendar
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Ring
+import io.github.ppgerard.mevsme.ui.Slides
 import io.github.ppgerard.mevsme.ui.Stat
 import io.github.ppgerard.mevsme.ui.Stats
+import io.github.ppgerard.mevsme.ui.Steps
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
+import io.github.ppgerard.mevsme.ui.rememberSlides
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -175,27 +176,31 @@ private fun GoalMark(goal: Goal, streak: Streak, modifier: Modifier) {
     }
 }
 
+/** A relapse can be logged up to ten years ago. */
+private const val MONTHS = 120
+
 /** The days held make a chain. A relapse is a gap in it, with an empty ring. */
 @Composable
 private fun RelapseCalendar(relapses: List<Relapse>, today: LocalDate, write: Write, db: AppDatabase) {
     var chosen by rememberSaveable(today) { mutableStateOf(today) }
-    var ago by rememberSaveable { mutableIntStateOf(0) }
+    val now = YearMonth.from(today)
+    val slides = rememberSlides(MONTHS, now)
     val colors = MaterialTheme.colorScheme
     val days = remember(relapses) { relapses.map { it.day }.toSet() }
     val first = days.minOrNull()
     val held = { day: LocalDate -> first != null && day > first && day <= today && day !in days }
-    val month = YearMonth.from(today).minusMonths(ago.toLong())
-    Steps(month.format(MONTH), (1..month.lengthOfMonth()).count { held(month.atDay(it)) }.let { "${it.days()} held" }, "Month before", "Month after", { ago++ }, { ago--; Unit }.takeIf { ago > 0 })
-    MonthCalendar(month, gap = 0.dp) { day ->
+    val month = now.minusMonths(slides.ago.toLong())
+    Steps(month.format(MONTH), (1..month.lengthOfMonth()).count { held(month.atDay(it)) }.let { "${it.days()} held" }, "Month before", "Month after", slides)
+    Slides(slides) { ago -> MonthCalendar(now.minusMonths(ago.toLong()), gap = 0.dp) { day ->
         val relapse = day in days
         DayCell(
             day, if (day > today) null else if (relapse) "relapse" else if (held(day)) "held" else "nothing logged", day == chosen, day == today,
             if (held(day)) colors.onPrimary else colors.onSurfaceVariant, held(day), { chosen = day },
         ) {
             if (relapse) Canvas(Modifier.size(30.dp)) { drawCircle(colors.outline, (size.width - 2.dp.toPx()) / 2, style = Stroke(2.dp.toPx())) }
-            if (held(day)) Chain(starts = day.dayOfWeek == DayOfWeek.MONDAY || day.dayOfMonth == 1 || !held(day.minusDays(1)), ends = day.dayOfWeek == DayOfWeek.SUNDAY || day == month.atEndOfMonth() || !held(day.plusDays(1)))
+            if (held(day)) Chain(starts = day.dayOfWeek == DayOfWeek.MONDAY || day.dayOfMonth == 1 || !held(day.minusDays(1)), ends = day.dayOfWeek == DayOfWeek.SUNDAY || day.dayOfMonth == day.lengthOfMonth() || !held(day.plusDays(1)))
         }
-    }
+    } }
     val name = if (chosen == today) "today" else "on ${chosen.long()}"
     if (chosen in days) OutlinedButton({ write { db.body().delete(Relapse(chosen)) } }, Modifier.fillMaxWidth()) { Text("Remove the relapse $name") }
     else OutlinedButton({ write { db.body().save(Relapse(chosen)) } }, Modifier.fillMaxWidth()) { Text("Log a relapse $name") }

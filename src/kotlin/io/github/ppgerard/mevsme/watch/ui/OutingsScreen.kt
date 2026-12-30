@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -42,7 +43,7 @@ import io.github.ppgerard.mevsme.ui.Frame
 import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
-import io.github.ppgerard.mevsme.ui.Segments
+import io.github.ppgerard.mevsme.ui.Sides
 import io.github.ppgerard.mevsme.watch.Outing
 import io.github.ppgerard.mevsme.watch.WatchImport
 import java.time.YearMonth
@@ -58,8 +59,8 @@ fun <T : Outing> OutingsScreen(
     progress: @Composable (List<T>) -> Unit, card: @Composable (T) -> Unit,
 ) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { import.read(it) }
-    var showProgress by rememberSaveable { mutableStateOf(false) }
-    val button = @Composable { theme { if (!showProgress) Box {
+    val pager = rememberPagerState { 2 }
+    val button = @Composable { theme { if (pager.currentPage == 0) Box {
         var choosing by remember { mutableStateOf(false) }
         BigButton(if (import.busy) "Reading..." else "Add", "Add a ${look.one}") { if (!import.busy) choosing = true }
         DropdownMenu(choosing, { choosing = false }) {
@@ -72,10 +73,7 @@ fun <T : Outing> OutingsScreen(
         if (all.isEmpty()) Empty(
             look.icon, "No ${look.one} yet",
             "In the Suunto app, open a ${look.one}, then the three dots, and export it as a FIT file. Share it with MeVsMe, or save it and tap Add. Without the watch, enter it by hand.", Modifier.padding(padding),
-        ) else Column(Modifier.padding(padding)) {
-            Box(Modifier.padding(horizontal = 16.dp)) { Segments(listOf(false, true), showProgress, { if (it) "Progress" else look.one.replaceFirstChar(Char::uppercase) + "s" }) { showProgress = it } }
-            if (showProgress) progress(all) else Months(look, all, card)
-        }
+        ) else Sides(listOf(look.one.replaceFirstChar(Char::uppercase) + "s", "Progress"), Modifier.padding(padding), pager) { if (it == 0) Months(look, all, card) else progress(all) }
     } }
 }
 
@@ -87,7 +85,7 @@ private fun <T : Outing> Months(look: Look, all: List<T>, card: @Composable (T) 
     var seen by rememberSaveable { mutableLongStateOf(newest) }
     LaunchedEffect(newest) { if (seen != newest) { list.scrollToItem(0); seen = newest } }
     LazyColumn(state = list, contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item("week") { ThisWeek(look, all, LocalToday.current) }
+        item("week") { WeekByWeek(look, all, LocalToday.current) }
         all.groupBy { YearMonth.from(it.session.day) }.forEach { (month, same) ->
             item("$month") {
                 Row(Modifier.fillMaxWidth().padding(4.dp, 14.dp, 4.dp, 2.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {

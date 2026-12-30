@@ -144,14 +144,15 @@ fun Ring(part: Float, size: Dp, width: Dp, content: @Composable () -> Unit) {
 @Composable
 fun Badge(@DrawableRes icon: Int, tint: Color, size: Dp = 32.dp) = Box(Modifier.size(size).background(tint.copy(alpha = 0.14f), CircleShape), Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(size * 0.56f), tint) }
 
-/** A card with a title, and a note under it. The [icon] and its [tint] tell what is measured. */
+/** A card with a title, and a note under it. The [icon] and its [tint] tell what is measured. [end] is on the right of the title. */
 @Composable
-fun Block(title: String, note: String?, @DrawableRes icon: Int? = null, tint: Color = MaterialTheme.colorScheme.primary, content: @Composable ColumnScope.() -> Unit) {
+fun Block(title: String, note: String?, @DrawableRes icon: Int? = null, tint: Color = MaterialTheme.colorScheme.primary, end: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.padding(bottom = if (icon != null && note != null) 8.dp else 0.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 if (icon != null) Badge(icon, tint)
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                end()
             }
             if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             content()
