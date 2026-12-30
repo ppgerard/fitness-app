@@ -6,10 +6,12 @@ import java.nio.ByteOrder
 /** Why a file cannot be read, in words for the user. */
 class UnreadableFile(message: String) : Exception(message)
 
-/** One message of a FIT file: its [kind] and its numbers, by field. A field without a value is absent. */
-class FitMessage(val kind: Int, private val fields: Map<Int, Double>) {
+/** One message of a FIT file: its [kind] and its numbers, by field. A field without a value is absent. [added] are the fields outside the format, by name. */
+class FitMessage(val kind: Int, private val fields: Map<Int, Double>, private val added: Map<String, List<Double>> = emptyMap()) {
     operator fun get(field: Int): Double? = fields[field]
     /** A field stored as a whole number: value = stored / [scale] - [offset]. */
+    /** The values of a field that the maker of the watch added to the format. */
+    fun added(name: String): List<Double>? = added[name]
     fun scaled(field: Int, scale: Double, offset: Double = 0.0): Double? = fields[field]?.let { it / scale - offset }
 }
 
@@ -19,7 +21,11 @@ const val TIME = 253
 const val FIT_EPOCH = 631_065_600L
 
 private class Field(val number: Int, val size: Int, val type: Int)
-private class Definition(val kind: Int, val order: ByteOrder, val fields: List<Field>, val developer: Int)
+/** For a field [added] to the format, [Field.type] is the number of who added it: its true type and its name are told by a message of the kind [DESCRIPTION]. */
+private class Definition(val kind: Int, val order: ByteOrder, val fields: List<Field>, val added: List<Field>)
+private class Added(val name: String, val type: Int)
+private const val DESCRIPTION = 206
+private const val TEXT = 7
 
 /** Size of a value and what stands for "no value", by type. Texts and unknown types are skipped. */
 private fun ByteBuffer.value(type: Int): Double? = when (type and 0x1f) {
@@ -41,7 +47,7 @@ private fun size(type: Int) = when (type and 0x1f) { 0, 1, 2, 10, 13 -> 1; 3, 4,
 
 /**
  * Reads the messages of a FIT file (Garmin's format, used by Suunto too): https://developer.garmin.com/fit/protocol/.
- * Of a list of values, only the first one is kept: the app needs no list.
+ * Of a list of values, only the first one is kept, except in the fields added to the format.
  */
 fun readFit(bytes: ByteArray): List<FitMessage> {
     val buffer = ByteBuffer.wrap(bytes)
@@ -69,6 +75,7 @@ private fun readPart(buffer: ByteBuffer, messages: MutableList<FitMessage>) {
     buffer.position(start + header)
 
     val definitions = arrayOfNulls<Definition>(16)
+    val known = HashMap<Pair<Int, Int>, Added>()
     var time = 0L
     while (buffer.position() < end) {
         val head = buffer.get().toInt() and 0xff
@@ -80,18 +87,29 @@ private fun readPart(buffer: ByteBuffer, messages: MutableList<FitMessage>) {
         }
         val definition = definitions[local] ?: throw UnreadableFile("the file is damaged")
         val fields = HashMap<Int, Double>()
+        var name = ""
         buffer.order(definition.order)
         definition.fields.forEach { field ->
             val next = buffer.position() + field.size
             val size = size(field.type)
             if (size > 0 && field.size % size == 0) buffer.value(field.type)?.let { fields[field.number] = it }
+            if (definition.kind == DESCRIPTION && field.number == 3 && field.type and 0x1f == TEXT) name = String(buffer.array(), next - field.size, field.size, Charsets.UTF_8).substringBefore('\u0000')
             buffer.position(next)
         }
-        buffer.position(buffer.position() + definition.developer)
+        val added = HashMap<String, List<Double>>()
+        definition.added.forEach { field ->
+            val next = buffer.position() + field.size
+            known[field.type to field.number]?.let { own ->
+                val size = size(own.type)
+                if (size > 0 && field.size % size == 0) added[own.name] = List(field.size / size) { buffer.value(own.type) }.filterNotNull()
+            }
+            buffer.position(next)
+        }
+        if (definition.kind == DESCRIPTION) fields[2]?.let { type -> known[(fields[0]?.toInt() ?: 0) to (fields[1]?.toInt() ?: 0)] = Added(name, type.toInt()) }
         // The short form of the time: its 5 last bits, which go round.
         if (compressed) fields[TIME] = (time + ((head and 0x1f) - time and 0x1f)).toDouble()
         fields[TIME]?.let { time = it.toLong() }
-        messages += FitMessage(definition.kind, fields)
+        messages += FitMessage(definition.kind, fields, added)
     }
     buffer.position(end + 2)
 }
@@ -102,8 +120,7 @@ private fun readDefinition(buffer: ByteBuffer, developer: Boolean): Definition {
     val kind = buffer.order(order).short.toInt() and 0xffff
     fun byte() = buffer.get().toInt() and 0xff
     val fields = List(byte()) { Field(byte(), byte(), byte()) }
-    // The fields added by an app of the watch: only their size matters, to skip them.
-    return Definition(kind, order, fields, if (developer) List(byte()) { byte(); byte().also { byte() } }.sum() else 0)
+    return Definition(kind, order, fields, if (developer) List(byte()) { Field(byte(), byte(), byte()) } else emptyList())
 }
 
 private val CRC = intArrayOf(0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401, 0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400)

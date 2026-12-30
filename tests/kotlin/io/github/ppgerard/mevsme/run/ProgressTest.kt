@@ -58,10 +58,21 @@ class ProgressTest {
     }
 
     @Test fun `each heart rate falls in one zone`() {
-        assertEquals(listOf(96, 115, 134, 153, 172), (1..ZONES).map { zoneStart(it, 191) }) // 95.5, 114.6, 133.7, 152.8 and 171.9
+        assertEquals(listOf(96, 115, 134, 153, 172), zoneStarts(191)) // 95.5, 114.6, 133.7, 152.8 and 171.9
         val hearts = mapOf(95 to 1.0, 96 to 2.0, 114 to 4.0, 115 to 8.0, 134 to 16.0, 171 to 32.0, 172 to 64.0, 200 to 128.0)
-        assertEquals("95 is under zone 1, and 200 above the highest", listOf(6.0, 8.0, 16.0, 32.0, 192.0), zones(hearts, 191))
-        assertEquals("A bound belongs to the zone it opens", listOf(0.0, 0.0, 0.0, 0.0, 1.0), zones(mapOf(180 to 1.0), 200))
+        assertEquals("95 is under zone 1, and 200 above the highest", listOf(6.0, 8.0, 16.0, 32.0, 192.0), zones(hearts, zoneStarts(191)))
+        assertEquals("A bound belongs to the zone it opens", listOf(0.0, 0.0, 0.0, 0.0, 1.0), zones(mapOf(180 to 1.0), zoneStarts(200)))
+    }
+
+    @Test fun `the zones are those of the last watch that tells them`() = runBlocking {
+        assertNull(db.run().observeWatchZones().first())
+        suspend fun add(day: Long, vararg zones: Float) = db.importActivity(runFile(monday.plusDays(day).atTime(18, 0).toInstant(ZoneOffset.UTC), steady(300, 3.0), zones = zones.toList()), ZoneOffset.UTC)
+        add(2, 0f, 144f, 154f, 164f, 174f)
+        add(0, 0f, 130f, 140f, 150f, 160f)
+        add(4) // another watch, which does not tell them
+        add(5, 0f, 144f, 0f, 0f, 0f) // no order: not zones
+        assertEquals(listOf(0, 144, 154, 164, 174), zoneStarts(db.run().observeWatchZones().first()!!))
+        assertEquals("Zone 1 has no lower end", listOf(3.0, 4.0, 0.0, 0.0, 8.0), zones(mapOf(60 to 1.0, 143 to 2.0, 144 to 4.0, 174 to 8.0), listOf(0, 144, 154, 164, 174)))
     }
 
     @Test fun `the time at each heart rate adds up over the last days`() = runBlocking {

@@ -43,9 +43,19 @@ interface RunDao {
     @Query("UPDATE run SET isTest = :isTest WHERE sessionId = :id") suspend fun setTest(id: Long, isTest: Boolean)
     /** On a trail, the fastest 6 minutes are not a test. */
     @Query("UPDATE run SET isTrail = :isTrail, isTest = isTest AND NOT :isTrail WHERE sessionId = :id") suspend fun setTrail(id: Long, isTrail: Boolean)
-    /** The runs stored by a version of the app that did not read the outline nor the trails. */
-    @Query("SELECT sessionId FROM run WHERE outline IS NULL") suspend fun incomplete(): List<Long>
-    @Query("UPDATE run SET outline = :outline, isTrail = :isTrail WHERE sessionId = :id") suspend fun complete(id: Long, outline: String, isTrail: Boolean)
+    /** The runs stored by a version of the app that did not read the outline and the trails, or the zones. */
+    @Query("SELECT sessionId FROM run WHERE outline IS NULL OR zones IS NULL") suspend fun incomplete(): List<Long>
+    /** Fills what is missing only: a run said to be a trail, or not, stays so. */
+    @Query("UPDATE run SET isTrail = CASE WHEN outline IS NULL THEN :isTrail ELSE isTrail END, outline = COALESCE(outline, :outline), zones = COALESCE(zones, :zones) WHERE sessionId = :id")
+    suspend fun fill(id: Long, outline: String, isTrail: Boolean, zones: String)
+    @Query("DELETE FROM run_heart WHERE sessionId = :id") suspend fun clearHearts(id: Long)
+    @Transaction
+    suspend fun complete(id: Long, track: Track?) {
+        fill(id, track?.let(::outline).orEmpty(), track?.isTrail == true, track?.zones.orEmpty())
+        if (track != null) { clearHearts(id); insertHearts(track.hearts(id)) }
+    }
+    /** The zones of the last run whose watch tells them: they are those of all the runs. */
+    @Query("SELECT r.zones FROM run r JOIN session s ON s.id = r.sessionId WHERE r.zones != '' ORDER BY s.startedAt DESC LIMIT 1") fun observeWatchZones(): Flow<String?>
     /** The time at each heart rate, in all the runs since a day. */
     @Query("SELECT h.bpm, SUM(h.seconds) AS seconds FROM run_heart h JOIN session s ON s.id = h.sessionId WHERE s.day >= :since GROUP BY h.bpm")
     fun observeHearts(since: LocalDate): Flow<List<HeartTime>>
@@ -62,7 +72,7 @@ interface RunDao {
     suspend fun tell(told: Told, heart: Int?, isTrail: Boolean, old: Session?, now: Instant, zone: ZoneId) {
         val session = told.session(Sport.RUN, RUN_NAME, old, now, zone)
         val id = if (old == null) insert(session) else old.id.also { update(session) }
-        save(Run(id, told.metres, told.seconds, heart, isTrail = isTrail, outline = ""))
+        save(Run(id, told.metres, told.seconds, heart, isTrail = isTrail, outline = "", zones = ""))
         clearBests(id)
         insertBests(told.distances(DISTANCES).map { RunBest(id, it, told.seconds.toDouble()) })
     }
@@ -73,23 +83,25 @@ interface RunDao {
         startedAt(track.start)?.let { return Imported(it, Sport.RUN, false) }
         val end = track.start.plusSeconds(track.seconds.toLong())
         val id = insert(Session(workoutId = null, name = RUN_NAME, day = track.start.atZone(track.zone).toLocalDate(), startedAt = track.start, endedAt = end, sport = Sport.RUN))
-        insert(Run(id, track.metres, track.moving, track.heart, track.maxHeart, track.cadence, track.ascent, track.calories, track.farthest(360), isTrail = track.isTrail, outline = outline(track)))
+        insert(Run(id, track.metres, track.moving, track.heart, track.maxHeart, track.cadence, track.ascent, track.calories, track.farthest(360), isTrail = track.isTrail, outline = outline(track), zones = track.zones.orEmpty()))
         insert(RunFile(id, file))
         insertBests(DISTANCES.mapNotNull { metres -> track.best(metres.toDouble())?.let { RunBest(id, metres, it) } })
-        insertHearts(track.hearts().map { (bpm, seconds) -> RunHeart(id, bpm, seconds) })
+        insertHearts(track.hearts(id))
         return Imported(id, Sport.RUN, true)
     }
 }
 
 const val RUN_NAME = "Run"
 
+private fun Track.hearts(id: Long) = hearts().map { (bpm, seconds) -> RunHeart(id, bpm, seconds) }
+
 /** The details of a run, read again from its file. */
 suspend fun AppDatabase.track(id: Long, phone: ZoneId): Track? = withContext(Dispatchers.Default) {
     run().file(id)?.let { readRun(readActivity(unpacked(it)), phone) }
 }
 
-/** Reads again the files of the runs stored before the outline and the trails. A file that cannot be read keeps its run as it is. */
+/** Reads again the files of the runs stored before the outline, the trails and the zones, and counts again their time at each heart rate. A file that cannot be read keeps its run as it is. */
 suspend fun AppDatabase.completeRuns(phone: ZoneId) = run().incomplete().forEach { id ->
     val track = try { track(id, phone) } catch (_: UnreadableFile) { null }
-    run().complete(id, track?.let(::outline).orEmpty(), track?.isTrail == true)
+    run().complete(id, track)
 }

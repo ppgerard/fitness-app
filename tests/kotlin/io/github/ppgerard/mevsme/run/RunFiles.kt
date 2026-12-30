@@ -10,10 +10,10 @@ import java.time.ZoneId
 /** What the watch writes at a second: null when it has nothing. [cadence] is counted on one leg. */
 class Sample(val second: Int, val metres: Double? = null, val heart: Int? = null, val altitude: Double? = null, val lat: Double? = null, val lon: Double? = null, val cadence: Double? = null)
 
-/** A run as a file. [stops] are pauses told by the watch; [laps] are the seconds where a lap ends; [kind] 3 is a trail. */
+/** A run as a file. [stops] are pauses told by the watch; [laps] are the seconds where a lap ends; [kind] 3 is a trail; [zones] are where those of the heart rate start. */
 fun runFile(
     start: Instant, samples: List<Sample>, laps: List<Int> = emptyList(), stops: List<IntRange> = emptyList(), sport: Int = 1,
-    totalMetres: Double? = null, totalSeconds: Double? = null, heart: Int? = null, ascent: Int? = null, utcOffset: Int? = 0, kind: Int? = null,
+    totalMetres: Double? = null, totalSeconds: Double? = null, heart: Int? = null, ascent: Int? = null, utcOffset: Int? = 0, kind: Int? = null, zones: List<Float> = emptyList(),
 ): ByteArray {
     val begin = start.epochSecond - FIT_EPOCH
     val end = begin + samples.last().second
@@ -32,10 +32,11 @@ fun runFile(
             message(21, Triple(TIME, FitWriter.Type.UINT32, begin + stop.last), Triple(0, FitWriter.Type.ENUM, 0), Triple(1, FitWriter.Type.ENUM, 0))
         }
         laps.forEach { message(19, Triple(TIME, FitWriter.Type.UINT32, begin + it)) }
+        if (zones.isNotEmpty()) describe(19, "hr_zone_lower_limits")
         message(
             18, Triple(TIME, FitWriter.Type.UINT32, end), Triple(2, FitWriter.Type.UINT32, begin), Triple(5, FitWriter.Type.ENUM, sport), Triple(9, FitWriter.Type.UINT32, totalMetres?.let { Math.round(it * 100) }),
             Triple(8, FitWriter.Type.UINT32, totalSeconds?.let { Math.round(it * 1000) }), Triple(16, FitWriter.Type.UINT8, heart), Triple(22, FitWriter.Type.UINT16, ascent),
-            Triple(6, FitWriter.Type.ENUM, kind),
+            Triple(6, FitWriter.Type.ENUM, kind), added = 19, values = zones,
         )
         message(34, Triple(TIME, FitWriter.Type.UINT32, end), Triple(5, FitWriter.Type.UINT32, utcOffset?.let { end + it }))
     }.bytes()

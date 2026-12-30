@@ -38,7 +38,7 @@ class RunDaoTest {
         assertEquals(LocalDate.of(2027, 1, 5), past.session.day)
         assertEquals(Sport.RUN, past.session.sport)
         assertEquals(late.plusSeconds(1800), past.session.endedAt)
-        assertEquals(Run(first.id, 5400.0, 1800, 155, 155, sixMinutes = 1080.0, outline = ""), past.run)
+        assertEquals(Run(first.id, 5400.0, 1800, 155, 155, sixMinutes = 1080.0, outline = "", zones = ""), past.run)
         val track = db.track(first.id, ZoneOffset.UTC)!!
         assertEquals("Read again from the stored file", listOf(1801, 6), listOf(track.points.size, track.kilometres().size))
 

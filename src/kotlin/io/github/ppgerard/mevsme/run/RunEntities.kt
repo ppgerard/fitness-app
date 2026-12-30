@@ -28,6 +28,8 @@ data class Run(
     @ColumnInfo(defaultValue = "0") val isTrail: Boolean = false,
     /** The [outline] of the route, for the lists. Empty without positions, null as long as it was not read from the file. */
     val outline: String? = null,
+    /** Where the heart rate zones set on the watch start, as [zonesText]. Empty when it does not tell them, null as long as they were not read from the file. */
+    val zones: String? = null,
 )
 
 /** The file of the watch, compressed. Kept whole: the details of a run are read from it, and nothing it says is lost. */

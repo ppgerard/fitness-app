@@ -1,9 +1,11 @@
 package io.github.ppgerard.mevsme.watch
 
+import io.github.ppgerard.mevsme.run.readRun
+import io.github.ppgerard.mevsme.run.zoneStarts
+import io.github.ppgerard.mevsme.run.zones
 import io.github.ppgerard.mevsme.swim.Lengths
 import io.github.ppgerard.mevsme.swim.SWIM_DISTANCES
 import io.github.ppgerard.mevsme.swim.readSwim
-import io.github.ppgerard.mevsme.run.readRun
 import java.io.File
 import java.time.ZoneOffset
 import kotlin.math.abs
@@ -30,7 +32,10 @@ class RealFilesTest {
             }
             val bests = listOf(400, 1000, 5000, 10000).map { run.best(it.toDouble()) }
             assertTrue(name, bests.filterNotNull().zipWithNext().all { (a, b) -> a < b })
-            "$name: ${run.start} ${run.metres.toInt()} m, ${run.moving} s of ${run.seconds}, heart ${run.heart}/${run.maxHeart}, ascent ${run.ascent}, cadence ${run.cadence}, laps ${run.laps().size}, curve from ${run.moments().firstOrNull()?.pace?.toInt()} s/km, fastest ${run.moments().minOfOrNull { it.pace }?.toInt()}, best $bests, 6 min ${run.farthest(360)?.toInt()}"
+            val zones = run.zones?.let { zones(run.hearts(), zoneStarts(it)) }
+            // The watch also tells the time in zone 1, in milliseconds.
+            if (zones != null) assertEquals(name, activity.session.scaled(65, 1000.0)!!, zones.first(), 5.0)
+            "$name: ${run.start} ${run.metres.toInt()} m, ${run.moving} s of ${run.seconds}, heart ${run.heart}/${run.maxHeart}, ascent ${run.ascent}, cadence ${run.cadence}, laps ${run.laps().size}, curve from ${run.moments().firstOrNull()?.pace?.toInt()} s/km, fastest ${run.moments().minOfOrNull { it.pace }?.toInt()}, best $bests, 6 min ${run.farthest(360)?.toInt()}, zones ${run.zones} ${zones?.map { it.toInt() }}"
         }
         println(report.joinToString("\n"))
     }
