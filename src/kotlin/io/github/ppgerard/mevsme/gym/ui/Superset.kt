@@ -71,7 +71,7 @@ fun <T : Any> SupersetDialog(all: List<Candidate<T>>, now: List<T>, note: String
                         Text(exercise.label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                     }
                 }
-                if (exists) TextButton({ save(emptyList()); close() }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Split it: each exercise alone", "Le séparer : chaque exercice seul")) }
+                if (exists) TextButton({ save(emptyList()); close() }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Split the superset", "Séparer les exercices")) }
             }
         },
         confirmButton = { Button({ save(chosen); close() }, enabled = chosen.size > 1) { Text(tr("Save", "Enregistrer")) } },

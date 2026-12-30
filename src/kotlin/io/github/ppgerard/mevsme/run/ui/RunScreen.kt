@@ -171,8 +171,8 @@ private fun Head(past: PastRun, hour: String?) {
         run.icon, run.title, past.session.day, hour, listOfNotNull(Stat("Distance", distance(run.metres)), Stat(tr("Time", "Temps"), clock(run.seconds.toDouble())), run.pace?.let { Stat(tr("Pace", "Allure"), it) }),
         listOfNotNull(
             climb.takeIf { run.isTrail }, // the first thing asked about a trail
-            run.heart?.let { Small(R.drawable.ic_heart, tints.heart, tr("Heart rate", "Fréquence cardiaque"), "$it bpm") }, run.maxHeart?.let { Small(R.drawable.ic_heart, tints.heart, tr("Highest", "Maximale"), "$it bpm") },
-            run.cadence?.let { Small(R.drawable.ic_steps, tints.steps, tr("Step rate", "Cadence"), "$it /min") }, run.step?.let { Small(R.drawable.ic_steps, tints.steps, tr("Step length", "Longueur du pas"), step(it)) },
+            run.heart?.let { Small(R.drawable.ic_heart, tints.heart, tr("Heart rate", "Cœur"), "$it bpm") }, run.maxHeart?.let { Small(R.drawable.ic_heart, tints.heart, tr("Highest", "Cœur max."), "$it bpm") },
+            run.cadence?.let { Small(R.drawable.ic_steps, tints.steps, tr("Step rate", "Cadence"), "$it /min") }, run.step?.let { Small(R.drawable.ic_steps, tints.steps, tr("Step length", "Un pas"), step(it)) },
             climb.takeUnless { run.isTrail }, run.calories?.let { Small(R.drawable.ic_bolt, tints.height, tr("Energy", "Énergie"), "$it kcal") },
         ),
     )

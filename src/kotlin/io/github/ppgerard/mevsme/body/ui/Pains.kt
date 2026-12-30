@@ -40,7 +40,7 @@ fun PainQuestions(session: String, questions: List<PainQuestion>, body: BodyDao,
     questions.forEach { question -> Block(tr("${question.pain.name}: how was it with this $session?", "${question.pain.name} : comment c'était pendant cette $session ?"), tr("Since ${question.pain.start.long()}.", "Depuis le ${question.pain.start.long()}."), R.drawable.ic_body) { Answers(question, body, write) } }
 }
 
-private val ANSWERS get() = mapOf(Answer.HURT to tr("It hurt", "J'ai eu mal"), Answer.NO_PAIN to tr("No pain", "Pas de douleur"), Answer.HEALED to tr("Healed", "Guérie"))
+private val ANSWERS get() = mapOf(Answer.HURT to tr("It hurt", "J'ai eu mal"), Answer.NO_PAIN to tr("No pain", "Aucun mal"), Answer.HEALED to tr("Healed", "Guérie"))
 
 /** One answer among three. A correction of an older session does not end the pain: it has two. */
 @Composable

@@ -70,7 +70,7 @@ fun PainScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, edit: 
             if (pain.comment.isNotEmpty()) Block(tr("Comment", "Commentaire"), null) { Text(pain.comment, Modifier.padding(top = 4.dp)) }
             Block(tr("History", "Historique"), null) {
                 Step(pain.start, tr("Started", "Début"), pain.origin?.let { tr("after $it", "après $it") }, pain.sessionId?.let { { openSession(it) } })
-                answers.filter { it.painId == id }.forEach { Step(it.day, if (it.cameBack) tr("It hurt", "J'ai eu mal") else tr("No pain", "Pas de douleur"), sessionName(it.name)) { openSession(it.sessionId) } }
+                answers.filter { it.painId == id }.forEach { Step(it.day, if (it.cameBack) tr("It hurt", "J'ai eu mal") else tr("No pain", "Aucun mal"), sessionName(it.name)) { openSession(it.sessionId) } }
                 pain.resolvedOn?.let { Step(it, tr("Healed", "Guérie"), null, null) }
             }
             if (pain.resolvedOn == null) Button({ write { body.heal(id, today) } }, Modifier.fillMaxWidth()) { Text(tr("It is healed", "Elle est guérie")) }

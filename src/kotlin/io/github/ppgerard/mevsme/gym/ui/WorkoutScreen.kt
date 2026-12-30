@@ -210,7 +210,7 @@ fun Modifier.bracket(shown: Boolean): Modifier {
 
 @Composable
 fun Title(label: String, name: String, modifier: Modifier = Modifier) = Row(modifier) {
-    Text(label, Modifier.widthIn(min = 28.dp), MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    Text(label, Modifier.widthIn(min = 28.dp).padding(end = 6.dp), MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
     Text(name, style = MaterialTheme.typography.titleMedium)
 }
 

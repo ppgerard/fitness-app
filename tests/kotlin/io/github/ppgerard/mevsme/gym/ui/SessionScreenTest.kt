@@ -175,7 +175,7 @@ class SessionScreenTest : ScreenTest() {
 
         tapIcon("Options for A2")
         tap("Edit superset", 1)
-        tap("Split it: each exercise alone")
+        tap("Split the superset")
         waitGone("Superset")
         assertEquals(listOf("00 Bench press", "10 Plank", "20 Pull up"), rows())
 

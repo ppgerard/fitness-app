@@ -149,7 +149,7 @@ private fun Days(streak: Streak, urges: Int) = Surface(Modifier.fillMaxWidth(), 
         Stats(
             listOfNotNull(
                 Stat(if (streak.isRecord) tr("Longest: now", "Record : en cours") else tr("Longest", "Record"), streak.longest.days()),
-                if (streak.recent > 0) Stat(tr("Held, of the last ${streak.recent}", "Tenus, sur les ${streak.recent} derniers"), streak.held.days()) else null,
+                if (streak.recent > 0) Stat(tr("Held, of the last ${streak.recent}", "Sur ${streak.recent} jours"), streak.held.days()) else null,
                 if (urges > 0) Stat(if (urges == 1) tr("Urge held", "Envie tenue") else tr("Urges held", "Envies tenues"), "$urges") else null,
             ), Modifier.padding(top = 18.dp),
         )

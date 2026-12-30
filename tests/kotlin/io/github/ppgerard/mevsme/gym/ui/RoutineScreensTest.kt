@@ -64,7 +64,7 @@ class RoutineScreensTest : ScreenTest() {
         assertEquals("In the order they were tapped", listOf(listOf(Planned(press, 3), Planned(row, 2))), plan())
         tap("Edit")
         tap("Edit superset")
-        tap("Split it: each exercise alone")
+        tap("Split the superset")
         waitGone("Superset")
         tapIcon("Options for A")
         tap("Remove")
