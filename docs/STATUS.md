@@ -8,13 +8,12 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 
 ## Where we are
 - Scope agreed: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0006.
-- Four local branches, not pushed, each on top of the one before: `feat/usable-at-the-gym` (gym, version 0.7.0), `feat/running` (running, 0.9.0), `feat/swimming` (swimming, 0.10.0),
-  `feat/no-fap` (the tracker, 0.11.0).
-- Milestones 1a and 1b (gym): all the code is done. Your remarks on 0.7.0 (periods, day under the calendar) and the choice of the tabs are done on `feat/running`, so they come with 0.9.0.
+- Four local branches, not pushed, each on top of the one before: `feat/usable-at-the-gym` (0.7.0), `feat/running` (0.9.0), `feat/swimming` (0.10.0), `feat/no-fap` (0.11.0).
+- Milestones 1a and 1b (gym): all the code is done. Your remarks on 0.7.0 are done on `feat/running`.
 - Milestone 2 (running): all the code is done, your remarks on 0.8.1 included. A real run of the watch reads right.
-  Built as a separate app, "MeVsMe test", which sits next to the real one with its own data (`docs/howto/build.md`).
+- From running on, the app is built as "MeVsMe test", which sits next to the real one with its own data (`docs/howto/build.md`).
 - Milestone 3 (swimming): all the code is done, checked on two public pool files and on invented swims.
-- The no fap tracker is done. 144 tests pass.
+- The no fap tracker is done. 146 tests pass. With three years of invented data (828 workouts, 396 runs), every page shows in about half a second on the virtual phone.
 - Not proven:
   - a pool swim recorded by the watch: no file was read. How it writes the rests is the open question (`docs/knowledge/watch-data.md`);
   - a trail run recorded by the watch: the app relies on the FIT format, no real file was read;
@@ -28,8 +27,7 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 ## Next
 1. Remarks on 0.11.0, which holds all of the above.
 2. "Test Health Connect", with the real phone.
-3. "First release", once running is accepted and on your word. Before it: check the history for personal data, the right to use the picture of the icon,
-   and the name that the app gives to the map server (decision 0006).
+3. "First release", once running is accepted and on your word. Before it: the right to use the picture of the icon, and the name given to the map server (decision 0006).
 4. A real pool swim of the watch (card in "Waiting").
 
 ## Decided while you were away
