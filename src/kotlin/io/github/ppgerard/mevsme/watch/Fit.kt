@@ -1,4 +1,4 @@
-package io.github.ppgerard.mevsme.run
+package io.github.ppgerard.mevsme.watch
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder

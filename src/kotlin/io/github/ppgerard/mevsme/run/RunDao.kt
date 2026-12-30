@@ -7,18 +7,17 @@ import androidx.room3.Transaction
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.gym.Sport
-import java.io.ByteArrayOutputStream
+import io.github.ppgerard.mevsme.watch.Best
+import io.github.ppgerard.mevsme.watch.Imported
+import io.github.ppgerard.mevsme.watch.UnreadableFile
+import io.github.ppgerard.mevsme.watch.readActivity
+import io.github.ppgerard.mevsme.watch.unpacked
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.zip.GZIPInputStream
-import java.util.zip.GZIPOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
-
-/** What became of a file: the run it gave, or [isNew] false when the run was already there. */
-data class Imported(val id: Long, val isNew: Boolean)
 
 @Dao
 interface RunDao {
@@ -54,35 +53,22 @@ interface RunDao {
     /** A run is known by its start: the same file twice gives one run. */
     @Transaction
     suspend fun add(track: Track, file: ByteArray): Imported {
-        startedAt(track.start)?.let { return Imported(it, false) }
+        startedAt(track.start)?.let { return Imported(it, Sport.RUN, false) }
         val end = track.start.plusSeconds(track.seconds.toLong())
         val id = insert(Session(workoutId = null, name = RUN_NAME, day = track.start.atZone(track.zone).toLocalDate(), startedAt = track.start, endedAt = end, sport = Sport.RUN))
         insert(Run(id, track.metres, track.moving, track.heart, track.maxHeart, track.cadence, track.ascent, track.calories, track.farthest(360), isTrail = track.isTrail, outline = outline(track)))
         insert(RunFile(id, file))
         insertBests(DISTANCES.mapNotNull { metres -> track.best(metres.toDouble())?.let { RunBest(id, metres, it) } })
         insertHearts(track.hearts().map { (bpm, seconds) -> RunHeart(id, bpm, seconds) })
-        return Imported(id, true)
+        return Imported(id, Sport.RUN, true)
     }
 }
 
 const val RUN_NAME = "Run"
-/** Android reads the rows of a database through a window of 2 MB. The file of a Suunto takes about 1.5 KB per minute of run, once compressed. */
-private const val LARGEST = 1_900_000
-
-/** Reads the file of a watch and stores its run. Fails with [UnreadableFile] when it holds none. */
-suspend fun AppDatabase.importRun(bytes: ByteArray, phone: ZoneId): Imported = withContext(Dispatchers.Default) {
-    val track = readRun(bytes, phone)
-    val packed = packed(bytes)
-    if (packed.size > LARGEST) throw UnreadableFile("it is too large")
-    run().add(track, packed)
-}
-
-/** As a file is stored. */
-fun packed(file: ByteArray): ByteArray = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(file) } }.toByteArray()
 
 /** The details of a run, read again from its file. */
 suspend fun AppDatabase.track(id: Long, phone: ZoneId): Track? = withContext(Dispatchers.Default) {
-    run().file(id)?.let { packed -> readRun(GZIPInputStream(packed.inputStream()).use { it.readBytes() }, phone) }
+    run().file(id)?.let { readRun(readActivity(unpacked(it)), phone) }
 }
 
 /** Reads again the files of the runs stored before the outline and the trails. A file that cannot be read keeps its run as it is. */

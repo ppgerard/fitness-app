@@ -1,7 +1,6 @@
 package io.github.ppgerard.mevsme.run.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -31,8 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,38 +36,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
-import io.github.ppgerard.mevsme.gym.ui.count
 import io.github.ppgerard.mevsme.gym.ui.text
-import io.github.ppgerard.mevsme.run.Best
 import io.github.ppgerard.mevsme.run.PastRun
 import io.github.ppgerard.mevsme.run.ZONES
-import io.github.ppgerard.mevsme.run.clock
-import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.run.distanceName
 import io.github.ppgerard.mevsme.run.metresPerBeat
 import io.github.ppgerard.mevsme.run.pace
-import io.github.ppgerard.mevsme.run.weeks
 import io.github.ppgerard.mevsme.run.zoneStart
 import io.github.ppgerard.mevsme.run.zones
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayChart
-import io.github.ppgerard.mevsme.ui.LineChart
 import io.github.ppgerard.mevsme.ui.OneLine
-import io.github.ppgerard.mevsme.ui.Stat
 import io.github.ppgerard.mevsme.ui.WHOLE
 import io.github.ppgerard.mevsme.ui.Write
-import io.github.ppgerard.mevsme.ui.long
-import io.github.ppgerard.mevsme.ui.ticks
 import io.github.ppgerard.mevsme.ui.tints
+import io.github.ppgerard.mevsme.watch.ui.Bests
+import io.github.ppgerard.mevsme.watch.ui.RUNS
+import io.github.ppgerard.mevsme.watch.ui.WeeksBlock
 import java.time.Duration
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-private val DAY = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
-private const val WEEKS = 12
 /** The days over which the time in zones adds up. */
 private const val DAYS = 28L
 
@@ -85,8 +72,8 @@ fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) ->
     // Trails are left out of what the hills and the ground would change.
     val road = remember(runs) { runs.asReversed().filter { !it.run.isTrail } }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 10.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
-        Weeks(runs, today)
-        if (bests.isNotEmpty()) Bests(bests, open)
+        WeeksBlock(RUNS, runs, today)
+        if (bests.isNotEmpty()) Bests(RUNS, "The fastest part of any run on the road. A pause counts in the time.", bests, ::distanceName, { pace(it.metres.toDouble(), it.seconds)!! }, open)
         VmaBlock(rememberVma(db), open, openPaces)
         val beats = remember(road) { road.mapNotNull { past -> past.run.metresPerBeat?.let { past.session.day to it } } }
         if (beats.isNotEmpty()) Block("Metres per heartbeat", "Your pace against your heart rate. The line goes up when the same effort takes you further. Heat and intervals pull it down.", R.drawable.ic_heart, tints.heart) {
@@ -97,42 +84,6 @@ fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) ->
             DayChart(steps, { "${it.roundToInt()} /min" }, Modifier.padding(top = 12.dp), WHOLE, tints.steps, steps.map { it.second }.average()) { listOf("Highest" to it.max()) }
         }
         if (runs.any { it.run.heart != null }) Zones(db, hearts.associate { it.bpm to it.seconds }, "The last 4 weeks, trails included.", write)
-    }
-}
-
-@Composable
-private fun Weeks(runs: List<PastRun>, today: LocalDate) {
-    val weeks = remember(runs, today) { weeks(runs, today, WEEKS) }
-    // The average leaves out the weeks before the first run, and this one, which is not over.
-    val over = weeks.dropWhile { it.runs == 0 }.let { if (it.size > 1) it.dropLast(1) else it }
-    val average = if (over.isEmpty()) 0.0 else over.sumOf { it.metres } / over.size
-    Block("Distance per week", null, R.drawable.ic_bars) {
-        LineChart(
-            weeks.mapIndexed { i, week -> i.toDouble() to week.metres / 1000 }, { distance(it * 1000) },
-            { weeks[it.toInt()].let { week -> "${count(week.runs, "run")}, ${week.monday.format(DAY)} – ${week.monday.plusDays(6).format(DAY)}" } },
-            weeks.mapIndexed { i, week -> i.toDouble() to week.monday.format(DAY) }.filterIndexed { i, _ -> i % 4 == 3 }, Modifier.padding(top = 12.dp),
-            listOf(Stat("This week", distance(weeks.last().metres)), Stat("Average", distance(average), isLine = true), Stat("Most", distance(weeks.maxOf { it.metres }))),
-            average / 1000, axis = { "${it.toInt()}" }, scale = ticks(0.0, weeks.maxOf { it.metres / 1000 }, WHOLE), columns = true,
-        )
-    }
-}
-
-/** One line for each distance. A tap opens the run. */
-@Composable
-private fun Bests(bests: List<Best>, open: (Long) -> Unit) = Block("Best times", "The fastest part of any run on the road. A pause counts in the time.", R.drawable.ic_trophy) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    bests.forEach { best ->
-        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Open the run") { open(best.sessionId) }.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(distanceName(best.metres), fontWeight = FontWeight.Bold)
-                Text(best.day.long(), color = muted, style = MaterialTheme.typography.bodySmall)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(clock(best.seconds), fontWeight = FontWeight.Bold)
-                Text(pace(best.metres.toDouble(), best.seconds)!!, color = muted, style = MaterialTheme.typography.bodySmall)
-            }
-            Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.outline)
-        }
     }
 }
 

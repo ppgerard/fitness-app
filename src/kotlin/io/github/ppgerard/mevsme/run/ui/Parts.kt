@@ -29,11 +29,11 @@ import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.run.Part
 import io.github.ppgerard.mevsme.run.Track
 import io.github.ppgerard.mevsme.run.Vma
-import io.github.ppgerard.mevsme.run.clock
-import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Segments
+import io.github.ppgerard.mevsme.watch.clock
+import io.github.ppgerard.mevsme.watch.distance
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt

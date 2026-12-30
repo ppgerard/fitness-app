@@ -1,5 +1,7 @@
 package io.github.ppgerard.mevsme.run
 
+import io.github.ppgerard.mevsme.watch.FitWriter
+import io.github.ppgerard.mevsme.watch.UnreadableFile
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -116,7 +118,6 @@ class TrackTest {
     }
 
     @Test fun `what is not a run is refused`() {
-        assertEquals("it is not a run", problem(runFile(start, steady(100, 3.0), sport = 5)))
         assertEquals("it holds no activity", problem(FitWriter().message(0, Triple(0, FitWriter.Type.ENUM, 4)).bytes()))
         assertEquals("it holds no measure", problem(runFile(start, listOf(Sample(0, 0.0)))))
     }

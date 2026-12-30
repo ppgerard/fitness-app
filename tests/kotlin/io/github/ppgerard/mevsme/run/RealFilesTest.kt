@@ -1,5 +1,8 @@
 package io.github.ppgerard.mevsme.run
 
+import io.github.ppgerard.mevsme.watch.RUNNING
+import io.github.ppgerard.mevsme.watch.UnreadableFile
+import io.github.ppgerard.mevsme.watch.readActivity
 import java.io.File
 import java.time.ZoneOffset
 import kotlin.math.abs
@@ -14,7 +17,9 @@ class RealFilesTest {
         val files = File("private/fit").listFiles { it -> it.extension == "fit" }.orEmpty().sorted()
         assumeTrue(files.isNotEmpty())
         val report = files.map { file ->
-            val run = runCatching { readRun(file.readBytes(), ZoneOffset.UTC) }.getOrElse { if (it is UnreadableFile) return@map "${file.name}: refused, ${it.message}" else throw it }
+            val activity = try { readActivity(file.readBytes()) } catch (refused: UnreadableFile) { return@map "${file.name}: refused, ${refused.message}" }
+            if (activity.sport != RUNNING) return@map "${file.name}: not a run"
+            val run = readRun(activity, ZoneOffset.UTC)
             val name = file.name
             assertTrue(name, run.points.zipWithNext().all { (a, b) -> b.second > a.second && b.metres >= a.metres })
             listOf(run.kilometres(), run.laps()).filter { it.isNotEmpty() }.forEach { parts ->

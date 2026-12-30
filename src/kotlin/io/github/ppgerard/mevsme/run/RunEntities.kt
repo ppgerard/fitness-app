@@ -6,6 +6,7 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.PrimaryKey
 import io.github.ppgerard.mevsme.gym.Session
+import io.github.ppgerard.mevsme.watch.Outing
 
 /** The totals of a run. Its day and its start are in its session. [seconds] is the time in motion. */
 @Entity(tableName = "run", foreignKeys = [ForeignKey(Session::class, ["id"], ["sessionId"], onDelete = ForeignKey.CASCADE)])
@@ -43,7 +44,10 @@ data class RunHeart(val sessionId: Long, val bpm: Int, val seconds: Double)
 
 data class HeartTime(val bpm: Int, val seconds: Double)
 
-data class PastRun(@Embedded val session: Session, @Embedded val run: Run)
+data class PastRun(@Embedded override val session: Session, @Embedded val run: Run) : Outing {
+    override val metres get() = run.metres
+    override val seconds get() = run.seconds
+}
 
 /** The distances with a best time. The half marathon and the marathon are longer by a few metres, to be whole. */
 val DISTANCES = listOf(400, 1000, 3000, 5000, 10_000, 21_098, 42_195)

@@ -43,13 +43,13 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.gym.ui.EditButton
-import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.DayButton
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
+import io.github.ppgerard.mevsme.watch.distance
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first

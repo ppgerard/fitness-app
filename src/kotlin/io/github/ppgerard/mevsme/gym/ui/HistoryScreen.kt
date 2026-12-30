@@ -35,8 +35,6 @@ import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.PastSession
 import io.github.ppgerard.mevsme.gym.Session
-import io.github.ppgerard.mevsme.run.clock
-import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.run.pace
 import io.github.ppgerard.mevsme.run.title
 import io.github.ppgerard.mevsme.run.ui.icon
@@ -50,6 +48,8 @@ import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Segments
 import io.github.ppgerard.mevsme.ui.tints
+import io.github.ppgerard.mevsme.watch.clock
+import io.github.ppgerard.mevsme.watch.distance
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate

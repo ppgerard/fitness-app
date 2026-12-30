@@ -7,6 +7,9 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.Sport
+import io.github.ppgerard.mevsme.watch.Imported
+import io.github.ppgerard.mevsme.watch.UnreadableFile
+import io.github.ppgerard.mevsme.watch.importActivity
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -28,9 +31,9 @@ class RunDaoTest {
 
     @Test fun `a run is stored once, on the day where it was run`() = runBlocking {
         val file = runFile(late, steady(1800, 3.0, heart = 155), utcOffset = 3600)
-        val first = db.importRun(file, ZoneId.of("America/New_York"))
+        val first = db.importActivity(file, ZoneId.of("America/New_York"))
         assertEquals(true, first.isNew)
-        assertEquals("The same file again", Imported(first.id, false), db.importRun(file, ZoneOffset.UTC))
+        assertEquals("The same file again", Imported(first.id, Sport.RUN, false), db.importActivity(file, ZoneOffset.UTC))
         val past = db.run().observeRuns().first().single()
         assertEquals(LocalDate.of(2027, 1, 5), past.session.day)
         assertEquals(Sport.RUN, past.session.sport)
@@ -45,13 +48,13 @@ class RunDaoTest {
     }
 
     @Test fun `a file without a run stores nothing`() = runBlocking {
-        assertEquals("it is not a run", (runCatching { db.importRun(runFile(late, steady(100, 2.0), sport = 2), ZoneOffset.UTC) }.exceptionOrNull() as UnreadableFile).message)
+        assertEquals("it is not a run", (runCatching { db.importActivity(runFile(late, steady(100, 2.0), sport = 2), ZoneOffset.UTC) }.exceptionOrNull() as UnreadableFile).message)
         assertEquals(0, db.gym().sessionCount())
     }
 
     @Test fun `an open workout stays the open one when a run comes in`() = runBlocking {
         val workout = db.gym().startSession(null, late, ZoneOffset.UTC)
-        db.importRun(runFile(late.plusSeconds(60), steady(600, 3.0)), ZoneOffset.UTC)
+        db.importActivity(runFile(late.plusSeconds(60), steady(600, 3.0)), ZoneOffset.UTC)
         assertEquals(workout, db.gym().openSession()!!.id)
     }
 }

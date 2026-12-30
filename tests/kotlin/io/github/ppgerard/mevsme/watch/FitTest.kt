@@ -1,8 +1,8 @@
-package io.github.ppgerard.mevsme.run
+package io.github.ppgerard.mevsme.watch
 
-import io.github.ppgerard.mevsme.run.FitWriter.Type.UINT16
-import io.github.ppgerard.mevsme.run.FitWriter.Type.UINT32
-import io.github.ppgerard.mevsme.run.FitWriter.Type.UINT8
+import io.github.ppgerard.mevsme.watch.FitWriter.Type.UINT16
+import io.github.ppgerard.mevsme.watch.FitWriter.Type.UINT32
+import io.github.ppgerard.mevsme.watch.FitWriter.Type.UINT8
 import java.nio.ByteOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

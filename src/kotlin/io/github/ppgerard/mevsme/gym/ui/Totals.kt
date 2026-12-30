@@ -33,12 +33,12 @@ import io.github.ppgerard.mevsme.gym.days
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.setsPerMuscle
 import io.github.ppgerard.mevsme.gym.ui.MuscleGroup
-import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.ui.Bar
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Segments
 import io.github.ppgerard.mevsme.ui.Total
 import io.github.ppgerard.mevsme.ui.tints
+import io.github.ppgerard.mevsme.watch.distance
 import java.time.Duration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

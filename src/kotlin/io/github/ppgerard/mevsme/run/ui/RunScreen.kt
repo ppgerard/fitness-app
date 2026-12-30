@@ -57,34 +57,32 @@ import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.run.PastRun
 import io.github.ppgerard.mevsme.run.Track
 import io.github.ppgerard.mevsme.run.Vma
-import io.github.ppgerard.mevsme.run.clock
-import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.run.pace
 import io.github.ppgerard.mevsme.run.step
 import io.github.ppgerard.mevsme.run.summary
 import io.github.ppgerard.mevsme.run.title
 import io.github.ppgerard.mevsme.run.track
-import io.github.ppgerard.mevsme.ui.Badge
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.LineChart
 import io.github.ppgerard.mevsme.ui.ROUND_TIMES
 import io.github.ppgerard.mevsme.ui.RunTheme
 import io.github.ppgerard.mevsme.ui.Stat
-import io.github.ppgerard.mevsme.ui.Total
 import io.github.ppgerard.mevsme.ui.WHOLE
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.marks
 import io.github.ppgerard.mevsme.ui.ticks
 import io.github.ppgerard.mevsme.ui.tints
+import io.github.ppgerard.mevsme.watch.clock
+import io.github.ppgerard.mevsme.watch.distance
+import io.github.ppgerard.mevsme.watch.ui.Head
+import io.github.ppgerard.mevsme.watch.ui.Small
+import io.github.ppgerard.mevsme.watch.ui.hour
+import io.github.ppgerard.mevsme.watch.ui.whole
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.map
 
-private val DAY = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)
-private val HOUR = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 private val HERO = 340.dp
 /** The sheet with the numbers covers the bottom of the map. */
 private val OVER = 28.dp
@@ -123,7 +121,7 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap
                 if (hasRoute) RoundedCornerShape(topStart = OVER, topEnd = OVER) else RoundedCornerShape(0.dp), MaterialTheme.colorScheme.background,
             ) {
                 Column(Modifier.padding(16.dp, if (hasRoute) 20.dp else 4.dp, 16.dp, 8.dp), Arrangement.spacedBy(10.dp)) {
-                    Head(run, track?.let { it.start.atZone(it.zone).format(HOUR) })
+                    Head(run, track?.let { hour(it.start, it.zone) })
                     pains.filter { it.sessionId == id }.forEach { PainLine(it) { openPain(it.id) } }
                     if (questions.isNotEmpty()) PainQuestions(questions, db.body(), write)
                     track?.let { Details(it, vma) { Zones(db, remember(it) { it.hearts() }, null, write) } }
@@ -139,7 +137,7 @@ fun RunScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, openMap
         }
         TopBar(run, if (hasRoute) HERO - BAR - OVER else null, scroll::value, clock, back)
     }
-    if (deleting) ConfirmDialog("Delete this run?", "${run.session.day.format(DAY)}, ${run.run.summary}. It can be imported again from its file.", "Delete", { deleting = false }) {
+    if (deleting) ConfirmDialog("Delete this run?", "${run.session.day.whole()}, ${run.run.summary}. It can be imported again from its file.", "Delete", { deleting = false }) {
         write { db.gym().delete(run.session) }
         back()
     }
@@ -162,44 +160,21 @@ private fun TopBar(run: PastRun, until: Dp?, scrolled: () -> Int, clock: Dp, bac
     }
 }
 
-/** What the run is, and its totals: the three that count, then the others. */
 @Composable
-private fun Head(past: PastRun, hour: String?) = Column(Modifier.padding(4.dp, 0.dp, 4.dp, 6.dp), Arrangement.spacedBy(16.dp)) {
+private fun Head(past: PastRun, hour: String?) {
     val run = past.run
     val tints = MaterialTheme.tints
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Badge(run.icon, MaterialTheme.colorScheme.primary, 44.dp)
-        Column {
-            Text(run.title, style = MaterialTheme.typography.titleLarge)
-            Text(past.session.day.format(DAY) + hour?.let { ", $it" }.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        val style = MaterialTheme.typography.displaySmall
-        Total("Distance", distance(run.metres), 1.1f, style)
-        Total("Time", clock(run.seconds.toDouble()), style = style)
-        run.pace?.let { Total("Pace", it, 1.2f, style) }
-    }
     val climb = run.ascent?.let { Small(R.drawable.ic_height, tints.height, "Climb", "$it m") }
-    listOfNotNull(
-        climb.takeIf { run.isTrail }, // the first thing asked about a trail
-        run.heart?.let { Small(R.drawable.ic_heart, tints.heart, "Heart rate", "$it bpm") }, run.maxHeart?.let { Small(R.drawable.ic_heart, tints.heart, "Highest", "$it bpm") },
-        run.cadence?.let { Small(R.drawable.ic_steps, tints.steps, "Step rate", "$it /min") }, run.step?.let { Small(R.drawable.ic_steps, tints.steps, "Step length", step(it)) },
-        climb.takeUnless { run.isTrail }, run.calories?.let { Small(R.drawable.ic_bolt, tints.height, "Energy", "$it kcal") },
-    ).chunked(3).forEach { line ->
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            line.forEach { small ->
-                Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
-                    Icon(painterResource(small.icon), null, Modifier.padding(top = 5.dp).size(18.dp), small.tint)
-                    Total(small.label, small.value, style = MaterialTheme.typography.titleLarge)
-                }
-            }
-            repeat(3 - line.size) { Box(Modifier.weight(1f)) }
-        }
-    }
+    Head(
+        run.icon, run.title, past.session.day, hour, listOfNotNull(Stat("Distance", distance(run.metres)), Stat("Time", clock(run.seconds.toDouble())), run.pace?.let { Stat("Pace", it) }),
+        listOfNotNull(
+            climb.takeIf { run.isTrail }, // the first thing asked about a trail
+            run.heart?.let { Small(R.drawable.ic_heart, tints.heart, "Heart rate", "$it bpm") }, run.maxHeart?.let { Small(R.drawable.ic_heart, tints.heart, "Highest", "$it bpm") },
+            run.cadence?.let { Small(R.drawable.ic_steps, tints.steps, "Step rate", "$it /min") }, run.step?.let { Small(R.drawable.ic_steps, tints.steps, "Step length", step(it)) },
+            climb.takeUnless { run.isTrail }, run.calories?.let { Small(R.drawable.ic_bolt, tints.height, "Energy", "$it kcal") },
+        ),
+    )
 }
-
-private class Small(val icon: Int, val tint: Color, val label: String, val value: String)
 
 @Composable
 private fun Details(track: Track, vma: Vma?, zones: @Composable () -> Unit) {

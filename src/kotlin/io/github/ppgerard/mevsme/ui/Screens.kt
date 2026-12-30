@@ -57,11 +57,11 @@ import io.github.ppgerard.mevsme.gym.ui.RoutinesScreen
 import io.github.ppgerard.mevsme.gym.ui.SessionScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutsScreen
-import io.github.ppgerard.mevsme.run.RunImport
 import io.github.ppgerard.mevsme.run.ui.MapScreen
 import io.github.ppgerard.mevsme.run.ui.PacesScreen
 import io.github.ppgerard.mevsme.run.ui.RunScreen
 import io.github.ppgerard.mevsme.run.ui.RunsScreen
+import io.github.ppgerard.mevsme.watch.WatchImport
 import kotlinx.coroutines.flow.map
 
 /** The main sections, in the bar at the bottom. */
@@ -87,7 +87,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
     val go: (Tab) -> Unit = { nav.navigate(it.name) { popUpTo(first.name) { saveState = true }; launchSingleTop = true; restoreState = true } }
     val back: () -> Unit = { nav.popBackStack() }
     val files = LocalContext.current.contentResolver
-    val import = remember { RunImport(db, files, write) }
+    val import = remember { WatchImport(db, files, write) }
     LaunchedEffect(shared) { if (shared.isNotEmpty()) { import.read(shared); sharedRead() } }
     import.report?.let { report ->
         val single = report.single
