@@ -42,7 +42,7 @@ The highest heart rate is the one held for 10 seconds in a run, to leave out jum
   and its zone 3 (70 to 80 %) is still below the first one.
 
 ## Pace on the curve
-Measured on 100 m of the distance written by the watch, at both ends of the run too. What is before the second point is left out: the 9 Peak Pro writes no distance for 8 seconds, then 34 m at once,
+Measured on 100 m of the distance written by the watch, at both ends of the run too. What is before the second distance of the watch is left out: the 9 Peak Pro writes no distance for 8 seconds, then 34 m at once,
 which gave a false 4:27 /km at the start of the first real run. The same run in two other apps (2026-12-29): the kilometres agree within 1 s. The Suunto app draws the speed computed by the watch,
 smoothed, against the time: it starts at 8:20 /km, as the smoothing has to catch up. Strava computes its own on shorter pieces: more peaks. No curve is the true one; the kilometres are.
 
