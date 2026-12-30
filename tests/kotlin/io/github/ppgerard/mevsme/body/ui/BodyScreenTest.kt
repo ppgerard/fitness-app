@@ -11,7 +11,6 @@ import io.github.ppgerard.mevsme.data.WeightUnit.KG
 import io.github.ppgerard.mevsme.data.WeightUnit.LB
 import io.github.ppgerard.mevsme.gym.ui.ScreenTest
 import io.github.ppgerard.mevsme.ui.long
-import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -20,7 +19,6 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class BodyScreenTest : ScreenTest() {
-    private val today = LocalDate.now()
     private fun type(text: String) = screen.onNodeWithContentDescription("Weight").performTextReplacement(text)
     private fun weights() = runBlocking { db.body().observeWeights().first() }
 

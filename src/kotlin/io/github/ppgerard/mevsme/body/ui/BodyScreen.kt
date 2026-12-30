@@ -23,9 +23,9 @@ import io.github.ppgerard.mevsme.gym.roughWeight
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayChart
 import io.github.ppgerard.mevsme.ui.Frame
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
-import java.time.LocalDate
 import kotlinx.coroutines.flow.flowOf
 
 /** What concerns the body and not one sport: its weight, and its pains by body part. */
@@ -46,7 +46,7 @@ fun BodyScreen(db: AppDatabase, write: Write, frame: Frame, enterWeight: () -> U
             item { WeightBlock(all, settings?.unit ?: WeightUnit.KG, enterWeight) }
             if (settings?.showNoFap == true) item {
                 Block("No fap", null) {
-                    DaysSince(relapses, LocalDate.now())
+                    DaysSince(relapses, LocalToday.current)
                     Button(openNoFap, Modifier.padding(top = 12.dp)) { Text("Calendar") }
                 }
             }

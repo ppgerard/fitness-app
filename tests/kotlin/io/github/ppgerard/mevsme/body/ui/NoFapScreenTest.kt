@@ -24,7 +24,6 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(qualifiers = "w400dp-h2000dp")
 class NoFapScreenTest : ScreenTest() {
-    private val today = LocalDate.now()
     private fun relapses() = runBlocking { db.body().observeRelapses().first() }.map { it.day }
     private fun cell(day: LocalDate, told: String) = hasContentDescription("${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}: $told")
 
@@ -69,6 +68,22 @@ class NoFapScreenTest : ScreenTest() {
         assertEquals(listOf(before), relapses())
         tapIcon("Back")
         shown("$days days", "since the last relapse, ${before.long()}")
+    }
+
+    @Test fun `the days go on when the app stays open overnight`() {
+        show()
+        val last = today.minusDays(3)
+        runBlocking { db.body().save(Relapse(last)) }
+        tap("Body")
+        shown("3 days", "since the last relapse, ${last.long()}")
+        tap("Calendar")
+        waitFor("Log a relapse today")
+        today = today.plusDays(1)
+        leaveAndComeBack()
+        shown("4 days", "since the last relapse, ${last.long()}")
+        tap("Log a relapse today")
+        shown("0 days", "since the last relapse, ${today.long()}")
+        assertEquals(listOf(today, last), relapses())
     }
 
     @Test fun `a day to come cannot be chosen`() {

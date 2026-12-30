@@ -32,6 +32,7 @@ import io.github.ppgerard.mevsme.gym.ui.Steps
 import io.github.ppgerard.mevsme.gym.ui.count
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayCell
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.MonthCalendar
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Total
@@ -57,8 +58,8 @@ fun DaysSince(relapses: List<Relapse>, today: LocalDate) {
 @Composable
 fun NoFapScreen(db: AppDatabase, write: Write, back: () -> Unit) {
     val stored by remember { db.body().observeRelapses() }.collectAsState(null)
-    val today = remember { LocalDate.now() }
-    var chosen by rememberSaveable { mutableStateOf(today) }
+    val today = LocalToday.current
+    var chosen by rememberSaveable(today) { mutableStateOf(today) }
     var ago by rememberSaveable { mutableIntStateOf(0) }
     val relapses = stored ?: return
     val days = remember(relapses) { relapses.map { it.day }.toSet() }

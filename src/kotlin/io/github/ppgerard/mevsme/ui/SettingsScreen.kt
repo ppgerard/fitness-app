@@ -134,7 +134,7 @@ private fun BackupBlock(db: AppDatabase, settings: Settings, write: Write) {
     val last = settings.lastExportAt?.atZone(ZoneId.systemDefault())?.toLocalDate()
 
     Block("Backup", "Your data is only on this phone. Export it to a file, and keep that file somewhere else.") {
-        Text("Last export: " + (last?.let { ago(it).lowercase() } ?: "never"), Modifier.padding(top = 12.dp))
+        Text("Last export: " + (last?.let { ago(it, LocalToday.current).lowercase() } ?: "never"), Modifier.padding(top = 12.dp))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp)) {
             Button({ export.launch("MeVsMe ${LocalDate.now()}.db") }, Modifier.weight(1f)) { Text("Export") }
             OutlinedButton({ restore.launch(arrayOf("*/*")) }, Modifier.weight(1f)) { Text("Restore") }

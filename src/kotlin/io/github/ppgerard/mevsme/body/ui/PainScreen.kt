@@ -46,6 +46,7 @@ import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Chips
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.DayButton
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
@@ -103,7 +104,7 @@ private suspend fun AppDatabase.origin(sessionId: Long, entryId: Long, set: Int)
 @Composable
 fun PainForm(db: AppDatabase, id: Long, write: Write, back: () -> Unit, deleted: () -> Unit = back, sessionId: Long = 0, entryId: Long = 0, set: Int = 0) {
     val body = db.body()
-    val today = remember { LocalDate.now() }
+    val today = LocalToday.current
     var stored by remember { mutableStateOf<Pain?>(null) }
     var loaded by rememberSaveable { mutableStateOf(false) }
     var part by rememberSaveable { mutableStateOf<BodyPart?>(null) }

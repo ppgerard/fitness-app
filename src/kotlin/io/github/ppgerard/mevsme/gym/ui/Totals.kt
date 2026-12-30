@@ -37,12 +37,12 @@ import io.github.ppgerard.mevsme.gym.ui.MuscleGroup
 import io.github.ppgerard.mevsme.swim.swum
 import io.github.ppgerard.mevsme.ui.Bar
 import io.github.ppgerard.mevsme.ui.Block
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Segments
 import io.github.ppgerard.mevsme.ui.Total
 import io.github.ppgerard.mevsme.ui.tints
 import io.github.ppgerard.mevsme.watch.distance
 import java.time.Duration
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -55,7 +55,7 @@ private val DAY_AND_YEAR = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGL
 fun Totals(gym: GymDao, past: List<PastSession>) {
     val counts by remember { gym.observeSetCounts() }.collectAsState(null)
     val read = rememberMuscles(gym)
-    val today = LocalDate.now()
+    val today = LocalToday.current
     var period by rememberSaveable { mutableStateOf(Period.WEEK) }
     var ago by rememberSaveable { mutableIntStateOf(0) }
     val first = past.minOf { it.session.day }

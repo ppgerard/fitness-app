@@ -46,6 +46,7 @@ import io.github.ppgerard.mevsme.ui.Badge
 import io.github.ppgerard.mevsme.ui.DayCell
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Frame
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Mark
 import io.github.ppgerard.mevsme.ui.MonthCalendar
 import io.github.ppgerard.mevsme.ui.OneLine
@@ -99,6 +100,7 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
     var back by rememberSaveable(last.toString()) { mutableIntStateOf(0) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val month = last.minusMonths(back.toLong())
+    val today = LocalToday.current
     val same = all.filter { YearMonth.from(it.session.day) == month }
     val day = chosen?.let(LocalDate::parse)?.takeIf { day -> same.any { it.session.day == day } }
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -112,7 +114,7 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
                 val done = days[here].orEmpty()
                 val sports = done.map { it.session.sport }.toSet()
                 DayCell(
-                    here, if (done.isEmpty()) null else done.joinToString(", ") { it.title }, here == day, here == LocalDate.now(),
+                    here, if (done.isEmpty()) null else done.joinToString(", ") { it.title }, here == day, here == today,
                     if (Sport.GYM in sports) MaterialTheme.colorScheme.background else if (done.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     done.isNotEmpty(), { chosen = if (here == day) null else here.toString() }, raised = Sport.SWIM in sports,
                 ) { if (done.isNotEmpty()) Mark(sports, 38.dp) }

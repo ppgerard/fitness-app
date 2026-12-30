@@ -33,12 +33,12 @@ import io.github.ppgerard.mevsme.gym.ui.short
 import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Frame
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Segments
 import io.github.ppgerard.mevsme.watch.Outing
 import io.github.ppgerard.mevsme.watch.WatchImport
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -74,7 +74,7 @@ private fun <T : Outing> Months(look: Look, all: List<T>, card: @Composable (T) 
     var seen by rememberSaveable { mutableLongStateOf(newest) }
     LaunchedEffect(newest) { if (seen != newest) { list.scrollToItem(0); seen = newest } }
     LazyColumn(state = list, contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item("week") { ThisWeek(look, all, LocalDate.now()) }
+        item("week") { ThisWeek(look, all, LocalToday.current) }
         all.groupBy { YearMonth.from(it.session.day) }.forEach { (month, same) ->
             item("$month") {
                 Row(Modifier.fillMaxWidth().padding(4.dp, 14.dp, 4.dp, 2.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {

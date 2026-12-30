@@ -23,10 +23,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -34,6 +38,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -69,6 +74,7 @@ import io.github.ppgerard.mevsme.run.ui.RunsScreen
 import io.github.ppgerard.mevsme.swim.ui.SwimScreen
 import io.github.ppgerard.mevsme.swim.ui.SwimsScreen
 import io.github.ppgerard.mevsme.watch.WatchImport
+import java.time.LocalDate
 import kotlinx.coroutines.flow.map
 
 /** The main sections, in the bar at the bottom. */
@@ -81,12 +87,17 @@ enum class Tab(val label: String, @DrawableRes val icon: Int) {
     EXERCISES("Exercises", R.drawable.ic_exercises),
 }
 
+/** The day it is, for every screen. The app can stay in the memory of the phone overnight: it is read again each time the app shows. */
+val LocalToday = compositionLocalOf<LocalDate> { error("Given by Screens") }
+
 /** What surrounds a main section: the tabs, and the way to the settings. */
 class Frame(val openSettings: () -> Unit, val bar: @Composable () -> Unit)
 
 /** All the screens of the app, and how one leads to another. [shared] are the files given by another app, to read once. */
 @Composable
-fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), sharedRead: () -> Unit = {}) {
+fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), clock: () -> LocalDate = LocalDate::now, sharedRead: () -> Unit = {}) {
+    var today by remember { mutableStateOf(clock()) }
+    LifecycleResumeEffect(Unit) { today = clock(); onPauseOrDispose {} }
     val gym = db.gym()
     val hidden = remember { db.settings().observe().map { it?.hiddenTabs.orEmpty().split(",") } }.collectAsState(null).value ?: return
     val tabs = Tab.entries.filter { it.name !in hidden }
@@ -121,7 +132,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         }
     }
     // No animation between screens: at the gym, the next one must be there at once.
-    NavHost(nav, first.name, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
+    CompositionLocalProvider(LocalToday provides today) { NavHost(nav, first.name, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
         main(Tab.WORKOUT) { frame ->
             WorkoutsScreen(db, write, frame, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
         }
@@ -165,7 +176,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         screen("pick") { id ->
             PickScreen(gym, back, newExercise = { editExercise(0) }) { picked -> write { gym.editPlan(id) { it.added(picked) } }; back() }
         }
-    }
+    } }
 }
 
 @Composable
