@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -58,7 +59,6 @@ import io.github.ppgerard.mevsme.body.ui.WeightScreen
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.gym.Sport
-import io.github.ppgerard.mevsme.gym.added
 import io.github.ppgerard.mevsme.gym.ui.ExerciseHistoryScreen
 import io.github.ppgerard.mevsme.gym.ui.ExercisePage
 import io.github.ppgerard.mevsme.gym.ui.ExerciseScreen
@@ -123,6 +123,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
     val tabs = Tab.entries.filter { it !in hidden }
     val first = remember { tabs.first() } // it stays the same until the app starts again: the way back goes through it
     val nav = rememberNavController()
+    var picked by rememberSaveable { mutableStateOf(emptyList<Long>()) } // from the list to the workout that asked for exercises
     val go: (Tab) -> Unit = { nav.navigate(it.name) { popUpTo(first.name) { saveState = true }; launchSingleTop = true; restoreState = true } }
     val back: () -> Unit = { nav.popBackStack() }
     val import = remember { WatchImport(db, context.contentResolver, write) }
@@ -181,7 +182,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
         screen("routine") { id -> RoutineScreen(gym, id, write, back, openWorkout = { nav.navigate("workout/$it") }) }
         screen("edit-routine") { id -> RoutineScreen(gym, id, write, back, openWorkout = { nav.navigate("workout/$it") }, edit = true) }
         screen("workout") { id ->
-            WorkoutScreen(gym, id, write, back, addExercises = { nav.navigate("pick/$id") }, openExercise, editExercise)
+            WorkoutScreen(gym, id, write, back, picked, taken = { picked = emptyList() }, addExercises = { nav.navigate("pick") }, openExercise, editExercise)
         }
         composable("settings") { SettingsScreen(db, write, back, automatic.isConnected, setUp) }
         composable("automatic-import") { AutomaticImportScreen(automatic, back) }
@@ -198,9 +199,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
         screen("pick-for-session") { id ->
             PickScreen(gym, back, newExercise = { editExercise(0) }) { picked -> write { gym.addToSession(id, picked) }; back() }
         }
-        screen("pick") { id ->
-            PickScreen(gym, back, newExercise = { editExercise(0) }) { picked -> write { gym.editPlan(id) { it.added(picked) } }; back() }
-        }
+        composable("pick") { PickScreen(gym, back, newExercise = { editExercise(0) }) { picked = it; back() } }
     } }
 }
 

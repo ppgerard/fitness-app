@@ -1,5 +1,6 @@
 package io.github.ppgerard.mevsme.gym.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,10 +23,12 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,14 +49,15 @@ import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.MAX_SETS
+import io.github.ppgerard.mevsme.gym.Place
 import io.github.ppgerard.mevsme.gym.Plan
 import io.github.ppgerard.mevsme.gym.Planned
-import io.github.ppgerard.mevsme.gym.joined
+import io.github.ppgerard.mevsme.gym.added
+import io.github.ppgerard.mevsme.gym.grouped
 import io.github.ppgerard.mevsme.gym.label
 import io.github.ppgerard.mevsme.gym.moved
-import io.github.ppgerard.mevsme.gym.movedInSuperset
+import io.github.ppgerard.mevsme.gym.places
 import io.github.ppgerard.mevsme.gym.removed
-import io.github.ppgerard.mevsme.gym.separated
 import io.github.ppgerard.mevsme.gym.setsChanged
 import io.github.ppgerard.mevsme.gym.toPlan
 import io.github.ppgerard.mevsme.ui.BigButton
@@ -80,18 +84,41 @@ fun EditButton(editing: Boolean, change: (Boolean) -> Unit) {
     }
 }
 
-/** One workout of a routine: its exercises in order, their sets and supersets. Each change is stored at once. */
+/**
+ * One workout of a routine: its exercises in order, their sets and supersets. What is changed is a draft until "Save".
+ * [picked] are exercises just chosen in the list, to add to the draft; [taken] says that they were.
+ */
 @Composable
-fun WorkoutScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openExercise: (Long) -> Unit, editExercise: (Long) -> Unit) {
+fun WorkoutScreen(
+    gym: GymDao, id: Long, write: Write, back: () -> Unit, picked: List<Long>, taken: () -> Unit,
+    addExercises: () -> Unit, openExercise: (Long) -> Unit, editExercise: (Long) -> Unit,
+) {
     val workouts by remember { gym.observeWorkouts() }.collectAsState(null)
     val rows by remember { gym.observePlans() }.collectAsState(null)
     val read = rememberExercises(gym)
+    val muscles = rememberMuscles(gym) ?: return
     val workout = workouts?.find { it.id == id } ?: return
-    val stored = rows ?: return
+    val all = rows ?: return
     val exercises = read ?: return
-    val plan = remember(stored) { stored.filter { it.workoutId == id }.toPlan() }
-    var editing by rememberEditing(plan.isEmpty())
-    val change: ((Plan) -> Plan) -> Unit = { write { gym.editPlan(id, it) } }
+    val stored = remember(all) { all.filter { it.workoutId == id }.toPlan() }
+    var editing by rememberEditing(stored.isEmpty())
+    var draft by rememberSaveable { mutableStateOf(stored) }
+    var name by rememberSaveable { mutableStateOf(workout.name) }
+    // An exercise that is only in the draft can be deleted from its own page meanwhile.
+    fun Plan.known() = map { block -> block.filter { it.exerciseId in exercises } }.filter { it.isNotEmpty() }
+    val plan = remember(draft, exercises) { draft.known() }
+    val change: ((Plan) -> Plan) -> Unit = { draft = it(draft.known()) } // from the draft, not from the screen: quick taps add up
+    LaunchedEffect(picked) { if (picked.isNotEmpty()) { change { it.added(picked) }; taken() } }
+    val save = {
+        name = name.trim().ifEmpty { workout.name }
+        draft = plan
+        editing = false
+        write { gym.save(workout.copy(name = name), plan) }
+    }
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (editing && (plan != stored || name.trim() != workout.name)) leaving = true else back() }
+    BackHandler(onBack = leave)
+    var grouping by rememberSaveable { mutableStateOf<List<Place>?>(null) } // the superset in the window, or the exercise to start it from
     var order by remember(plan) { mutableStateOf(plan.indices.toList()) } // follows the finger; stored when it is lifted
     var deleting by rememberSaveable { mutableStateOf(false) }
     val list = rememberLazyListState()
@@ -105,11 +132,11 @@ fun WorkoutScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, addExer
     val drop: (Int) -> Unit = { block -> order.indexOf(block).let { to -> if (to != block) change { it.moved(block, to) } } }
 
     Page(
-        if (editing) "Edit workout" else workout.name, back, actions = { EditButton(editing) { editing = it } },
+        if (editing) "Edit workout" else name, leave, actions = { if (editing) Button(save, Modifier.padding(end = 12.dp)) { Text("Save") } else EditButton(false) { editing = it } },
         button = { if (editing) BigButton("Exercises", "Add exercises", action = addExercises) },
     ) { padding ->
         LazyColumn(Modifier.padding(padding), list, PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (editing) item { NameField(workout.name) { name -> write { gym.update(workout.copy(name = name)) } } }
+            if (editing) item { NameField(name) { name = it } }
             if (plan.isEmpty()) item { Empty(R.drawable.ic_exercises, "No exercise yet", "Add the exercises of this workout, in the order you do them.") }
             if (plan.isNotEmpty()) item { Text(plan.summary(), Modifier.padding(start = 4.dp), MaterialTheme.colorScheme.onSurfaceVariant) }
             itemsIndexed(order, key = { _, block -> block }) { place, block ->
@@ -119,12 +146,20 @@ fun WorkoutScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, addExer
                             Icon(painterResource(R.drawable.ic_drag), "Move ${label(place, 0, 1)}")
                         }
                     }
-                    BlockCard(plan, block, place, exercises, handle, change.takeIf { editing }, if (editing) editExercise else openExercise)
+                    BlockCard(plan, block, place, exercises, handle, change.takeIf { editing }, if (editing) editExercise else openExercise) { grouping = it }
                 }
             }
+            if (editing && plan.sumOf { it.size } > 1) item { OutlinedButton({ grouping = emptyList() }, Modifier.fillMaxWidth()) { Text("Make a superset") } }
+            // Under the exercises: it follows what is changed above, without moving it.
+            if (plan.isNotEmpty()) item { MuscleBlock(plan.flatten(), muscles, "Sets per muscle", onlyWorked = true) }
             if (editing) item { DeleteButton("Delete this workout") { deleting = true } }
         }
     }
+    grouping?.let { now ->
+        val places = plan.places.flatMap { block -> block.map { Candidate(it, label(it.block, it.place, block.size), exercises.getValue(plan[it.block][it.place].exerciseId).name) } }
+        SupersetDialog(places, now, null, { grouping = null }) { chosen -> change { plan.grouped(now.firstOrNull(), chosen) } }
+    }
+    if (leaving) ConfirmDialog("Save your changes?", "${workout.name} was changed.", "Save", { leaving = false }, "Discard", back) { save(); back() }
     if (deleting) ConfirmDialog("Delete ${workout.name}?", "What you logged stays in your history.", "Delete", { deleting = false }) {
         write { gym.delete(workout) }
         back()
@@ -137,31 +172,28 @@ private fun List<Int>.moved(from: Int, to: Int) = toMutableList().apply { add(to
 @Composable
 private fun BlockCard(
     plan: Plan, block: Int, place: Int, exercises: Map<Long, Exercise>, handle: @Composable () -> Unit,
-    edit: (((Plan) -> Plan) -> Unit)?, openExercise: (Long) -> Unit,
+    edit: (((Plan) -> Plan) -> Unit)?, openExercise: (Long) -> Unit, group: (List<Place>) -> Unit,
 ) {
     val rows = plan.getOrNull(block) ?: return
-    val next = plan.getOrNull(block + 1)?.first()?.let { exercises[it.exerciseId]?.name }
     val superset = rows.size > 1
     Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.padding(if (edit == null) 16.dp else 0.dp, if (edit == null) 14.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
             handle()
-            Column(Modifier.weight(1f).bracket(superset), Arrangement.spacedBy(12.dp)) {
-                if (superset) Text("Superset", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                rows.forEachIndexed { i, planned ->
+            Column(Modifier.weight(1f).bracket(superset)) {
+                val whole = { group(plan.places[block]) }
+                if (superset) SupersetTitle(whole.takeIf { edit != null })
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { rows.forEachIndexed { i, planned ->
                     if (edit == null) Row(Modifier.clip(MaterialTheme.shapes.small).clickable { openExercise(planned.exerciseId) }, Arrangement.spacedBy(8.dp)) {
                         Title(label(place, i, rows.size), exercises[planned.exerciseId]?.name.orEmpty(), Modifier.weight(1f))
                         Text(count(planned.sets, "set"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     else ExerciseRow(label(place, i, rows.size), planned, exercises[planned.exerciseId]?.name.orEmpty(), change = { by -> edit { it.setsChanged(block, i, by) } }) { close ->
                         val item: @Composable (String, () -> Unit) -> Unit = { text, action -> DropdownMenuItem({ Text(text) }, { close(); action() }) }
-                        if (next != null) item("Superset with $next") { edit { it.joined(block) } }
-                        if (superset) item("Take out of the superset") { edit { it.separated(block, i) } }
-                        if (superset && i > 0) item("Move up in the superset") { edit { it.movedInSuperset(block, i, i - 1) } }
-                        if (superset && i < rows.lastIndex) item("Move down in the superset") { edit { it.movedInSuperset(block, i, i + 1) } }
+                        if (superset || plan.size > 1) item(if (superset) "Edit superset" else "Make a superset", whole)
                         item("Edit the exercise") { openExercise(planned.exerciseId) }
                         item("Remove") { edit { it.removed(block, i) } }
                     }
-                }
+                } }
             }
         }
     }

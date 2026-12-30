@@ -47,6 +47,7 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.parseWeight
+import io.github.ppgerard.mevsme.gym.shownWeight
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.DayButton
@@ -64,18 +65,19 @@ fun WeightScreen(db: AppDatabase, write: Write, back: () -> Unit) {
     val weights by remember { body.observeWeights() }.collectAsState(null)
     val settings by remember { db.settings().observe().map { it ?: Settings() } }.collectAsState(null)
     val all = weights ?: return
-    val setting = (settings ?: return).unit
+    val unit = (settings ?: return).unit
     val today = LocalToday.current
     var day by rememberSaveable(today) { mutableStateOf(today) }
     var deleting by remember { mutableStateOf<BodyWeight?>(null) }
     val stored = all.find { it.day == day }
-    val unit = stored?.unit ?: setting
+    val shown = { entry: BodyWeight -> formatWeight(shownWeight(entry.weight, entry.unit, unit)) }
     // All selected: typing replaces the number.
-    var text by rememberSaveable(day, stored, stateSaver = TextFieldValue.Saver) { mutableStateOf((stored?.let { formatWeight(it.weight) }.orEmpty()).let { TextFieldValue(it, TextRange(0, it.length)) }) }
+    var text by rememberSaveable(day, stored, unit, stateSaver = TextFieldValue.Saver) { mutableStateOf(stored?.let(shown).orEmpty().let { TextFieldValue(it, TextRange(0, it.length)) }) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(day) { focus.requestFocus() }
     val weight = parseWeight(text.text)?.takeIf { it > 0 }
-    val save = { if (weight != null) { write { body.save(BodyWeight(day, weight, unit)) }; back() } }
+    // Left as it was shown, a weight of the other unit stays the one that was typed.
+    val save = { if (weight != null) { if (text.text != stored?.let(shown)) write { body.save(BodyWeight(day, weight, unit)) }; back() } }
 
     Page("Body weight", back) { padding ->
         LazyColumn(Modifier.padding(padding).consumeWindowInsets(padding).imePadding(), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -96,12 +98,12 @@ fun WeightScreen(db: AppDatabase, write: Write, back: () -> Unit) {
                 Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClickLabel = "Correct") { day = entry.day }, MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(Modifier.padding(start = 16.dp, end = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         Text(entry.day.long(), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${formatWeight(entry.weight)} ${entry.unit.name.lowercase()}", fontWeight = FontWeight.Bold)
+                        Text("${shown(entry)} ${unit.name.lowercase()}", fontWeight = FontWeight.Bold)
                         IconButton({ deleting = entry }) { Icon(painterResource(R.drawable.ic_clear), "Delete the weight of ${entry.day.long()}") }
                     }
                 }
             }
         }
     }
-    deleting?.let { entry -> ConfirmDialog("Delete this weight?", "${formatWeight(entry.weight)} ${entry.unit.name.lowercase()}, ${entry.day.long()}.", "Delete", { deleting = null }) { write { body.delete(entry) } } }
+    deleting?.let { entry -> ConfirmDialog("Delete this weight?", "${shown(entry)} ${unit.name.lowercase()}, ${entry.day.long()}.", "Delete", { deleting = null }) { write { body.delete(entry) } } }
 }

@@ -16,6 +16,8 @@ enum class MuscleGroup(val label: String, vararg val muscles: Muscle) {
     ABS_("Abs", ABS),
 }
 
+val Muscle.group get() = MuscleGroup.entries.first { this in it.muscles }
+
 /** The group with the most primary muscles of an exercise, the first one when several have as many. */
 fun mainGroup(muscles: List<ExerciseMuscle>): MuscleGroup? {
     val primary = muscles.filter { it.isPrimary }.map { it.muscle }

@@ -60,7 +60,7 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected:
     val settings = stored ?: Settings()
     Page("Settings", back) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(16.dp)) {
-            Block("Weights in", "An exercise can use the other unit. A logged set keeps the unit it was entered in.") {
+            Block("Weights in", "All your weights show in it, the past ones too: they are converted. An exercise can have its own unit.") {
                 Segments(WeightUnit.entries, settings.unit, { it.name.lowercase() }) { unit -> write { db.settings().edit { it.copy(unit = unit) } } }
             }
             Block("Theme", "Auto: light or dark, as the phone.") {

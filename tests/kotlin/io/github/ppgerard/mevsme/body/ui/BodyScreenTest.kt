@@ -42,17 +42,24 @@ class BodyScreenTest : ScreenTest() {
         assertEquals(listOf(BodyWeight(today, 73.0, KG), BodyWeight(today.minusDays(10), 160.0, LB)), weights())
 
         tap("Enter weight")
+        waitFor("72.6 kg") // 160 lb
         tap(today.minusDays(10).long())
-        type("161")
+        waitFor("72.6")
         tap("Save")
         waitFor("Enter weight")
-        assertEquals("It keeps its day and its unit", BodyWeight(today.minusDays(10), 161.0, LB), weights().last())
+        assertEquals("Left as it was shown, it stays the one that was typed", BodyWeight(today.minusDays(10), 160.0, LB), weights().last())
+        tap("Enter weight")
+        tap(today.minusDays(10).long())
+        type("73.5")
+        tap("Save")
+        waitFor("Enter weight")
+        assertEquals("Typed in kg, as it was shown", BodyWeight(today.minusDays(10), 73.5, KG), weights().last())
 
         tap("Enter weight")
         tapIcon("Delete the weight of ${today.long()}")
         tap("Delete")
         waitGone("73 kg")
-        assertEquals(listOf(161.0), weights().map { it.weight })
-        assertEquals(1, screen.onAllNodesWithText("161 lb").fetchSemanticsNodes().size)
+        assertEquals(listOf(73.5), weights().map { it.weight })
+        assertEquals(1, screen.onAllNodesWithText("73.5 kg").fetchSemanticsNodes().size)
     }
 }

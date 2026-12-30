@@ -118,12 +118,12 @@ fun NameDialog(title: String, example: String, close: () -> Unit, initial: Strin
 }
 
 @Composable
-fun ConfirmDialog(title: String, text: String, action: String, close: () -> Unit, confirm: () -> Unit) = AlertDialog(
+fun ConfirmDialog(title: String, text: String, action: String, close: () -> Unit, other: String = "Cancel", otherwise: () -> Unit = {}, confirm: () -> Unit) = AlertDialog(
     onDismissRequest = close,
     title = { Text(title) },
     text = { Text(text) },
     confirmButton = { Button({ confirm(); close() }) { Text(action) } },
-    dismissButton = { TextButton(close) { Text("Cancel") } },
+    dismissButton = { TextButton({ otherwise(); close() }) { Text(other) } },
 )
 
 /** A circle that fills up to [part], around what it measures. */

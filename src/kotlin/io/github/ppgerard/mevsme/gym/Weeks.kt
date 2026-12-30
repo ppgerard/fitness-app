@@ -18,7 +18,10 @@ fun Period.days(ago: Int, today: LocalDate): ClosedRange<LocalDate> =
     if (this == Period.WEEK) today.monday.minusWeeks(ago.toLong()).let { it..it.plusDays(6) }
     else today.minusMonths(months * (ago + 1)).plusDays(1)..today.minusMonths(months * ago)
 
-/** Each set counts 1 for every primary muscle of its exercise, and 0.5 for every secondary one. */
-fun setsPerMuscle(done: List<SetCount>, muscles: Map<Long, List<ExerciseMuscle>>): Map<Muscle, Double> =
-    done.flatMap { count -> muscles[count.exerciseId].orEmpty().map { it.muscle to count.sets * if (it.isPrimary) 1.0 else 0.5 } }
+/**
+ * The sets, done or planned, of each [part] of the body: a muscle, or a group of them. A set counts 1 when a primary muscle of its exercise
+ * is there, else 0.5 for a secondary one. It counts once in a group, however many of its muscles work.
+ */
+fun <T> setsPer(sets: List<Planned>, muscles: Map<Long, List<ExerciseMuscle>>, part: (Muscle) -> T): Map<T, Double> =
+    sets.flatMap { planned -> muscles[planned.exerciseId].orEmpty().groupBy { part(it.muscle) }.map { (part, worked) -> part to planned.sets * if (worked.any { it.isPrimary }) 1.0 else 0.5 } }
         .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }

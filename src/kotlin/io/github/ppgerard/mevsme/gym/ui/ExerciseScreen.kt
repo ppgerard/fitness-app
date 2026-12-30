@@ -128,7 +128,7 @@ fun ExerciseScreen(gym: GymDao, id: Long, back: () -> Unit) {
             Block("Count", fixed) {
                 Segments(Count.entries, kind.count, { it.label }, !kindIsFixed) { kind = ExerciseKind.of(kind.load, it) }
             }
-            Block("Weight in", "Auto: as in the settings of the app.") {
+            Block("Weight in", "Auto: as in the settings of the app. The past sets show in it too, converted.") {
                 Segments(listOf(null) + WeightUnit.entries, unit, { it?.name?.lowercase() ?: "Auto" }) { unit = it }
             }
             if (id != 0L) TextButton({ deleting = true }, Modifier.align(Alignment.CenterHorizontally)) {

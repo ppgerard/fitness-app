@@ -56,13 +56,30 @@ class LoggingTest {
         }
     }
 
+    @Test fun `a set is told in the other unit, and what was typed is not lost`() {
+        val kilos = set(1, 1)
+        assertEquals("132.3 lb × 8", kilos.short(LB, Load.WEIGHT))
+        assertEquals("132.3 lb", kilos.load(LB, Load.WEIGHT))
+        assertEquals("-44.1 lb × 8", kilos.copy(weight = -20.0).short(LB, Load.BODYWEIGHT))
+        assertEquals("61.2 kg × 8", kilos.copy(weight = 135.0, unit = LB).short(KG, Load.WEIGHT))
+        assertEquals("No weight, no unit", "8", kilos.copy(weight = null, unit = null).short(LB, Load.BODYWEIGHT))
+
+        // Corrected on a screen in lb: 60 kg shows as 132.3.
+        fun correct(stored: LoggedSet, input: SetInput, assisted: Boolean = false) = entry(ref, if (stored.weight!! < 0) ExerciseKind.BODYWEIGHT else ExerciseKind.WEIGHT, LB, input, null, assisted, now, stored).set
+        assertEquals(SetInput("132.3", "8"), kilos.input(LB))
+        assertEquals("The weight was not touched", kilos.copy(reps = 9), correct(kilos, SetInput("132.3", "9")))
+        assertEquals(kilos.copy(weight = 135.0, unit = LB), correct(kilos, SetInput("135", "8")))
+        val helped = kilos.copy(weight = -20.0)
+        assertEquals("A help stays one", helped.copy(reps = 9), correct(helped, SetInput("44.1", "9"), assisted = true))
+    }
+
     @Test fun `a set is told in short`() {
-        assertEquals(listOf("60 × 8", "60 kg × 8", "22.5 × 8"), listOf(set(1, 1).short(KG, Load.WEIGHT), set(1, 1).short(LB, Load.WEIGHT), set(1, 1).copy(weight = 22.5).short(KG, Load.WEIGHT)))
+        assertEquals(listOf("60 kg × 8", "60 × 8", "22.5 kg × 8"), listOf(set(1, 1).short(KG, Load.WEIGHT), set(1, 1).short(KG, Load.WEIGHT, named = false), set(1, 1).copy(weight = 22.5).short(KG, Load.WEIGHT)))
         val body = LoggedSet(1, 1, reps = 6, loggedAt = now)
-        assertEquals(listOf("6", "+10 × 6", "-20 × 6"), listOf(null, 10.0, -20.0).map { body.copy(weight = it, unit = it?.let { KG }).short(KG, Load.BODYWEIGHT) })
+        assertEquals(listOf("6", "+10 kg × 6", "-20 kg × 6"), listOf(null, 10.0, -20.0).map { body.copy(weight = it, unit = it?.let { KG }).short(KG, Load.BODYWEIGHT) })
         val timed = LoggedSet(1, 1, seconds = 45, loggedAt = now)
-        assertEquals(listOf("45 s", "+10 kg × 45 s"), listOf(timed, timed.copy(weight = 10.0, unit = KG)).map { it.short(null, Load.BODYWEIGHT) })
-        assertEquals("30 × 45 s", timed.copy(weight = 30.0, unit = KG).short(KG, Load.WEIGHT))
+        assertEquals(listOf("45 s", "+10 kg × 45 s"), listOf(timed, timed.copy(weight = 10.0, unit = KG)).map { it.short(KG, Load.BODYWEIGHT) })
+        assertEquals("30 kg × 45 s", timed.copy(weight = 30.0, unit = KG).short(KG, Load.WEIGHT))
         assertEquals(listOf("100", "102.25", "0"), listOf(100.0, 102.25, 0.0).map(::formatWeight))
     }
 }
