@@ -14,11 +14,14 @@ import io.github.ppgerard.mevsme.data.Settings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows
 import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowPowerManager
 import java.time.Instant
@@ -46,6 +49,8 @@ class RestTest {
     private val vibrator = Shadows.shadowOf(context.getSystemService(Vibrator::class.java))
     private fun shown() = manager.activeNotifications.map { it.notification.channelId }
 
+    @Before fun allowed() = ShadowAlarmManager.setCanScheduleExactAlarms(true) // as on a phone, when the app is installed
+
     /** Starts a rest of a minute. Returns its service. */
     private fun startRest(): ServiceController<RestService> {
         Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -64,7 +69,7 @@ class RestTest {
         assertFalse("Not before the end", vibrator.isVibrating)
         ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS)
         assertTrue(vibrator.isVibrating)
-        if (Build.VERSION.SDK_INT >= 33) assertEquals(VibrationAttributes.USAGE_ALARM, (vibrator.vibrationAttributesFromLastVibration as VibrationAttributes).usage)
+        if (Build.VERSION.SDK_INT >= 31) assertEquals(VibrationAttributes.USAGE_ALARM, (vibrator.vibrationAttributesFromLastVibration as VibrationAttributes).usage)
         else assertEquals(AudioAttributes.USAGE_ALARM, vibrator.audioAttributesFromLastVibration?.usage)
         assertTrue("rest_end" in shown())
         assertTrue("The alarm clock has nothing left to do", alarms.scheduledAlarms.isEmpty())
@@ -91,5 +96,16 @@ class RestTest {
         RestAlarm.cancel(context)
         assertTrue(alarms.scheduledAlarms.isEmpty())
         assertEquals(RestService::class.java.name, Shadows.shadowOf(context).nextStoppedService.component!!.className)
+    }
+
+    /** On Android 12, the user can take the exact alarms away in the settings of the phone. */
+    @Config(sdk = [31])
+    @Test fun `without the right to exact alarms, the app alone counts the rest`() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        val service = startRest()
+        assertTrue(alarms.scheduledAlarms.isEmpty())
+        ShadowLooper.idleMainLooper(61, TimeUnit.SECONDS)
+        assertTrue(vibrator.isVibrating && "rest_end" in shown())
+        service.destroy()
     }
 }

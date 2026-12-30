@@ -42,6 +42,9 @@ fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
     context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
 )
 
+/** On Android 12, the user can take the exact alarms away in the settings of the phone: asking for one would then close the app. */
+fun AlarmManager.canBeExact() = Build.VERSION.SDK_INT < 31 || canScheduleExactAlarms()
+
 /**
  * Alerts at the end of the rest, with the screen off too. Two ways lead to [over], and the first one counts:
  * - [RestService] keeps the app awake during the rest and shows the time left. Some phones ignore the alarm of an app
@@ -61,7 +64,7 @@ object RestAlarm {
 
     fun set(context: Context, endsAt: Instant) {
         val end = endsAt.toEpochMilli()
-        context.getSystemService(AlarmManager::class.java).setAlarmClock(AlarmManager.AlarmClockInfo(end, openApp(context)), ring(context, end))
+        context.getSystemService(AlarmManager::class.java).run { if (canBeExact()) setAlarmClock(AlarmManager.AlarmClockInfo(end, openApp(context)), ring(context, end)) }
         NotificationManagerCompat.from(context).cancel(OVER_ID)
         try {
             context.startForegroundService(Intent(context, RestService::class.java).putExtra(ENDS_AT, end))

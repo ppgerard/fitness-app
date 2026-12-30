@@ -15,6 +15,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
 
 @RunWith(AndroidJUnit4::class)
 class OpenReminderTest {
@@ -26,6 +28,7 @@ class OpenReminderTest {
 
     @Test fun `a session open for 3 hours is asked about, once`() {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
         OpenReminder.follow(context, session, start)
         OpenReminder.follow(context, session, start + Duration.ofHours(1)) // the app was started again
         val alarm = alarms.scheduledAlarms.single()
@@ -40,5 +43,12 @@ class OpenReminderTest {
         assertTrue("Finished: nothing left to ask", manager.activeNotifications.isEmpty() && alarms.scheduledAlarms.isEmpty())
         OpenReminder.follow(context, session, start + Duration.ofHours(4))
         assertTrue("Not at each start of the app", alarms.scheduledAlarms.isEmpty())
+    }
+
+    @Config(sdk = [31])
+    @Test fun `without the right to exact alarms, it may come a little later`() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        OpenReminder.follow(context, session, start)
+        assertEquals(start + Duration.ofHours(3), Instant.ofEpochMilli(alarms.scheduledAlarms.single().triggerAtMs))
     }
 }

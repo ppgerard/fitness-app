@@ -10,6 +10,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.gym.rest.canBeExact
 import io.github.ppgerard.mevsme.gym.rest.openApp
 import io.github.ppgerard.mevsme.gym.rest.show
 import io.github.ppgerard.mevsme.gym.ui.sessionName
@@ -29,7 +30,9 @@ object OpenReminder {
             alarms.cancel(ring(context, ""))
             NotificationManagerCompat.from(context).cancel(ID)
         } else if (!open.isLong(now)) { // else it was already asked: not again at each start of the app
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, (open.startedAt + LONG_SESSION).toEpochMilli(), ring(context, open.name))
+            val at = (open.startedAt + LONG_SESSION).toEpochMilli()
+            if (alarms.canBeExact()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring(context, open.name))
+            else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring(context, open.name))
         }
     }
 

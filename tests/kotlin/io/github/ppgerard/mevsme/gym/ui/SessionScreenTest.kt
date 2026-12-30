@@ -48,6 +48,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows
+import org.robolectric.shadows.ShadowAlarmManager
 
 @RunWith(AndroidJUnit4::class)
 class SessionScreenTest : ScreenTest() {
@@ -437,6 +438,7 @@ class SessionScreenTest : ScreenTest() {
     }
 
     @Test fun `the rest starts by hand, is changed while it runs, and sets the alarm of the phone`() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
         val context = ApplicationProvider.getApplicationContext<Application>()
         val alarms = context.getSystemService(AlarmManager::class.java)
         fun secondsLeft() = alarms.nextAlarmClock?.let { ((it.triggerTime - System.currentTimeMillis()) / 1000.0).roundToInt() }
