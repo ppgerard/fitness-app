@@ -16,7 +16,9 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 - Checked: all the tests, also as on Android 8, 12 and 13 for 0.15.0. On virtual phones with Android 16 and 8.0: first start, update from 0.7.0 with its data kept, a workout, the rest, an export, a file imported, the map.
 - The routines (3 routines, 12 workouts, 32 exercises, 24 supersets) are in `private/to-phone/mevsme-routines.db`, to load with Settings > Restore. `MeVsMe-fake-data.db`, next to it, fills the test app with invented data.
 - Database version 15 since 0.13.0: an older version of the app cannot open the data of a newer one, nor its backups.
+- Checked on the published file: a stranger can download it, and an older copy of the app tells that it is there. It installs over that copy and keeps its data.
 - Not proven:
+  - the download of a new version from the app on a real phone: to look at with the next release;
   - a phone of another brand;
   - a pool swim and a trail run recorded by the watch: no file was read (`docs/knowledge/watch-data.md`);
   - a full workout on the real phone (closes 1a), the reminder after 3 hours there, two weeks of use without FitNotes (closes 1b).
