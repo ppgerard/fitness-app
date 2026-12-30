@@ -83,7 +83,7 @@ private fun WeekOf(look: Look, week: Week, before: Week?, metres: Map<LocalDate,
     }
     Text(
         (if (week.count > 0) count(week.count, look.one) else if (today < week.monday.plusDays(7)) tr("No ${look.one} yet", "Pas encore de ${look.one}") else tr("No ${look.one}", "Aucune ${look.one}")) +
-            if (before != null && before.count > 0) ". $beforeName: ${look.distance(before.metres)}, ${count(before.count, look.one)}." else ".",
+            if (before != null && before.count > 0) "${look.distance(before.metres)}, ${count(before.count, look.one)}.".let { tr(". $beforeName: $it", ". $beforeName : $it") } else ".",
         Modifier.padding(top = 6.dp), colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
     )
     // As high for each week: what is below does not move with a slide.

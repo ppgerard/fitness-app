@@ -66,10 +66,10 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected:
     val settings = stored ?: Settings()
     Page(tr("Settings", "Réglages"), back) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(16.dp)) {
+            LanguageBlock()
             Block(tr("Weights in", "Poids en"), tr("All your weights show in it, the past ones too: they are converted. An exercise can have its own unit.", "Tous tes poids s'affichent dans cette unité, les anciens aussi : ils sont convertis. Un exercice peut avoir la sienne.")) {
                 Segments(WeightUnit.entries, settings.unit, { it.name.lowercase() }) { unit -> write { db.settings().edit { it.copy(unit = unit) } } }
             }
-            LanguageBlock()
             Block(tr("Theme", "Thème"), tr("Auto: light or dark, as the phone.", "Auto : clair ou sombre, comme le téléphone.")) {
                 Segments(Theme.entries, settings.theme, { it.label }) { theme -> write { db.settings().edit { it.copy(theme = theme) } } }
             }
@@ -78,7 +78,7 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected:
                 Choice(R.drawable.ic_map, tr("Show the map", "Afficher la carte"), settings.showMap) { show -> write { db.settings().edit { it.copy(showMap = show) } } }
             }
             if (setUp != null && !settings.hidden.containsAll(listOf(Tab.RUNNING, Tab.SWIMMING))) Block(tr("Automatic import", "Import automatique"), tr("The new runs and swims of your watch, each time the app opens. They come through intervals.icu, a free website.", "Les nouvelles courses et nages de ta montre, à chaque ouverture de l'application. Elles passent par intervals.icu, un site gratuit.")) {
-                OutlinedButton(setUp, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(if (isConnected) tr("Connected", "Connecté") else tr("Set it up", "Le configurer")) }
+                OutlinedButton(setUp, Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(if (isConnected) tr("Connected", "Connecté") else tr("Set it up", "Configurer")) }
             }
             if (Tab.BODY !in settings.hidden) Block(tr("No fap tracker", "Suivi no fap"), tr("In the section Body: the days since the last relapse, and the calendar of them all.", "Dans la section Corps : les jours depuis la dernière rechute, et leur calendrier.")) {
                 Choice(R.drawable.ic_shield, tr("Show the tracker", "Afficher le suivi"), settings.showNoFap) { show -> write { db.settings().edit { it.copy(showNoFap = show) } } }

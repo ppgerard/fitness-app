@@ -43,7 +43,7 @@ class ImportReport(val sessions: List<Imported>, val refused: List<Pair<String, 
     val text: String get() {
         val (new, known) = sessions.partition { it.isNew }
         return (new.groupBy { it.sport }.toSortedMap().map { (sport, same) -> (if (sport == Sport.RUN) tr("new run", "nouvelle course") else tr("new swim", "nouvelle nage")).let { count(same.size, it) } + "." } +
-            listOfNotNull(if (known.isNotEmpty()) tr("${known.size} already there.", "${known.size} déjà là.") else null) + refused.map { (name, reason) -> "$name: $reason." }).joinToString("\n")
+            listOfNotNull(if (known.isNotEmpty()) tr("${known.size} already there.", "${known.size} déjà là.") else null) + refused.map { (name, reason) -> tr("$name: $reason.", "$name : $reason.") }).joinToString("\n")
     }
 }
 

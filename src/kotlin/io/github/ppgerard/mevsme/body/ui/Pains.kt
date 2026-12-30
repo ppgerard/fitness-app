@@ -55,7 +55,7 @@ private fun Answers(question: PainQuestion, body: BodyDao, write: Write) {
 fun PainLine(pain: Pain, open: () -> Unit) = Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
     Row(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Text(tr("Pain", "Douleur"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-        Text(pain.name + if (pain.comment.isEmpty()) "" else ": ${pain.comment}", Modifier.weight(1f))
+        Text(pain.name + if (pain.comment.isEmpty()) "" else tr(": ", " : ") + pain.comment, Modifier.weight(1f))
         Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.outline)
     }
 }
@@ -74,7 +74,7 @@ fun PainCard(pain: Pain, answers: List<PastAnswer>, question: PainQuestion?, bod
             Text(if (pain.resolvedOn == null) tr("Since ${pain.start.long()}", "Depuis le ${pain.start.long()}") else tr("${pain.start.long()} to ${pain.resolvedOn.long()}", "Du ${pain.start.long()} au ${pain.resolvedOn.long()}"), style = MaterialTheme.typography.bodyMedium)
             listOfNotNull(pain.origin?.let { tr("After $it", "Après $it") }, answers.summary(), pain.comment.ifEmpty { null }).forEach { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
             if (question != null) {
-                Text(sessionName(question.sessionName).let { tr("How was it with $it, ${question.sessionDay.long()}?", "Comment c'était pendant $it, ${question.sessionDay.long()} ?") }, Modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold)
+                Text(sessionName(question.sessionName).let { tr("How was it with $it, ${question.sessionDay.long()}?", "$it, ${question.sessionDay.long()} : comment c'était ?") }, Modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold)
                 Answers(question, body, write)
             }
         }
@@ -82,4 +82,4 @@ fun PainCard(pain: Pain, answers: List<PastAnswer>, question: PainQuestion?, bod
 }
 
 /** "It hurt in 2 of 5 sessions", of any sport, or null when nothing was answered yet. */
-private fun List<PastAnswer>.summary(): String? = if (isEmpty()) null else tr("It hurt in ${count { it.cameBack }} of ${count(size, "session")}", "J'ai eu mal dans ${count { it.cameBack }} sur ${count(size, "séance")}")
+private fun List<PastAnswer>.summary(): String? = if (isEmpty()) null else tr("It hurt in ${count { it.cameBack }} of ${count(size, "session")}", "J'ai eu mal dans ${count(count { it.cameBack }, "séance")} sur $size")
