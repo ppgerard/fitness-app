@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
@@ -385,8 +387,11 @@ class SessionScreenTest : ScreenTest() {
         startSession()
         tapIcon("Comment on A1 set 2")
         waitFor("Comment, shown next time")
+        fun written(set: String) = hasContentDescription("Comment on $set") and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Written")
+        assertEquals(0, screen.onAllNodes(written("A1 set 2")).fetchSemanticsNodes().size)
         write("Comment, shown next time", "Pain here")
         waitFor("Today")
+        waitFor(written("A1 set 2"))
         tapIcon("Comment on A1 set 1")
         write("Pinned to set 1, every time", "Slow")
         waitFor("Slow")

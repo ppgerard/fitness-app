@@ -18,6 +18,8 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - The icon of a "New" button carries its label: the button hides its text from screen readers.
 - Workout screen: one line per set, last time's values next to it, a large check mark to log it. The boxes propose last time's values in grey:
   a check without typing logs them. RIR is never proposed. No mark on the next set: the order of the exercises is free.
+- Under the number of a set, a bubble opens its comment: outlined when empty, full with lines once written. The number alone in a circle opened it before, and nothing told so (2026-12-29).
+  It shares the place of the number: one more column would squeeze the boxes in large text.
 - Touching a number selects it, so that typing replaces it.
 - A tap on the name of an exercise opens its page (list, routines), or its history (a workout, live or past): there, the past sets are what is looked for.
   Only a folded exercise opens its sets instead.

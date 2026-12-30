@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -88,6 +87,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -398,7 +398,7 @@ private fun ExerciseLog(
         lines.forEachIndexed { i, line -> key(line) {
             val number = i + 1
             Removable("$label set $number", { takeOut(number); count > 1 }) {
-                SetRow(label, SetRef(entry.row.id, number), exercise.kind, unit, entry.sets.find { it.number == number }, last.find { it.number == number }, assisted, endedAt, log, { unlog(number) }) {
+                SetRow(label, SetRef(entry.row.id, number), exercise.kind, unit, entry.sets.find { it.number == number }, last.find { it.number == number }, assisted, endedAt, number in notes.today || number in notes.pinned, log, { unlog(number) }) {
                     commented = if (commented == number) null else number
                 }
             }
@@ -531,7 +531,7 @@ private fun Head(text: String, modifier: Modifier) =
 @Composable
 private fun SetRow(
     label: String, ref: SetRef, kind: ExerciseKind, unit: WeightUnit, logged: LoggedSet?, last: LoggedSet?, assisted: Boolean, endedAt: Instant?,
-    log: (LoggedSet) -> Unit, unlog: () -> Unit, comment: () -> Unit,
+    hasComment: Boolean, log: (LoggedSet) -> Unit, unlog: () -> Unit, comment: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
@@ -567,13 +567,14 @@ private fun SetRow(
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
         val name = "$label set ${ref.number}"
-        Box(
-            Modifier.width(30.dp).height(46.dp).clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Comment", onClick = comment).semantics { contentDescription = "Comment on $name" },
-            Alignment.Center,
+        // The number and the way to its comment, one button: a bubble, full once something is written.
+        Column(
+            Modifier.width(30.dp).height(46.dp).clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Comment", onClick = comment)
+                .semantics { contentDescription = "Comment on $name"; stateDescription = if (hasComment) "Written" else "Empty" },
+            Arrangement.Center, Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(26.dp).border(1.dp, colors.outline, CircleShape), Alignment.Center) {
-                Text("${ref.number}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Normal)
-            }
+            OneLine("${ref.number}", style = MaterialTheme.typography.labelLarge)
+            Icon(painterResource(if (hasComment) R.drawable.ic_comment_full else R.drawable.ic_comment), null, Modifier.size(18.dp), colors.primary)
         }
         Column(Modifier.weight(1.4f), horizontalAlignment = Alignment.CenterHorizontally) {
             OneLine(last?.short(unit, kind.load, named = false) ?: "–", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
