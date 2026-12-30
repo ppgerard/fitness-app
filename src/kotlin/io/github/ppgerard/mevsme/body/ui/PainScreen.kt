@@ -3,7 +3,6 @@ package io.github.ppgerard.mevsme.body.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -12,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -43,13 +41,15 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.gym.ui.EditButton
-import io.github.ppgerard.mevsme.run.distance
+import io.github.ppgerard.mevsme.swim.swum
 import io.github.ppgerard.mevsme.ui.Block
+import io.github.ppgerard.mevsme.ui.Chips
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.DayButton
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
+import io.github.ppgerard.mevsme.watch.distance
 import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -88,10 +88,11 @@ private fun Step(day: LocalDate, what: String, after: String?, open: (() -> Unit
     if (open != null) Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.outline)
 }
 
-/** What a pain comes from, in words: the run, or the workout, and maybe the exercise and the set. */
+/** What a pain comes from, in words: the run, the swim, or the workout, and maybe the exercise and the set. */
 private suspend fun AppDatabase.origin(sessionId: Long, entryId: Long, set: Int): String? {
     val name = gym().session(sessionId)?.name ?: return null
     run().observeRun(sessionId).first()?.let { return "$name · ${distance(it.run.metres)}" }
+    swim().observeSwim(sessionId).first()?.let { return "$name · ${swum(it.swim.metres)}" }
     val entry = gym().entry(entryId) ?: return name
     val exercise = gym().exercise(entry.row.exerciseId)!!
     val logged = entry.sets.find { it.number == set }?.let { " (${it.short(null, exercise.kind.load)})" }.orEmpty()
@@ -148,10 +149,4 @@ fun PainForm(db: AppDatabase, id: Long, write: Write, back: () -> Unit, deleted:
         write { body.delete(stored!!) }
         deleted()
     }
-}
-
-/** One choice among many. The chosen one has a check mark. */
-@Composable
-private fun <T> Chips(options: List<T>, chosen: T?, label: (T) -> String, choose: (T) -> Unit) = FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
-    options.forEach { FilterChip(it == chosen, { choose(it) }, { Text(label(it)) }, leadingIcon = if (it == chosen) { { Text("✓", fontWeight = FontWeight.Bold) } } else null) }
 }

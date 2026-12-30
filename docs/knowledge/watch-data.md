@@ -6,7 +6,7 @@ Watch: Suunto 9 Peak Pro, with the Suunto app on Android.
 - **FIT export works from the Suunto app**: open the workout, three dots, choose the format, then save it or open it in a compatible app.
   FIT keeps location, time, heart rate, power and cadence; GPX keeps only location, time and heart rate. A recording without GPS exports only as FIT.
   Source: https://www.suunto.com/en-ie/Support/faq-articles/suunto-app/what-type-of-files-can-i-export-from-the-suunto-app/
-- **What a FIT file holds, and how the app reads it** (`run/Fit.kt`, `run/Track.kt`). Checked on 17 runs of public sample files against the library `fitdecode`:
+- **What a FIT file holds, and how the app reads it** (`watch/Fit.kt`, `run/Track.kt`). Checked on 17 runs of public sample files against the library `fitdecode`:
   distance, time in motion, heart rate and climb agree. Only one of them is from a Suunto (Ambit 3).
   - **A run of the 9 Peak Pro, exported by the Suunto app, reads right** (2026-12-29): distance, time, heart rate, highest heart rate and climb are those
     that the Suunto app wrote in the file, and the step rate differs by 1 per minute, from its rounding. It has a point each second, a time zone, and a lap of 2 seconds at the end, which the app leaves out.
@@ -27,4 +27,11 @@ Watch: Suunto 9 Peak Pro, with the Suunto app on Android.
 - **Health Connect: unknown.** No Suunto page found that says what its app writes there. To test on the phone.
 - **Pool swimming**: the watch computes distance from the pool length set before the swim.
   Source: https://www.suunto.com/en-sg/Support/Product-support/suunto_9_peak_pro/suunto_9_peak_pro/recording-an-exercise/swimming/
-  Not checked yet: what a pool swim's FIT file contains.
+- **What the FIT file of a pool swim holds** (`swim/Lengths.kt`): the size of the pool, and one message for each length, with its start and its duration.
+  Suunto describes the same messages, always "active": none for a rest. Source: https://apizone.suunto.com/fit-description
+  - Checked on two public files of Garmin watches (25 m and 50 m pools): distance and time are those of the watch. **No file of a Suunto pool swim was read yet.**
+  - A rest is what is left between two lengths, from 3 s. One of the two watches rounds each start down, so its starts fall behind by up to 25 s over 1000 m:
+    the end of a set is its start plus the durations of its lengths. The rests then agree with the stop and start events of the watch within 3 s.
+  - The risk with the Suunto: if it puts the time at the wall inside the next length, that length looks very slow and no rest shows. To check on the first real file.
+  - A length of 25 m measured by the wrist is wrong by a few seconds now and then (20 s after 33 s): a best time over 50 m is the least reliable.
+  - Without its lengths, a swim keeps its totals only. Open water (sub sport 18) is refused.

@@ -1,10 +1,16 @@
 package io.github.ppgerard.mevsme.run
 
+import io.github.ppgerard.mevsme.watch.Activity
+import io.github.ppgerard.mevsme.watch.EVENT
+import io.github.ppgerard.mevsme.watch.FIT_EPOCH
+import io.github.ppgerard.mevsme.watch.LAP
+import io.github.ppgerard.mevsme.watch.RECORD
+import io.github.ppgerard.mevsme.watch.TIME
+import io.github.ppgerard.mevsme.watch.UnreadableFile
+import io.github.ppgerard.mevsme.watch.agreed
 import java.time.Instant
 import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.TreeMap
-import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -136,12 +142,6 @@ class Track(
 
 fun Map<Int, Double>.mean(): Int? = values.sum().takeIf { it > 0 }?.let { total -> (entries.sumOf { it.key * it.value } / total).roundToInt() }
 
-private const val SESSION = 18
-private const val LAP = 19
-private const val RECORD = 20
-private const val EVENT = 21
-private const val ACTIVITY = 34
-private const val RUNNING = 1.0
 /** The kind of a run, in its session. */
 private const val TRAIL = 3.0
 /** A longer silence is a pause, told by the watch or not: watches write at least every 8 seconds or so. */
@@ -150,21 +150,16 @@ private const val SILENCE = 10
 private class Reading { var metres: Double? = null; var heart: Int? = null; var altitude: Double? = null; var lat: Double? = null; var lon: Double? = null; var cadence: Int? = null }
 
 /**
- * The run of a FIT file. [phone] is the time zone to use when the file does not tell its own.
+ * The run of a file. [phone] is the time zone to use when the file does not tell its own.
  * The totals written by the watch are kept when they agree with its points, else the points are right: a Suunto file was
  * seen whose totals leave out the last lap (docs/knowledge/watch-data.md).
  */
-fun readRun(bytes: ByteArray, phone: ZoneId): Track {
-    val messages = readFit(bytes)
-    val sessions = messages.filter { it.kind == SESSION }
-    if (sessions.isEmpty()) throw UnreadableFile("it holds no activity")
-    if (sessions.size > 1) throw UnreadableFile("it holds several activities")
-    val session = sessions.single()
-    if (session[5] != RUNNING) throw UnreadableFile("it is not a run")
+fun readRun(activity: Activity, phone: ZoneId): Track {
+    val session = activity.session
 
     // The watch can write several messages for the same second, each with a part of the values.
     val readings = TreeMap<Long, Reading>()
-    messages.filter { it.kind == RECORD }.forEach { record ->
+    activity[RECORD].forEach { record ->
         val time = record[TIME]?.toLong() ?: return@forEach
         readings.getOrPut(time) { Reading() }.apply {
             metres = record.scaled(5, 100.0) ?: metres
@@ -181,14 +176,13 @@ fun readRun(bytes: ByteArray, phone: ZoneId): Track {
     val points = readings.entries.mapIndexed { i, (time, it) -> Point((time - begin).toInt(), distances[i], it.heart, it.altitude, it.lat, it.lon, it.cadence) }
         .let { if (it.first().second == 0) it else listOf(Point(0, 0.0, null, null, null, null, null)) + it }
 
-    val timer = messages.filter { it.kind == EVENT && it[0] == 0.0 && it[TIME] != null }.map { (it[TIME]!!.toLong() - begin).toInt() to (it[1] == 0.0) }
+    val timer = activity[EVENT].filter { it[0] == 0.0 && it[TIME] != null }.map { (it[TIME]!!.toLong() - begin).toInt() to (it[1] == 0.0) }
     val silences = points.zipWithNext { a, b -> a.second..b.second }.filter { it.last - it.first > SILENCE }
     val pauses = joined(pauses(timer) + silences)
 
-    val laps = messages.filter { it.kind == LAP }.mapNotNull { lap -> lap[TIME]?.let { it - begin } }.sorted().distinct()
-    val clock = messages.firstOrNull { it.kind == ACTIVITY }?.let { a -> a[5]?.let { local -> a[TIME]?.let { ((local - it) / 900).roundToInt() * 900 } } }?.takeIf { abs(it) <= 14 * 3600 }
+    val laps = activity[LAP].mapNotNull { lap -> lap[TIME]?.let { it - begin } }.sorted().distinct()
     // First with its own totals, to compare them with those of the watch.
-    val track = Track(Instant.ofEpochSecond(FIT_EPOCH + begin), clock?.let(ZoneOffset::ofTotalSeconds) ?: phone, points, pauses, laps, points.last().metres, 0, null, null, null, null, null)
+    val track = Track(Instant.ofEpochSecond(FIT_EPOCH + begin), activity.zone(phone), points, pauses, laps, points.last().metres, 0, null, null, null, null, null)
     val hearts = track.hearts()
     val whole = track.part(0.0, track.seconds.toDouble())
     return Track(
@@ -198,14 +192,11 @@ fun readRun(bytes: ByteArray, phone: ZoneId): Track {
         heart = hearts.mean()?.let { agreed(session[16], it.toDouble(), 0.03).roundToInt() },
         maxHeart = hearts.keys.maxOrNull()?.let { agreed(session[17], it.toDouble(), 0.03).roundToInt() },
         cadence = whole.cadence,
-        ascent = (session[22] ?: messages.filter { it.kind == LAP }.mapNotNull { it[21] }.takeIf { it.isNotEmpty() }?.sum())?.roundToInt(),
+        ascent = (session[22] ?: activity[LAP].mapNotNull { it[21] }.takeIf { it.isNotEmpty() }?.sum())?.roundToInt(),
         calories = session[11]?.roundToInt(),
         isTrail = session[6] == TRAIL,
     )
 }
-
-/** The total of the watch when it is near the computed one, or when nothing could be computed. */
-private fun agreed(watch: Double?, computed: Double, part: Double) = watch?.takeIf { computed == 0.0 || abs(it - computed) <= maxOf(part * computed, 2.0) } ?: computed
 
 /** From each stop of the clock to its next start. A stop at the end is not a pause. */
 private fun pauses(timer: List<Pair<Int, Boolean>>): List<IntRange> {

@@ -6,6 +6,10 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.watch.Best
+import io.github.ppgerard.mevsme.watch.Week
+import io.github.ppgerard.mevsme.watch.importActivity
+import io.github.ppgerard.mevsme.watch.weeks
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
@@ -25,7 +29,7 @@ class ProgressTest {
 
     /** Runs that day at 18:00: [seconds] at [speed] m/s. */
     private suspend fun run(day: LocalDate, seconds: Int, speed: Double, heart: Int? = 150) =
-        db.importRun(runFile(day.atTime(18, 0).toInstant(ZoneOffset.UTC), steady(seconds, speed, heart)), ZoneOffset.UTC).id
+        db.importActivity(runFile(day.atTime(18, 0).toInstant(ZoneOffset.UTC), steady(seconds, speed, heart)), ZoneOffset.UTC).id
     private suspend fun runs() = db.run().observeRuns().first()
 
     @Test fun `the weeks add up the runs from Monday to Sunday, and an empty one is there`() = runBlocking {
@@ -33,7 +37,7 @@ class ProgressTest {
         run(monday, 1000, 3.0)
         run(monday.plusDays(6), 500, 4.0)
         assertEquals(
-            listOf(RunWeek(monday.minusWeeks(2), 0, 0.0, 0), RunWeek(monday.minusWeeks(1), 1, 1800.0, 600), RunWeek(monday, 2, 5000.0, 1500)),
+            listOf(Week(monday.minusWeeks(2), 0, 0.0, 0), Week(monday.minusWeeks(1), 1, 1800.0, 600), Week(monday, 2, 5000.0, 1500)),
             weeks(runs(), monday.plusDays(2), 3),
         )
     }
@@ -70,7 +74,7 @@ class ProgressTest {
     @Test fun `the highest heart rate is one that was held, not a jump of the sensor`() = runBlocking {
         assertNull(db.run().observeHighest().first())
         val samples = (0..600).map { Sample(it, it * 3.0, if (it == 300) 230 else if (it in 400..404) 186 else if (it in 405..409) 185 else 150) }
-        db.importRun(runFile(monday.atTime(18, 0).toInstant(ZoneOffset.UTC), samples), ZoneOffset.UTC)
+        db.importActivity(runFile(monday.atTime(18, 0).toInstant(ZoneOffset.UTC), samples), ZoneOffset.UTC)
         assertEquals(185, db.run().observeHighest().first())
     }
 }

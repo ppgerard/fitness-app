@@ -19,9 +19,9 @@ import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.SetComment
 import io.github.ppgerard.mevsme.gym.short
-import io.github.ppgerard.mevsme.run.importRun
 import io.github.ppgerard.mevsme.run.runFile
 import io.github.ppgerard.mevsme.run.steady
+import io.github.ppgerard.mevsme.watch.importActivity
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -133,11 +133,11 @@ class HistoryScreenTest : ScreenTest() {
         val run = start.plus(Duration.ofHours(3))
         runBlocking {
             gym.finish(gym.startSession(null, start - Duration.ofDays(1), ZoneOffset.UTC), start - Duration.ofDays(1) + Duration.ofMinutes(30))
-            db.importRun(runFile(run, steady(1800, 3.0), kind = 3), ZoneOffset.UTC)
+            db.importActivity(runFile(run, steady(1800, 3.0), kind = 3), ZoneOffset.UTC)
         }
         tap("History")
         waitFor("2 workouts · 1 run")
-        listOf("Workout", "Run", "Both").forEach { waitFor(it) } // what the marks mean
+        listOf("Workout", "Run").forEach { waitFor(it) } // what the marks mean
         tapIcon("4 January: Upper, Trail run")
         waitFor("Monday 4 January")
         waitFor("Mon 4 Jan · 1 h 8 min · 2 sets")

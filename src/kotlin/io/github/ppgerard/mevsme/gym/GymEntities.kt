@@ -84,7 +84,7 @@ data class RoutineExercise(
     val sets: Int,
 )
 
-enum class Sport { GYM, RUN }
+enum class Sport { GYM, RUN, SWIM }
 
 /**
  * Something done on a day, of any sport: the calendar, the week and the pains know only this. What belongs to one sport is in its own tables.

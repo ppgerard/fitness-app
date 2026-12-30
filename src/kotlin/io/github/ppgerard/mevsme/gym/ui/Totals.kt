@@ -29,16 +29,18 @@ import io.github.ppgerard.mevsme.gym.Muscle
 import io.github.ppgerard.mevsme.gym.PastSession
 import io.github.ppgerard.mevsme.gym.Period
 import io.github.ppgerard.mevsme.gym.SetCount
+import io.github.ppgerard.mevsme.gym.Sport
 import io.github.ppgerard.mevsme.gym.days
 import io.github.ppgerard.mevsme.gym.formatWeight
 import io.github.ppgerard.mevsme.gym.setsPerMuscle
 import io.github.ppgerard.mevsme.gym.ui.MuscleGroup
-import io.github.ppgerard.mevsme.run.distance
+import io.github.ppgerard.mevsme.swim.swum
 import io.github.ppgerard.mevsme.ui.Bar
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Segments
 import io.github.ppgerard.mevsme.ui.Total
 import io.github.ppgerard.mevsme.ui.tints
+import io.github.ppgerard.mevsme.watch.distance
 import java.time.Duration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -67,16 +69,21 @@ fun Totals(gym: GymDao, past: List<PastSession>) {
         Segments(Period.entries, period, { it.label }) { period = it; ago = 0 }
         Steps(name(period, ago), "${days.start.format(if (days.start.year == days.endInclusive.year) DAY else DAY_AND_YEAR)} – ${days.endInclusive.format(DAY_AND_YEAR)}", "Before", "After", ({ ago++; Unit }).takeIf { days.start > first }, ({ ago--; Unit }).takeIf { ago > 0 })
         val sessions = past.filter { it.session.day in days }
-        if (past.any { it.run == null }) {
-            val workouts = sessions.filter { it.run == null }
+        val sports = past.map { it.session.sport }.toSet()
+        if (Sport.GYM in sports) {
+            val workouts = sessions.filter { it.session.sport == Sport.GYM }
             val time = workouts.fold(Duration.ZERO) { sum, it -> sum + Duration.between(it.session.startedAt, it.session.endedAt!!) }
             Totals("Gym", R.drawable.ic_workout, MaterialTheme.tints.gym, "Workout", workouts.size, time, "Sets", workouts.sumOf { it.sets }.toDouble(), { formatWeight(it) }, weeks)
         }
-        if (past.any { it.run != null }) {
+        if (Sport.RUN in sports) {
             val runs = sessions.mapNotNull { it.run }
             Totals("Running", R.drawable.ic_run, MaterialTheme.tints.run, "Run", runs.size, Duration.ofSeconds(runs.sumOf { it.seconds }.toLong()), "Distance", runs.sumOf { it.metres }, ::distance, weeks)
         }
-        if (past.any { it.run == null }) MuscleBlock(done, muscles, weeks)
+        if (Sport.SWIM in sports) {
+            val swims = sessions.mapNotNull { it.swim }
+            Totals("Swimming", R.drawable.ic_swim, MaterialTheme.tints.swim, "Swim", swims.size, Duration.ofSeconds(swims.sumOf { it.seconds }.toLong()), "Distance", swims.sumOf { it.metres }, ::swum, weeks)
+        }
+        if (Sport.GYM in sports) MuscleBlock(done, muscles, weeks)
     }
 }
 

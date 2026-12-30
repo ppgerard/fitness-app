@@ -21,10 +21,11 @@ import io.github.ppgerard.mevsme.body.BodyPart
 import io.github.ppgerard.mevsme.gym.ui.ScreenTest
 import io.github.ppgerard.mevsme.gym.ui.short
 import io.github.ppgerard.mevsme.run.Sample
-import io.github.ppgerard.mevsme.run.importRun
 import io.github.ppgerard.mevsme.run.runFile
 import io.github.ppgerard.mevsme.run.steady
+import io.github.ppgerard.mevsme.swim.swimFile
 import io.github.ppgerard.mevsme.ui.long
+import io.github.ppgerard.mevsme.watch.importActivity
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -132,7 +133,7 @@ class RunScreensTest : ScreenTest() {
         fun at(hour: Int) = day.atTime(hour, 0).toInstant(ZoneOffset.UTC)
         runBlocking {
             gym.finish(gym.startSession(null, at(8), ZoneOffset.UTC), at(9))
-            listOf(12 to 1800, 14 to 1200).forEach { (hour, seconds) -> db.importRun(runFile(at(hour), steady(seconds, 3.0)), ZoneOffset.UTC) }
+            listOf(12 to 1800, 14 to 1200).forEach { (hour, seconds) -> db.importActivity(runFile(at(hour), steady(seconds, 3.0)), ZoneOffset.UTC) }
         }
         tap("History")
         waitFor("${day.short()} · 30:00 · 5.40 km")
@@ -149,7 +150,7 @@ class RunScreensTest : ScreenTest() {
 
     @Test fun `a pain comes from a run, and is asked about after the next one`() {
         val before = Instant.now().minus(Duration.ofDays(2)).truncatedTo(ChronoUnit.SECONDS)
-        val first = runBlocking { db.importRun(runFile(before, steady(1800, 3.0)), ZoneOffset.UTC) }.id
+        val first = runBlocking { db.importActivity(runFile(before, steady(1800, 3.0)), ZoneOffset.UTC) }.id
         tap("Running")
         tap("30:00 · 5:33 /km · 150 bpm")
         waitFor("Per kilometre")
@@ -163,7 +164,7 @@ class RunScreensTest : ScreenTest() {
         waitFor("Shin")
         assertEquals("Not asked about the run it comes from", 0, screen.onAllNodesWithText("Did this pain come back?").fetchSemanticsNodes().size)
         // The next run must start after the note.
-        val next = runBlocking { db.importRun(runFile(Instant.now().plusSeconds(60).truncatedTo(ChronoUnit.SECONDS), steady(1200, 3.0)), ZoneOffset.UTC) }.id
+        val next = runBlocking { db.importActivity(runFile(Instant.now().plusSeconds(60).truncatedTo(ChronoUnit.SECONDS), steady(1200, 3.0)), ZoneOffset.UTC) }.id
         tapIcon("Back")
         tap("20:00 · 5:33 /km · 150 bpm")
         waitFor("Did this pain come back?")
@@ -173,7 +174,7 @@ class RunScreensTest : ScreenTest() {
 
     @Test fun `the progress shows the weeks, the best times and the zones`() {
         val today = LocalDate.now()
-        runBlocking { listOf(30 to 2.5, 20 to 3.0).forEachIndexed { i, (minutes, speed) -> db.importRun(runFile(today.atTime(8 + i, 0).toInstant(ZoneOffset.UTC), steady(minutes * 60, speed, 150)), ZoneOffset.UTC) } }
+        runBlocking { listOf(30 to 2.5, 20 to 3.0).forEachIndexed { i, (minutes, speed) -> db.importActivity(runFile(today.atTime(8 + i, 0).toInstant(ZoneOffset.UTC), steady(minutes * 60, speed, 150)), ZoneOffset.UTC) } }
         tap("Running")
         tap("Progress")
         shown("This week", "8.10 km"); shown("Average", "8.10 km")
@@ -203,7 +204,7 @@ class RunScreensTest : ScreenTest() {
     @Test fun `the VMA is estimated, until a run is marked as a test`() {
         val today = LocalDate.now()
         val samples = steady(600, 2.5) + (1..360).map { Sample(600 + it, 1500 + 4.0 * it, 180) } + (1..240).map { Sample(960 + it, 2940 + 2.5 * it, 150) }
-        runBlocking { db.importRun(runFile(today.atTime(8, 0).toInstant(ZoneOffset.UTC), samples, laps = listOf(600, 960)), ZoneOffset.UTC) }
+        runBlocking { db.importActivity(runFile(today.atTime(8, 0).toInstant(ZoneOffset.UTC), samples, laps = listOf(600, 960)), ZoneOffset.UTC) }
         tap("Running")
         tap("Progress")
         waitFor("VMA, estimated")
@@ -231,9 +232,9 @@ class RunScreensTest : ScreenTest() {
     @Test fun `several files give a report, with the reason of each refusal`() {
         share(
             "a.fit" to runFile(start, steady(600, 3.0)), "b.fit" to runFile(start.plusSeconds(86_400), steady(600, 3.0)), "c.fit" to runFile(start, steady(600, 3.0)),
-            "swim.fit" to runFile(start, listOf(Sample(0, 0.0), Sample(60, 50.0)), sport = 5), "photo.jpg" to ByteArray(500) { 7 },
+            "swim.fit" to swimFile(start, List(4) { 30.0 }), "bike.fit" to runFile(start, steady(600, 8.0), sport = 2), "photo.jpg" to ByteArray(500) { 7 },
         )
-        waitFor("2 new runs.\n1 already there.\nswim.fit: it is not a run.\nphoto.jpg: it is not a FIT file.")
+        waitFor("2 new runs.\n1 new swim.\n1 already there.\nbike.fit: it is neither a run nor a swim.\nphoto.jpg: it is not a FIT file.")
         tap("OK")
         tap("Running")
         waitFor("2 runs · 3.60 km") // the month

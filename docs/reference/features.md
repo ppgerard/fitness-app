@@ -7,7 +7,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   A set keeps the unit it was entered in.
 - No chart or screen relies on hue alone: line style, marker, label or position as well.
 - The app starts empty and works for anybody: nothing in it is specific to one user.
-- Calendar of all sports, one month at a time. A workout and a run have different shapes, and both show on the same day. A tap on a day lists what was done under the calendar.
+- Calendar of all sports, one month at a time. A workout, a run and a swim have different shapes, and all show on the same day. A tap on a day lists what was done under the calendar.
 - Totals of each sport (sessions, time, sets or distance) over a week, or 1, 3, 6 or 12 months, with the periods before. Over months, also per week on average.
 - Each tab can be hidden in the settings, except the last one. Its data stays.
 - Body weight over time: one a day at most, each kept in its unit. The curve is in the unit of the settings.
@@ -18,7 +18,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - A pain has a body part, a side, a start date and a comment. It can be linked to a set, a workout, a run or a swim. The link says in words what it was, and stays true
   when the workout is corrected or deleted.
 - After every later session, of any sport, the app asks whether it came back, until it is marked as resolved.
-  The question is on the workout just finished, or on the run; without an answer, it waits in the section Body until the next session.
+  The question is on the workout just finished, on the run or on the swim; without an answer, it waits in the section Body until the next session.
 - History by body part: when it started, when it came back, after what.
 
 ## Gym
@@ -75,5 +75,8 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Runs are recorded, not planned.
 
 ## Swimming
-- Pool only: distance, time, pace per 100 m, weekly totals, best times.
-- The stroke is selected by hand.
+- Import of the watch's FIT files, from the same buttons as the runs: the app sees which sport a file holds. Pool swims only.
+- One swim: distance, time spent swimming, pace per 100 m, pool, rest, then its sets (what is swum between two rests, each with its pace, time and rest) and the pace
+  every 50 m. A swim can be deleted, not corrected.
+- The stroke is selected by hand, one for the whole swim, or "Mixed". The app never guesses it, not even from the watch.
+- Progress: distance of the last 12 weeks; best times of each stroke over 50, 100, 200, 400, 800, 1000 and 1500 m, each with its swim. They are made of whole lengths of the pool.

@@ -21,9 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.run.Track
-import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.run.flat
 import io.github.ppgerard.mevsme.run.points
+import io.github.ppgerard.mevsme.watch.distance
 
 /** The shape of the route on an empty ground, north up, [inside] the edges, with its kilometres and its scale: what shows without a map. */
 @Composable

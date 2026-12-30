@@ -29,8 +29,6 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.run.Run
 import io.github.ppgerard.mevsme.run.VMA_DAYS
 import io.github.ppgerard.mevsme.run.Vma
-import io.github.ppgerard.mevsme.run.clock
-import io.github.ppgerard.mevsme.run.distance
 import io.github.ppgerard.mevsme.run.distanceName
 import io.github.ppgerard.mevsme.run.vma
 import io.github.ppgerard.mevsme.ui.Block
@@ -39,6 +37,8 @@ import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.RunTheme
 import io.github.ppgerard.mevsme.ui.Total
 import io.github.ppgerard.mevsme.ui.long
+import io.github.ppgerard.mevsme.watch.clock
+import io.github.ppgerard.mevsme.watch.distance
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt

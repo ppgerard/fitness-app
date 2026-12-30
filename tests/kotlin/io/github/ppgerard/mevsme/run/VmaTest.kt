@@ -2,6 +2,7 @@ package io.github.ppgerard.mevsme.run
 
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.gym.Sport
+import io.github.ppgerard.mevsme.watch.Best
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals

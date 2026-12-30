@@ -6,6 +6,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -27,7 +28,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraphBuilder
@@ -57,17 +61,20 @@ import io.github.ppgerard.mevsme.gym.ui.RoutinesScreen
 import io.github.ppgerard.mevsme.gym.ui.SessionScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutsScreen
-import io.github.ppgerard.mevsme.run.RunImport
 import io.github.ppgerard.mevsme.run.ui.MapScreen
 import io.github.ppgerard.mevsme.run.ui.PacesScreen
 import io.github.ppgerard.mevsme.run.ui.RunScreen
 import io.github.ppgerard.mevsme.run.ui.RunsScreen
+import io.github.ppgerard.mevsme.swim.ui.SwimScreen
+import io.github.ppgerard.mevsme.swim.ui.SwimsScreen
+import io.github.ppgerard.mevsme.watch.WatchImport
 import kotlinx.coroutines.flow.map
 
 /** The main sections, in the bar at the bottom. */
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     WORKOUT("Workout", R.drawable.ic_workout),
     RUNNING("Running", R.drawable.ic_run),
+    SWIMMING("Swimming", R.drawable.ic_swim),
     HISTORY("History", R.drawable.ic_history),
     BODY("Body", R.drawable.ic_body),
     EXERCISES("Exercises", R.drawable.ic_exercises),
@@ -87,7 +94,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
     val go: (Tab) -> Unit = { nav.navigate(it.name) { popUpTo(first.name) { saveState = true }; launchSingleTop = true; restoreState = true } }
     val back: () -> Unit = { nav.popBackStack() }
     val files = LocalContext.current.contentResolver
-    val import = remember { RunImport(db, files, write) }
+    val import = remember { WatchImport(db, files, write) }
     LaunchedEffect(shared) { if (shared.isNotEmpty()) { import.read(shared); sharedRead() } }
     import.report?.let { report ->
         val single = report.single
@@ -102,11 +109,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
     val editExercise: (Long) -> Unit = { nav.navigate("edit-exercise/$it") } // 0 for a new one
     val frame: (Tab) -> Frame = { current -> Frame({ nav.navigate("settings") }) { Column {
         openSession?.let { ResumeBar(it) { resume(it.id) } }
-        if (tabs.size > 1) NavigationBar {
-            tabs.forEach { tab ->
-                NavigationBarItem(tab == current, { go(tab) }, { Icon(painterResource(tab.icon), null) }, label = { OneLine(tab.label, style = MaterialTheme.typography.labelMedium) })
-            }
-        }
+        if (tabs.size > 1) TabBar(tabs, current, go)
     } } }
     val activity = LocalActivity.current
     fun NavGraphBuilder.main(tab: Tab, content: @Composable (Frame) -> Unit) = composable(tab.name) {
@@ -123,6 +126,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         }
         main(Tab.RUNNING) { frame -> RunsScreen(db, import, write, frame, open = { nav.navigate("session/$it") }, openPaces = { nav.navigate("paces") }) }
         composable("paces") { PacesScreen(db, back) }
+        main(Tab.SWIMMING) { frame -> SwimsScreen(db, import, frame, open = { nav.navigate("session/$it") }) }
         screen("map") { id -> MapScreen(db, id, back) }
         main(Tab.HISTORY) { frame -> HistoryScreen(gym, frame, open = { nav.navigate("session/$it") }) }
         main(Tab.BODY) { frame -> BodyScreen(db, write, frame, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
@@ -145,8 +149,12 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         composable("settings") { SettingsScreen(db, write, back) }
         screen("session") { id ->
             val sport by remember { gym.observeSession(id).map { it?.sport } }.collectAsState(null)
-            if (sport == Sport.RUN) RunScreen(db, id, write, back, openMap = { nav.navigate("map/$id") }, notePain = { nav.navigate("new-pain/$id/0/0") }, openPain)
-            else if (sport == Sport.GYM) SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
+            when (sport) {
+                Sport.RUN -> RunScreen(db, id, write, back, openMap = { nav.navigate("map/$id") }, notePain = { nav.navigate("new-pain/$id/0/0") }, openPain)
+                Sport.SWIM -> SwimScreen(db, id, write, back, notePain = { nav.navigate("new-pain/$id/0/0") }, openPain)
+                Sport.GYM -> SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
+                null -> {}
+            }
         }
         screen("replace") { id -> ReplaceScreen(gym, id, back, newExercise = { editExercise(0) }) { new -> write { gym.replaceExercise(id, new) }; back() } }
         screen("pick-for-session") { id ->
@@ -155,6 +163,19 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         screen("pick") { id ->
             PickScreen(gym, back, newExercise = { editExercise(0) }) { picked -> write { gym.editPlan(id) { it.added(picked) } }; back() }
         }
+    }
+}
+
+@Composable
+private fun TabBar(tabs: List<Tab>, current: Tab, go: (Tab) -> Unit) = BoxWithConstraints {
+    // The names share one size, the largest at which the longest one fits.
+    val style = MaterialTheme.typography.labelMedium
+    val measurer = rememberTextMeasurer()
+    val room = with(LocalDensity.current) { (maxWidth / tabs.size - 6.dp).toPx() }
+    val widest = tabs.maxOf { measurer.measure(it.label, style, maxLines = 1).size.width }
+    val size = style.fontSize * minOf(1f, room / widest)
+    NavigationBar {
+        tabs.forEach { tab -> NavigationBarItem(tab == current, { go(tab) }, { Icon(painterResource(tab.icon), null) }, label = { Text(tab.label, fontSize = size, maxLines = 1, softWrap = false) }) }
     }
 }
 

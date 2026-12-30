@@ -76,24 +76,29 @@ private val Type = Typography().run {
 }
 
 /** Each sport and each measure has its colour, on top of its name and its icon: never the only sign. */
-class Tints(val gym: Color, val run: Color, val heart: Color, val steps: Color, val height: Color)
-private val LightTints = Tints(gym = Color(0xFF005A8F), run = Color(0xFFBF4A00), heart = Color(0xFFA62C68), steps = Color(0xFF00735A), height = Color(0xFF55636E))
-private val DarkTints = Tints(gym = Color(0xFF6FC1F0), run = Color(0xFFFF9D5C), heart = Color(0xFFF291BC), steps = Color(0xFF5CD0AE), height = Color(0xFFA9B9C5))
+class Tints(val gym: Color, val run: Color, val swim: Color, val heart: Color, val steps: Color, val height: Color)
+private val LightTints = Tints(gym = Color(0xFF005A8F), run = Color(0xFFBF4A00), swim = Color(0xFF006B5E), heart = Color(0xFFA62C68), steps = Color(0xFF00735A), height = Color(0xFF55636E))
+private val DarkTints = Tints(gym = Color(0xFF6FC1F0), run = Color(0xFFFF9D5C), swim = Color(0xFF5FD4BC), heart = Color(0xFFF291BC), steps = Color(0xFF5CD0AE), height = Color(0xFFA9B9C5))
 private val LocalTints = staticCompositionLocalOf { LightTints }
 val MaterialTheme.tints: Tints @Composable @ReadOnlyComposable get() = LocalTints.current
 
-/** The running pages: the same theme, with the colour of the runs as its accent. */
+/** The pages of a sport: the same theme, with the colour of the sport as its accent. */
 @Composable
-fun RunTheme(content: @Composable () -> Unit) {
-    val dark = MaterialTheme.tints === DarkTints
-    val run = MaterialTheme.tints.run
-    val box = if (dark) Color(0xFF5C2A08) else Color(0xFFFFDFCB)
-    val onBox = if (dark) Color(0xFFFFE3D1) else Color(0xFF4A1C00)
-    MaterialTheme(MaterialTheme.colorScheme.copy(
-        primary = run, onPrimary = if (dark) Color(0xFF331400) else Color.White, primaryContainer = box, onPrimaryContainer = onBox,
-        secondary = run, secondaryContainer = box, onSecondaryContainer = onBox,
-    ), content = content)
-}
+private fun SportTheme(tint: Color, onTint: Color, box: Color, onBox: Color, content: @Composable () -> Unit) = MaterialTheme(MaterialTheme.colorScheme.copy(
+    primary = tint, onPrimary = onTint, primaryContainer = box, onPrimaryContainer = onBox, secondary = tint, secondaryContainer = box, onSecondaryContainer = onBox,
+), content = content)
+
+private val isDark @Composable @ReadOnlyComposable get() = MaterialTheme.tints === DarkTints
+
+@Composable
+fun RunTheme(content: @Composable () -> Unit) =
+    if (isDark) SportTheme(MaterialTheme.tints.run, Color(0xFF331400), Color(0xFF5C2A08), Color(0xFFFFE3D1), content)
+    else SportTheme(MaterialTheme.tints.run, Color.White, Color(0xFFFFDFCB), Color(0xFF4A1C00), content)
+
+@Composable
+fun SwimTheme(content: @Composable () -> Unit) =
+    if (isDark) SportTheme(MaterialTheme.tints.swim, Color(0xFF00332B), Color(0xFF0B4B41), Color(0xFFCBF5EC), content)
+    else SportTheme(MaterialTheme.tints.swim, Color.White, Color(0xFFC5ECE4), Color(0xFF00382F), content)
 
 @Composable
 fun Theme.isDark() = if (this == Theme.PHONE) isSystemInDarkTheme() else this == Theme.DARK

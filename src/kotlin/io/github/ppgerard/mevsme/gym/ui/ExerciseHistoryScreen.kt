@@ -41,8 +41,8 @@ import io.github.ppgerard.mevsme.gym.load
 import io.github.ppgerard.mevsme.gym.oneRepMax
 import io.github.ppgerard.mevsme.gym.roughWeight
 import io.github.ppgerard.mevsme.ui.Block
-import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.DayChart
+import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Segments
 import java.time.format.DateTimeFormatter

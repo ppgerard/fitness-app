@@ -10,6 +10,7 @@ import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.Upsert
 import io.github.ppgerard.mevsme.run.Run
+import io.github.ppgerard.mevsme.swim.Swim
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.Flow
 data class RemovedSet(val sessionExerciseId: Long, val number: Int, val set: LoggedSet?, val comment: SetComment?)
 
 /** A finished session of any sport: with its [run], or with its number of logged sets and the names of the exercises done. */
-data class PastSession(@Embedded val session: Session, @Embedded val run: Run?, val sets: Int, val exercises: String?)
+data class PastSession(@Embedded val session: Session, @Embedded val run: Run?, @Embedded(prefix = "swim_") val swim: Swim?, val sets: Int, val exercises: String?)
 
 data class LastDone(val workoutId: Long, val day: LocalDate)
 
@@ -152,11 +153,12 @@ interface GymDao {
     /** The finished sessions, the last one first. */
     @Query(
         """SELECT s.*, r.*,
+            w.sessionId AS swim_sessionId, w.metres AS swim_metres, w.seconds AS swim_seconds, w.pool AS swim_pool, w.stroke AS swim_stroke,
             (SELECT COUNT(*) FROM logged_set l JOIN session_exercise e ON e.id = l.sessionExerciseId WHERE e.sessionId = s.id) AS sets,
             (SELECT GROUP_CONCAT(name, ', ') FROM
                 (SELECT x.name FROM session_exercise e JOIN exercise x ON x.id = e.exerciseId
                  WHERE e.sessionId = s.id AND EXISTS (SELECT 1 FROM logged_set l WHERE l.sessionExerciseId = e.id) ORDER BY e.block, e.place)) AS exercises
-        FROM session s LEFT JOIN run r ON r.sessionId = s.id WHERE s.endedAt IS NOT NULL ORDER BY s.startedAt DESC""",
+        FROM session s LEFT JOIN run r ON r.sessionId = s.id LEFT JOIN swim w ON w.sessionId = s.id WHERE s.endedAt IS NOT NULL ORDER BY s.startedAt DESC""",
     )
     fun observePast(): Flow<List<PastSession>>
     @Query(

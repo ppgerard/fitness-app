@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +27,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -160,6 +162,12 @@ fun <T> Segments(options: List<T>, chosen: T, label: (T) -> String, enabled: Boo
     }
 }
 
+/** One choice among many. The chosen one has a check mark. */
+@Composable
+fun <T> Chips(options: List<T>, chosen: T?, label: (T) -> String, choose: (T) -> Unit) = FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
+    options.forEach { FilterChip(it == chosen, { choose(it) }, { Text(label(it)) }, leadingIcon = if (it == chosen) { { Text("✓", fontWeight = FontWeight.Bold) } } else null) }
+}
+
 /** A number that stays above a chart. [isLine]: the dashed line of the chart. */
 class Stat(val label: String, val value: String, val isLine: Boolean = false)
 
@@ -189,5 +197,16 @@ fun Bar(label: String, part: Float, value: String, labelWidth: Dp = 100.dp, valu
         // The value has a fixed width: else the bars would not share one scale.
         Text(value, Modifier.width(valueWidth).padding(start = 6.dp), color, TextAutoSize.StepBased(8.sp, 14.sp, 1.sp), fontWeight = if (part > 0) FontWeight.Bold else null, maxLines = 1)
         if (part < 1) Spacer(Modifier.weight(1 - part))
+    }
+}
+
+/** A speed from 0 to the best one, with what it is written on it. The [best] one is darker (lighter in the dark theme), and full. */
+@Composable
+fun SpeedBar(text: String, share: Float, best: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val part = share.coerceIn(0f, 1f)
+    Box(contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth(part).height(26.dp).background(if (best) colors.primary else colors.primaryContainer, RoundedCornerShape(8.dp)))
+        Text(text, Modifier.padding(start = 10.dp), if (best) colors.onPrimary else if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
     }
 }
