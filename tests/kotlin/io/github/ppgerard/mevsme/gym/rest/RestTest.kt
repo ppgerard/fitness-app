@@ -4,6 +4,8 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.media.AudioAttributes
+import android.os.Build
 import android.os.VibrationAttributes
 import android.os.Vibrator
 import androidx.test.core.app.ApplicationProvider
@@ -62,7 +64,8 @@ class RestTest {
         assertFalse("Not before the end", vibrator.isVibrating)
         ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS)
         assertTrue(vibrator.isVibrating)
-        assertEquals(VibrationAttributes.USAGE_ALARM, (vibrator.vibrationAttributesFromLastVibration as VibrationAttributes).usage)
+        if (Build.VERSION.SDK_INT >= 33) assertEquals(VibrationAttributes.USAGE_ALARM, (vibrator.vibrationAttributesFromLastVibration as VibrationAttributes).usage)
+        else assertEquals(AudioAttributes.USAGE_ALARM, vibrator.audioAttributesFromLastVibration?.usage)
         assertTrue("rest_end" in shown())
         assertTrue("The alarm clock has nothing left to do", alarms.scheduledAlarms.isEmpty())
 

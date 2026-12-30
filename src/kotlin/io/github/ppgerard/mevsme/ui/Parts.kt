@@ -50,10 +50,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -202,7 +203,7 @@ fun RowScope.Total(label: String, value: String, weight: Float = 1f, style: Text
     val text = buildAnnotatedString { append(value); Regex("[^\\d.:–≈ ][^\\d]*").findAll(value).forEach { addStyle(SpanStyle(fontSize = 0.62.em), it.range.first, it.range.last + 1) } }
     Text(text, autoSize = TextAutoSize.StepBased(8.sp, style.fontSize, 1.sp), maxLines = 1, style = style)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (isLine) Canvas(Modifier.padding(end = 6.dp).size(16.dp, 2.dp)) { drawLine(muted, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))) }
+        if (isLine) Canvas(Modifier.padding(end = 6.dp).size(16.dp, 2.dp)) { drawDashes(muted, 0f, size.width, size.height / 2, 2.dp, 4.dp, 3.dp) }
         OneLine(label, color = muted, style = MaterialTheme.typography.bodySmall, align = TextAlign.Start)
     }
 }
@@ -243,3 +244,9 @@ fun SpeedBar(text: String, share: Float, best: Boolean) {
         Text(text, Modifier.padding(horizontal = 10.dp), if (best) colors.onPrimary else if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/** The line of an average, on a chart and next to its number. As a path: before Android 9, a line drawn as one ignores its dashes. */
+fun DrawScope.drawDashes(color: Color, from: Float, to: Float, y: Float, width: Dp, dash: Dp, gap: Dp) = drawPath(
+    Path().apply { moveTo(from, y); lineTo(to, y) }, color,
+    style = Stroke(width.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash.toPx(), gap.toPx()))),
+)

@@ -5,7 +5,8 @@ Last verified: 2026-12-30
 2. Run the tests, then build: `tools/build.sh testDebugUnitTest`, then `tools/build.sh assembleRelease`.
 3. Check the signature of the APK (`build.md`, "Signing key"). Another key cannot update the installed apps.
 4. On the virtual phone, install the last released APK, put some data in it, then the new one with `adb install -r`. The data must still be there.
-5. Tag and publish. The notes start with what changed, for people who use the app, then link the install guide:
+5. On Android 8.0 too (`build.md`, "Virtual phone"): first start, a backup restored, a workout with its rest, a file imported.
+6. Tag and publish. The notes start with what changed, for people who use the app, then link the install guide:
    `cp build/outputs/apk/release/MeVsMe-release.apk private/to-phone/MeVsMe-X.Y.Z.apk`
    `gh release create vX.Y.Z private/to-phone/MeVsMe-X.Y.Z.apk --title "MeVsMe X.Y.Z" --notes-file <notes>`
 

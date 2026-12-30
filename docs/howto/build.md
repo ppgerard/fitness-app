@@ -1,5 +1,5 @@
 # Build and install the app
-Last verified: 2026-12-29
+Last verified: 2026-12-30
 
 ## Once per computer
 1. Java 21 (`sudo apt install openjdk-21-jdk`).
@@ -24,6 +24,7 @@ Not the other way round: an older version of the app cannot open the data of a n
 ## Tests
 `tools/build.sh testDebugUnitTest`. They run on the computer, without a phone.
 A change of a table raises `VERSION` in `AppDatabase.kt`, adds a migration and a step in `UpgradeTest.kt`. The schemas in `schemas/` are committed.
+To run them as on the oldest Android: add the line `sdk=26` to `tests/resources/robolectric.properties`, run, and take it out again. They do not see an old database (SQLite): the old virtual phone does.
 
 ## Load on the computer
 - Always build with `tools/build.sh`: it refuses while a flight simulation runs, and stops the build above 4 GB. A build takes about 2 GB.
@@ -37,6 +38,9 @@ Shows the app in a window, to check features and layout without the real phone. 
 - Create it, once: `~/Android/Sdk/cmdline-tools/latest/bin/avdmanager create avd -n mevsme -k "system-images;android-36;default;x86_64" -d medium_phone`,
   then in `~/.android/avd/mevsme.avd/config.ini`: `hw.lcd.width=1220`, `hw.lcd.height=2712`, `hw.lcd.density=440`, `hw.keyboard=yes`.
 - Start it: `systemd-run --user --scope -q -p MemoryMax=4G ~/Android/Sdk/emulator/emulator -avd mevsme`, then `tools/build.sh installDebug`.
+- Oldest Android, 8.0, with its database of 2017 (SQLite 3.18, the app uses the one of the phone): `sdkmanager "system-images;android-26;default;x86_64"` (3.2 GB on the disk), then
+  `avdmanager create avd -n mevsme-old -k "system-images;android-26;default;x86_64" -d medium_phone`, and `-avd mevsme-old` to start it. One virtual phone at a time.
+  A small phone on either: `adb shell wm size 1080x1920` and `adb shell wm density 480`; `reset` puts them back.
 - With the real phone plugged in too, `install` goes to both. Unplug one, or set `ANDROID_SERIAL` (names given by `~/Android/Sdk/platform-tools/adb devices`).
 - It cannot tell whether HyperOS lets the rest countdown alert with the screen off: test that on the real phone.
 

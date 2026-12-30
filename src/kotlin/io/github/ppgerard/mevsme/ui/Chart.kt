@@ -24,7 +24,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -153,7 +152,7 @@ fun LineChart(
                 }
                 drawPath(curve, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
-            if (average != null) drawLine(colors.onSurfaceVariant, Offset(left - dot, y(average)), Offset(size.width, y(average)), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
+            if (average != null) drawDashes(colors.onSurfaceVariant, left - dot, size.width, y(average), 1.5.dp, 5.dp, 4.dp)
             if (!columns && points.size <= 40) points.forEach { (at, value) -> // more would hide the line
                 val here = Offset(across(at), y(value))
                 drawCircle(colors.surfaceContainerLow, dot + 2.dp.toPx(), here)

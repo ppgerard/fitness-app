@@ -29,6 +29,7 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
   Only a folded exercise opens its sets instead.
 - A chart (`ui/Chart.kt`) shows one series, with round values on one axis. The average, drawn as a dashed line, and the best stay written above it.
   A finger on the chart shows the value under it in a bubble, which has its own room and covers nothing. The value used to replace the average: disliked (2026-12-29).
+- Dashes are drawn as a path (`drawDashes`): before Android 9, a straight line ignores them (seen on Android 8.0, 2026-12-30).
 - Columns (weekly distance) start at 0. A pace goes up when it gets faster.
 - What concerns the body and not one sport (weight, pains) has its own section, "Body". One screen enters a value and lists the past ones: a tap on one corrects it.
 - The question about a pain has one answer among three: "It hurt", "No pain", "Healed". "It is resolved" used to stand apart from Yes and No: two answers to one question, unclear (2026-12-29).
