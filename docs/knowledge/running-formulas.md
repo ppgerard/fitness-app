@@ -18,6 +18,7 @@ Riegel's formula: T2 = T1 x (D2 / D1)^1.06. It gives the distance the same runne
 What the app does with it:
 - Only best times of 3.5 minutes at least, and up to the half marathon, of the last 90 days. The highest estimate counts: a run that was not all out gives one that is too low.
 - The last test wins, unless a later run gives a higher estimate. An estimate is always written with "≈" and "estimated", with the time it comes from.
+- Trail runs are left out: the hills slow the pace, so the estimate would be too low.
 - Not covered: a distance measured wrong by the GPS gives a best time, and so an estimate, that is too good.
 
 ## VO2max
@@ -26,8 +27,9 @@ VO2 = 3.5 x speed on a track, between 8 and 25 km/h. It takes an average running
 
 ## Heart rate zones
 Zones 1 to 5 start at 50, 60, 70, 80 and 90 % of the highest heart rate. From Edwards, The Heart Rate Monitor Book, 1994 (book not read; zones as reported in
-https://pmc.ncbi.nlm.nih.gov/articles/PMC12081865/). The Suunto watch also uses percents of the highest heart rate, but its default limits were not found:
-its times in zones can differ from those of the app.
+https://pmc.ncbi.nlm.nih.gov/articles/PMC12081865/). The Suunto watch also uses percents of the highest heart rate, but its default limits were not found.
+In the file of the 9 Peak Pro, the middle zones began higher than those of the app, so the two do not give the same times for a run.
+The limits are in the file (`watch-data.md`): the app could take them.
 The highest heart rate is the one held for 10 seconds in a run, to leave out jumps of the sensor on the wrist, or the one typed by the user.
 
 ## Metres per heartbeat
@@ -35,4 +37,4 @@ Distance / (mean heart rate x time in motion). It puts the pace against the hear
 - The same ratio is the "efficiency factor" of J. Friel, a coach: https://www.trainingpeaks.com/blog/the-efficiency-factor-in-running/. He compares only similar runs. No study of its validity found.
 - Vesterinen et al., "Heart rate-running speed index may be an efficient method of monitoring endurance training adaptation", J. Strength Cond. Res., 2014 (PMID 24345970):
   45 recreational runners over 28 weeks. A near index, not the same one, follows the change of the peak treadmill speed (r = 0.43 to 0.61).
-So the curve shows a trend over weeks, and one run says little: hills, heat and intervals move it.
+So the curve shows a trend over weeks, and one run says little: hills, heat and intervals move it. Trail runs are left out of it.

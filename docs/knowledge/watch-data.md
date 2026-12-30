@@ -7,7 +7,11 @@ Watch: Suunto 9 Peak Pro, with the Suunto app on Android.
   FIT keeps location, time, heart rate, power and cadence; GPX keeps only location, time and heart rate. A recording without GPS exports only as FIT.
   Source: https://www.suunto.com/en-ie/Support/faq-articles/suunto-app/what-type-of-files-can-i-export-from-the-suunto-app/
 - **What a FIT file holds, and how the app reads it** (`run/Fit.kt`, `run/Track.kt`). Checked on 17 runs of public sample files against the library `fitdecode`:
-  distance, time in motion, heart rate and climb agree. Only one of them is from a Suunto (Ambit 3); **no file of the 9 Peak Pro was read yet**.
+  distance, time in motion, heart rate and climb agree. Only one of them is from a Suunto (Ambit 3).
+  - **A run of the 9 Peak Pro, exported by the Suunto app, reads right** (2026-12-29): distance, time, heart rate, highest heart rate and climb are those
+    that the Suunto app wrote in the file, and the step rate differs by 1 per minute, from its rounding. It has a point each second, a time zone, and a lap of 2 seconds at the end, which the app leaves out.
+  - A trail run is a run with another "sub sport" (3), by the FIT format. The road run of the 9 Peak Pro gives none. Not checked on a real trail of the watch.
+  - The file also holds what the app does not read yet: the limits of the heart rate zones set on the watch and the time in each, the power, the VO2max estimated by the watch, the temperature.
   - That Suunto file writes the heart rate and the position in separate messages, has no pause event and no total distance, and its totals leave out the last lap.
     So a total of the watch is kept only when it agrees with the points (1 %; 3 % for the heart rate), else the points are right.
   - The step rate is written for one leg, sometimes with the half steps in another field: the app shows both legs. Its mean is over the time in motion,

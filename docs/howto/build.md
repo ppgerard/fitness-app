@@ -27,6 +27,7 @@ A change of a table raises `VERSION` in `AppDatabase.kt`, adds a migration and a
 
 ## Load on the computer
 - Always build with `tools/build.sh`: it refuses while a flight simulation runs, and stops the build above 4 GB. A build takes about 2 GB.
+  Run the tests and `assemblePreview` one after the other: together they go over the 4 GB and the build is stopped.
   A plain `./gradlew` with larger limits reached 5.5 GB and the system closed other programs, a flight simulation included (2026-12-29).
 - The virtual phone takes up to 4 GB. Close it before a flight campaign: it also slows the campaign down.
 - To free the memory after a session: `./gradlew --stop`, and close the virtual phone.
@@ -56,4 +57,5 @@ Shows the app in a window, to check features and layout without the real phone. 
 
 ## Versions
 - Tools and libraries: `gradle/libs.versions.toml`, and `gradle/wrapper/gradle-wrapper.properties` for Gradle.
+- The map (`maplibre`, decision 0006) and `okhttp` go together: `okhttp` must be the version that the map uses.
 - Oldest Android: 8.0 (API 26). The app targets Android 16 (API 36), the version of the test phone.
