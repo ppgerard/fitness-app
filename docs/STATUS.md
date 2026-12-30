@@ -13,7 +13,7 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
   - the whole app in French or in English, as the phone or as chosen in the settings (decision 0009);
   - the install guide in both languages (`INSTALL.md`, `INSTALL.fr.md`); version, last version and licences in the settings;
   - without the automatic import, which the website allows only with a sign-in page (decision 0008). "MeVsMe test" keeps it.
-- Checked: 183 tests, also as on Android 8, 12 and 13. On virtual phones with Android 16 and 8.0: first start, update from 0.7.0 with its data kept, a workout, the rest, an export, a file imported, the map; every page in French, in large text.
+- Checked: 183 tests, also as on Android 8, 12 and 13. On virtual phones with Android 16 and 8.0: first start, update from 0.7.0 with its data kept, a workout, the rest, an export, a file imported, the map; the main pages in French, in large text.
 - The routines (3 routines, 12 workouts, 32 exercises, 24 supersets) are in `private/to-phone/mevsme-routines.db`, to load with Settings > Restore. `MeVsMe-fake-data.db`, next to it, fills the test app with invented data.
 - Database version 7 in 0.7.0, 15 since 0.13.0: an older version of the app cannot open the data of a newer one, nor its backups.
 - Not proven:
