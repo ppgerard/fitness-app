@@ -47,8 +47,8 @@ class RunDaoTest {
         assertNull("Its file goes with it", db.run().file(first.id))
     }
 
-    @Test fun `a file without a run stores nothing`() = runBlocking {
-        assertEquals("it is not a run", (runCatching { db.importActivity(runFile(late, steady(100, 2.0), sport = 2), ZoneOffset.UTC) }.exceptionOrNull() as UnreadableFile).message)
+    @Test fun `a file of another sport stores nothing`() = runBlocking {
+        assertEquals("it is neither a run nor a swim", (runCatching { db.importActivity(runFile(late, steady(100, 2.0), sport = 2), ZoneOffset.UTC) }.exceptionOrNull() as UnreadableFile).message)
         assertEquals(0, db.gym().sessionCount())
     }
 

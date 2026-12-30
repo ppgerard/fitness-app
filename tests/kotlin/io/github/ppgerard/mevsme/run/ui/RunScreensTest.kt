@@ -23,6 +23,7 @@ import io.github.ppgerard.mevsme.gym.ui.short
 import io.github.ppgerard.mevsme.run.Sample
 import io.github.ppgerard.mevsme.run.runFile
 import io.github.ppgerard.mevsme.run.steady
+import io.github.ppgerard.mevsme.swim.swimFile
 import io.github.ppgerard.mevsme.ui.long
 import io.github.ppgerard.mevsme.watch.importActivity
 import java.time.Duration
@@ -231,9 +232,9 @@ class RunScreensTest : ScreenTest() {
     @Test fun `several files give a report, with the reason of each refusal`() {
         share(
             "a.fit" to runFile(start, steady(600, 3.0)), "b.fit" to runFile(start.plusSeconds(86_400), steady(600, 3.0)), "c.fit" to runFile(start, steady(600, 3.0)),
-            "swim.fit" to runFile(start, listOf(Sample(0, 0.0), Sample(60, 50.0)), sport = 5), "photo.jpg" to ByteArray(500) { 7 },
+            "swim.fit" to swimFile(start, List(4) { 30.0 }), "bike.fit" to runFile(start, steady(600, 8.0), sport = 2), "photo.jpg" to ByteArray(500) { 7 },
         )
-        waitFor("2 new runs.\n1 already there.\nswim.fit: it is not a run.\nphoto.jpg: it is not a FIT file.")
+        waitFor("2 new runs.\n1 new swim.\n1 already there.\nbike.fit: it is neither a run nor a swim.\nphoto.jpg: it is not a FIT file.")
         tap("OK")
         tap("Running")
         waitFor("2 runs · 3.60 km") // the month

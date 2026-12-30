@@ -30,6 +30,10 @@ import io.github.ppgerard.mevsme.run.RunBest
 import io.github.ppgerard.mevsme.run.RunDao
 import io.github.ppgerard.mevsme.run.RunFile
 import io.github.ppgerard.mevsme.run.RunHeart
+import io.github.ppgerard.mevsme.swim.Swim
+import io.github.ppgerard.mevsme.swim.SwimBest
+import io.github.ppgerard.mevsme.swim.SwimDao
+import io.github.ppgerard.mevsme.swim.SwimFile
 import java.time.Instant
 import java.time.LocalDate
 
@@ -44,6 +48,7 @@ import java.time.LocalDate
         SetComment::class, PinnedComment::class,
         BodyWeight::class, Pain::class, PainAnswer::class,
         Run::class, RunFile::class, RunBest::class, RunHeart::class,
+        Swim::class, SwimFile::class, SwimBest::class,
     ],
     autoMigrations = [
         AutoMigration(1, 2), // adds the comments
@@ -55,6 +60,7 @@ import java.time.LocalDate
         AutoMigration(7, 8), // adds the runs, and their sport to the sessions
         AutoMigration(8, 9), // adds the highest heart rate to the settings
         AutoMigration(9, 10), // adds the trails and the outline of the runs, the map and the hidden tabs to the settings
+        AutoMigration(10, 11), // adds the swims
     ],
 )
 @ColumnTypeConverters(Converters::class)
@@ -63,9 +69,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun gym(): GymDao
     abstract fun body(): BodyDao
     abstract fun run(): RunDao
+    abstract fun swim(): SwimDao
 
     companion object {
-        const val VERSION = 10
+        const val VERSION = 11
         const val FILE = "mevsme.db"
 
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */

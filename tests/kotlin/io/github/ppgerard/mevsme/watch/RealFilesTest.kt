@@ -1,8 +1,9 @@
-package io.github.ppgerard.mevsme.run
+package io.github.ppgerard.mevsme.watch
 
-import io.github.ppgerard.mevsme.watch.RUNNING
-import io.github.ppgerard.mevsme.watch.UnreadableFile
-import io.github.ppgerard.mevsme.watch.readActivity
+import io.github.ppgerard.mevsme.swim.Lengths
+import io.github.ppgerard.mevsme.swim.SWIM_DISTANCES
+import io.github.ppgerard.mevsme.swim.readSwim
+import io.github.ppgerard.mevsme.run.readRun
 import java.io.File
 import java.time.ZoneOffset
 import kotlin.math.abs
@@ -18,7 +19,8 @@ class RealFilesTest {
         assumeTrue(files.isNotEmpty())
         val report = files.map { file ->
             val activity = try { readActivity(file.readBytes()) } catch (refused: UnreadableFile) { return@map "${file.name}: refused, ${refused.message}" }
-            if (activity.sport != RUNNING) return@map "${file.name}: not a run"
+            if (activity.sport == SWIMMING) return@map "${file.name}: " + try { swim(file.name, readSwim(activity, ZoneOffset.UTC)) } catch (refused: UnreadableFile) { "refused, ${refused.message}" }
+            if (activity.sport != RUNNING) return@map "${file.name}: another sport"
             val run = readRun(activity, ZoneOffset.UTC)
             val name = file.name
             assertTrue(name, run.points.zipWithNext().all { (a, b) -> b.second > a.second && b.metres >= a.metres })
@@ -31,5 +33,14 @@ class RealFilesTest {
             "$name: ${run.start} ${run.metres.toInt()} m, ${run.moving} s of ${run.seconds}, heart ${run.heart}/${run.maxHeart}, ascent ${run.ascent}, cadence ${run.cadence}, laps ${run.laps().size}, best $bests, 6 min ${run.farthest(360)?.toInt()}"
         }
         println(report.joinToString("\n"))
+    }
+
+    private fun swim(name: String, swim: Lengths): String {
+        val sets = swim.sets()
+        assertEquals(name, swim.metres, sets.sumOf { it.metres }, 0.1)
+        assertEquals(name, swim.seconds.toDouble(), sets.sumOf { it.seconds + (it.rest ?: 0.0) }, swim.all.size * 1.0) // the start of a length is told to the second
+        val bests = SWIM_DISTANCES.map { swim.best(it) }
+        assertTrue(name, bests.filterNotNull().zipWithNext().all { (a, b) -> a < b })
+        return "${swim.start} ${swim.metres.toInt()} m, ${swim.moving} s of ${swim.seconds}, pool ${swim.pool}, sets ${sets.map { "${it.metres.toInt()} m in ${it.seconds.toInt()} s, ${it.rest?.toInt()}" }}, best $bests"
     }
 }

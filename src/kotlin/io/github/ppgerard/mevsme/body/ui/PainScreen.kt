@@ -3,7 +3,6 @@ package io.github.ppgerard.mevsme.body.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -12,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -44,6 +42,7 @@ import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.gym.ui.EditButton
 import io.github.ppgerard.mevsme.ui.Block
+import io.github.ppgerard.mevsme.ui.Chips
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.DayButton
 import io.github.ppgerard.mevsme.ui.Page
@@ -148,10 +147,4 @@ fun PainForm(db: AppDatabase, id: Long, write: Write, back: () -> Unit, deleted:
         write { body.delete(stored!!) }
         deleted()
     }
-}
-
-/** One choice among many. The chosen one has a check mark. */
-@Composable
-private fun <T> Chips(options: List<T>, chosen: T?, label: (T) -> String, choose: (T) -> Unit) = FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
-    options.forEach { FilterChip(it == chosen, { choose(it) }, { Text(label(it)) }, leadingIcon = if (it == chosen) { { Text("✓", fontWeight = FontWeight.Bold) } } else null) }
 }

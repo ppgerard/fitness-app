@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.Sport
 import io.github.ppgerard.mevsme.run.readRun
+import io.github.ppgerard.mevsme.swim.readSwim
 import io.github.ppgerard.mevsme.ui.Write
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -24,7 +25,8 @@ suspend fun AppDatabase.importActivity(bytes: ByteArray, phone: ZoneId): Importe
     val activity = readActivity(bytes)
     val add: suspend (ByteArray) -> Imported = when (activity.sport) {
         RUNNING -> readRun(activity, phone).let { run -> { run().add(run, it) } }
-        else -> throw UnreadableFile("it is not a run")
+        SWIMMING -> readSwim(activity, phone).let { swim -> { swim().add(swim, it) } }
+        else -> throw UnreadableFile("it is neither a run nor a swim")
     }
     val packed = packed(bytes)
     if (packed.size > LARGEST_ROW) throw UnreadableFile("it is too large")

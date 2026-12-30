@@ -46,11 +46,12 @@ class SettingsScreenTest : ScreenTest() {
         tapIcon("Settings") // there on each tab
         switch("Running").performClick()
         switch("Workout").performClick() // the first tab too
+        switch("Swimming").performClick()
         waitGone("Map behind a run")
-        assertEquals("WORKOUT,RUNNING", runBlocking { db.settings().get() }.hiddenTabs.split(",").sortedDescending().joinToString(","))
+        assertEquals(setOf("WORKOUT", "RUNNING", "SWIMMING"), runBlocking { db.settings().get() }.hiddenTabs.split(",").toSet())
         tapIcon("Back")
         waitFor("No workout done yet") // the page of a hidden tab leaves its place to the first one shown
-        assertEquals(listOf(0, 0, 1, 1, 1), listOf("Workout", "Running", "History", "Body", "Exercises").map(::tab))
+        assertEquals(listOf(0, 0, 0, 1, 1, 1), listOf("Workout", "Running", "Swimming", "History", "Body", "Exercises").map(::tab))
         tap("Body")
         waitFor("Body weight")
         tapIcon("Settings")

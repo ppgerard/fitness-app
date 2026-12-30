@@ -1,6 +1,5 @@
 package io.github.ppgerard.mevsme.run.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
@@ -32,6 +29,7 @@ import io.github.ppgerard.mevsme.run.Vma
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Segments
+import io.github.ppgerard.mevsme.ui.SpeedBar
 import io.github.ppgerard.mevsme.watch.clock
 import io.github.ppgerard.mevsme.watch.distance
 import java.util.Locale
@@ -98,15 +96,7 @@ private fun fastest(parts: List<Part>): Part = (parts.filter { it.metres > parts
 
 /** The speed from 0, with the pace on it. */
 @Composable
-private fun Bar(part: Part, fastest: Part) {
-    val colors = MaterialTheme.colorScheme
-    val best = part === fastest
-    val share = (part.metres / part.seconds / (fastest.metres / fastest.seconds)).toFloat().coerceIn(0f, 1f)
-    Box(contentAlignment = Alignment.CenterStart) {
-        Box(Modifier.fillMaxWidth(share).height(26.dp).background(if (best) colors.primary else colors.primaryContainer, RoundedCornerShape(8.dp)))
-        Text(clock(part.seconds / part.metres * 1000), Modifier.padding(start = 10.dp), if (best) colors.onPrimary else if (share > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-    }
-}
+private fun Bar(part: Part, fastest: Part) = SpeedBar(clock(part.seconds / part.metres * 1000), (part.metres / part.seconds / (fastest.metres / fastest.seconds)).toFloat(), part === fastest)
 
 /** "+12", "−5", "0". */
 private fun signed(metres: Double): String = metres.roundToInt().let { if (it > 0) "+$it" else if (it < 0) "−${-it}" else "0" }

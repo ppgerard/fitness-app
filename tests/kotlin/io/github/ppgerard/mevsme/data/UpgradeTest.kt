@@ -28,6 +28,9 @@ import io.github.ppgerard.mevsme.run.Sample
 import io.github.ppgerard.mevsme.run.completeRuns
 import io.github.ppgerard.mevsme.run.runFile
 import io.github.ppgerard.mevsme.run.steady
+import io.github.ppgerard.mevsme.swim.Stroke
+import io.github.ppgerard.mevsme.swim.Swim
+import io.github.ppgerard.mevsme.swim.swimFile
 import io.github.ppgerard.mevsme.watch.importActivity
 import io.github.ppgerard.mevsme.watch.packed
 import java.time.Instant
@@ -87,6 +90,7 @@ class UpgradeTest {
             close()
         }
         helper.runMigrationsAndValidate(10).close()
+        helper.runMigrationsAndValidate(11).close()
 
         val db = current()
         val gym = db.gym()
@@ -111,6 +115,9 @@ class UpgradeTest {
         assertEquals("The old sessions are workouts", Sport.GYM, gym.session(1)!!.sport)
         val run = db.importActivity(runFile(Instant.parse("2027-01-05T17:00:00Z"), steady(600, 3.0)), ZoneOffset.UTC)
         assertEquals(1800.0, db.run().observeRun(run.id).first()!!.run.metres, 1e-6)
+        val swim = db.importActivity(swimFile(Instant.parse("2027-01-06T17:00:00Z"), List(8) { 30.0 }), ZoneOffset.UTC)
+        db.swim().setStroke(swim.id, Stroke.BACKSTROKE)
+        assertEquals(Swim(swim.id, 200.0, 240, 25.0, Stroke.BACKSTROKE), db.swim().observeSwim(swim.id).first()!!.swim)
         assertEquals("The settings the app did not have", true to "", db.settings().get().let { it.showMap to it.hiddenTabs })
         assertEquals(listOf(2L), db.run().incomplete())
         db.completeRuns(ZoneOffset.UTC)

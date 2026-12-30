@@ -61,6 +61,8 @@ import io.github.ppgerard.mevsme.run.ui.MapScreen
 import io.github.ppgerard.mevsme.run.ui.PacesScreen
 import io.github.ppgerard.mevsme.run.ui.RunScreen
 import io.github.ppgerard.mevsme.run.ui.RunsScreen
+import io.github.ppgerard.mevsme.swim.ui.SwimScreen
+import io.github.ppgerard.mevsme.swim.ui.SwimsScreen
 import io.github.ppgerard.mevsme.watch.WatchImport
 import kotlinx.coroutines.flow.map
 
@@ -68,6 +70,7 @@ import kotlinx.coroutines.flow.map
 enum class Tab(val label: String, @DrawableRes val icon: Int) {
     WORKOUT("Workout", R.drawable.ic_workout),
     RUNNING("Running", R.drawable.ic_run),
+    SWIMMING("Swimming", R.drawable.ic_swim),
     HISTORY("History", R.drawable.ic_history),
     BODY("Body", R.drawable.ic_body),
     EXERCISES("Exercises", R.drawable.ic_exercises),
@@ -123,6 +126,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         }
         main(Tab.RUNNING) { frame -> RunsScreen(db, import, write, frame, open = { nav.navigate("session/$it") }, openPaces = { nav.navigate("paces") }) }
         composable("paces") { PacesScreen(db, back) }
+        main(Tab.SWIMMING) { frame -> SwimsScreen(db, import, frame, open = { nav.navigate("session/$it") }) }
         screen("map") { id -> MapScreen(db, id, back) }
         main(Tab.HISTORY) { frame -> HistoryScreen(gym, frame, open = { nav.navigate("session/$it") }) }
         main(Tab.BODY) { frame -> BodyScreen(db, write, frame, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
@@ -145,8 +149,12 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         composable("settings") { SettingsScreen(db, write, back) }
         screen("session") { id ->
             val sport by remember { gym.observeSession(id).map { it?.sport } }.collectAsState(null)
-            if (sport == Sport.RUN) RunScreen(db, id, write, back, openMap = { nav.navigate("map/$id") }, notePain = { nav.navigate("new-pain/$id/0/0") }, openPain)
-            else if (sport == Sport.GYM) SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
+            when (sport) {
+                Sport.RUN -> RunScreen(db, id, write, back, openMap = { nav.navigate("map/$id") }, notePain = { nav.navigate("new-pain/$id/0/0") }, openPain)
+                Sport.SWIM -> SwimScreen(db, id, write, back, notePain = { nav.navigate("new-pain/$id/0/0") }, openPain)
+                Sport.GYM -> SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
+                null -> {}
+            }
         }
         screen("replace") { id -> ReplaceScreen(gym, id, back, newExercise = { editExercise(0) }) { new -> write { gym.replaceExercise(id, new) }; back() } }
         screen("pick-for-session") { id ->
