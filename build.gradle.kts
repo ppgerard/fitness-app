@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.ppgerard.mevsme" // permanent: with another one, the phone sees a new, empty app
         minSdk = 26
         targetSdk = 36
-        versionCode = 21
-        versionName = "0.15.1"
+        versionCode = 22
+        versionName = "0.16.0"
         // The map is code for each kind of processor: the phones, and the virtual phone of the computer.
         ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     }

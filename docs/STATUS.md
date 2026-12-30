@@ -1,4 +1,4 @@
-# Status: MeVsMe
+# Status
 
 Board: https://github.com/users/ppgerard/projects/2
 Updated: 2026-12-30
@@ -8,38 +8,27 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 
 ## Where we are
 - Scope: `docs/reference/features.md`. Milestones: `docs/ROADMAP.md`. Decisions 0001 to 0010.
-- The code of the gym, running, swimming, no fap and automatic import is done, merged into `main` and pushed (0.14.1).
-- Version 0.15.1 is ready for the user and two friends, on the branch `feat/french` (which holds `feat/open-to-friends` too), not merged:
-  - the whole app in French or in English, as the phone or as chosen in the settings (decision 0009);
-  - the install guide in both languages (`INSTALL.md`, `INSTALL.fr.md`); version, last version and licences in the settings;
-  - the automatic import in every build, with a personal key (decision 0010). The website asks for a sign-in page instead: it may cut the access. The page is for later, in a card of "Not now".
-- Checked: 183 tests, also as on Android 8, 12 and 13. On virtual phones with Android 16 and 8.0: first start, update from 0.7.0 with its data kept, a workout, the rest, an export, a file imported, the map; the main pages in French, in large text.
+- **0.16.0 is the first public release** (https://github.com/ppgerard/fitness-app/releases/latest), for the user and two friends. The repo is public.
+  - Gym, running, swimming, no fap, in French or in English (decision 0009). The app tells when a new version is out.
+  - The automatic import is in every build, with a personal key (decision 0010). The website asks for a sign-in page instead: it may cut the access. The page is for later, in a card of "Not now".
+- The name of the app stays out of the README, the guides and the release page. It is in the code, in the other docs and in the history.
+- Checked by the user on the real phone: 0.15.1, and the automatic import with a true account.
+- Checked: all the tests, also as on Android 8, 12 and 13 for 0.15.0. On virtual phones with Android 16 and 8.0: first start, update from 0.7.0 with its data kept, a workout, the rest, an export, a file imported, the map.
 - The routines (3 routines, 12 workouts, 32 exercises, 24 supersets) are in `private/to-phone/mevsme-routines.db`, to load with Settings > Restore. `MeVsMe-fake-data.db`, next to it, fills the test app with invented data.
-- Database version 7 in 0.7.0, 15 since 0.13.0: an older version of the app cannot open the data of a newer one, nor its backups.
+- Database version 15 since 0.13.0: an older version of the app cannot open the data of a newer one, nor its backups.
 - Not proven:
-  - 0.15.1 on the real phone, and on a phone of another brand;
-  - the automatic import with a true account;
+  - a phone of another brand;
   - a pool swim and a trail run recorded by the watch: no file was read (`docs/knowledge/watch-data.md`);
-  - sharing a run straight from the Suunto app to MeVsMe;
   - a full workout on the real phone (closes 1a), the reminder after 3 hours there, two weeks of use without FitNotes (closes 1b).
 
 ## Next
-1. Your word on "Waiting for you", then the release.
-2. The remarks of the friends.
+1. A few weeks of use, by the user and two friends. Their remarks make the next version (`docs/howto/release.md`).
 
 ## Waiting for you
-Try `private/to-phone/MeVsMe-0.15.1.apk` first: it installs over 0.7.0 and keeps its data. Then, in this order:
-1. Merge and push: `git switch main && git merge --no-ff feat/french && git push`
-2. Make the repo public, so that friends can open the page. Everybody then sees the code and its whole history (searched: no personal data, no address, no key):
-   `gh repo edit ppgerard/fitness-app --visibility public --accept-visibility-change-consequences`
-3. Publish the release: `gh release create v0.15.1 private/to-phone/MeVsMe-0.15.1.apk --target main --title "MeVsMe 0.15.1" --notes-file private/release-notes-0.15.1.md`
-4. Send friends the link of the guide: https://github.com/ppgerard/fitness-app/blob/main/INSTALL.fr.md
-
-When you like:
-- The automatic import with your own account.
+- Send your friends the link of the guide: https://github.com/ppgerard/fitness-app/blob/main/INSTALL.fr.md
 - A licence for the code. Without one, others can read it but not reuse it: nothing to do if that suits you.
 - Delete the local branches already merged:
-  `git branch -d feat/usable-at-the-gym feat/running feat/swimming feat/no-fap feat/remarks-0.12 feat/automatic-import feat/remarks-0.13`
+  `git branch -d feat/usable-at-the-gym feat/running feat/swimming feat/no-fap feat/remarks-0.12 feat/automatic-import feat/remarks-0.13 feat/open-to-friends feat/french feat/first-release`
 
 ## Running
 (nothing)

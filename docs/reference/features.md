@@ -16,7 +16,8 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 - Body weight over time: one a day at most. The list and the curve are in the unit of the settings.
 - Light or dark theme: as the phone, or chosen in the settings.
 - Backup: manual export to a file, and restore from it. Once there is one, the home screen shows its age.
-- About, in the settings: the version, a link to the page of the last one (the app never looks for it by itself), and the licences of what the app contains.
+- About, in the settings: the version, a button for the last one, and the licences of what the app contains.
+- New version: once a day the app asks GitHub which one is the last. A newer one shows above the tabs, with a button to download its file; it can be put off for a week, and leaves its place to a workout in progress.
 
 ### Pain and injury log
 - A pain has a body part, a side, a start date and a comment. It can be linked to a set, a workout, a run or a swim. The link says in words what it was, and stays true
@@ -28,7 +29,7 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
 ### No fap tracker
 - In the section Body, once it is switched on in the settings. It must motivate: the days since the last relapse, the next goal (1 day to 1 year, then each year), one sentence for the day.
 - What is reached stays after a relapse: the goals, the longest time, the days held among the last 30. The words never blame.
-- Your own reason, written by you, shows on the page and when it is hard.
+- Your reason shows on the page and when it is hard. One is there from the start, to put in your own words.
 - "I feel an urge": ten minutes to wait, a disc to breathe with, your reason, things to do instead. The urges held are counted.
 - A calendar where the days held make a chain. A tap on a day logs a relapse there, or removes it. One a day at most.
 

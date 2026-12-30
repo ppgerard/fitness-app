@@ -1,14 +1,10 @@
 package io.github.ppgerard.mevsme.watch
 
+import io.github.ppgerard.mevsme.ask
 import io.github.ppgerard.mevsme.tr
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
-import java.util.Base64
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 
@@ -47,24 +43,13 @@ class IntervalsIcu(private val key: String, private val address: String = "https
     }
 
     /** Null when there is nothing at this place. */
-    private suspend fun read(path: String): ByteArray? = withContext(Dispatchers.IO) {
-        val connection = URL(address + path).openConnection() as HttpURLConnection
-        try {
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 30_000
-            connection.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString("API_KEY:$key".toByteArray()))
-            connection.setRequestProperty("User-Agent", "Android") // else the model of the phone
-            when (val code = connection.responseCode) {
-                200 -> connection.inputStream.use { it.readAtMost(LARGEST) }
-                404 -> null
-                401 -> throw WebsiteProblem(tr("intervals.icu refuses the key.", "intervals.icu refuse la clé."), isKeyRefused = true)
-                429 -> throw WebsiteProblem(tr("intervals.icu asks to wait: too many files at once.", "intervals.icu demande d'attendre : trop de fichiers à la fois."))
-                else -> throw WebsiteProblem(tr("intervals.icu does not answer as expected ($code).", "intervals.icu ne répond pas comme prévu ($code)."))
-            }
-        } catch (_: IOException) {
-            throw WebsiteProblem(tr("No connection to intervals.icu.", "Pas de connexion à intervals.icu."))
-        } finally {
-            connection.disconnect()
+    private suspend fun read(path: String): ByteArray? {
+        val (code, page) = try { ask(address + path, "API_KEY:$key") } catch (_: IOException) { throw WebsiteProblem(tr("No connection to intervals.icu.", "Pas de connexion à intervals.icu.")) }
+        return when (code) {
+            200, 404 -> page
+            401 -> throw WebsiteProblem(tr("intervals.icu refuses the key.", "intervals.icu refuse la clé."), isKeyRefused = true)
+            429 -> throw WebsiteProblem(tr("intervals.icu asks to wait: too many files at once.", "intervals.icu demande d'attendre : trop de fichiers à la fois."))
+            else -> throw WebsiteProblem(tr("intervals.icu does not answer as expected ($code).", "intervals.icu ne répond pas comme prévu ($code)."))
         }
     }
 }

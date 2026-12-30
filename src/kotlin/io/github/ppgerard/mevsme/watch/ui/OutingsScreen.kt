@@ -76,7 +76,7 @@ fun <T : Outing> OutingsScreen(
         if (all == null) return@theme
         if (all.isEmpty()) Empty(
             look.icon, tr("No ${look.one} yet", "Pas encore de ${look.one}"),
-            tr("Get the FIT file of a ${look.one} from the app or the website of your watch. In the Suunto app: open the ${look.one}, then the three dots. Share it with MeVsMe, or save it and tap Add. Without a watch, enter it by hand.", "Prends le fichier FIT d'une ${look.one} dans l'application ou sur le site de ta montre. Dans l'application Suunto : ouvre la ${look.one}, puis les trois points. Partage-le avec MeVsMe, ou enregistre-le et touche Ajouter. Sans montre, entre-la à la main."), Modifier.padding(padding),
+            tr("In the app or on the website of your watch, open a ${look.one} and export its FIT file to this phone. Then tap Add to import it. Without a watch, enter it by hand.", "Dans l'application ou sur le site de ta montre, ouvre une ${look.one} et exporte son fichier FIT sur ce téléphone. Touche ensuite Ajouter pour l'importer. Sans montre, entre-la à la main."), Modifier.padding(padding),
         ) { TextButton(setUp) { Text(tr("Set up the automatic import", "Configurer l'import automatique")) } } else Sides(listOf(many(look.one).capital(), tr("Progress", "Progrès")), Modifier.padding(padding), pager) { if (it == 0) Months(look, all, card) else progress(all) }
     } }
 }

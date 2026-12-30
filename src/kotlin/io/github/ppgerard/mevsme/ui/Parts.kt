@@ -234,14 +234,14 @@ fun Choice(@DrawableRes icon: Int, text: String, on: Boolean, note: String? = nu
     Switch(on, null, enabled = enabled)
 }
 
-/** A speed from 0 to the best one, with what it is written on it. The [best] one is full and darker (lighter in the dark theme), its text bold. */
+/** A speed from 0 to the best one, with what it is written on it. The best one is full. */
 @Composable
-fun SpeedBar(text: String, share: Float, best: Boolean) {
+fun SpeedBar(text: String, share: Float) {
     val colors = MaterialTheme.colorScheme
     val part = share.coerceIn(0f, 1f)
     Box(contentAlignment = Alignment.CenterStart) {
-        Box(Modifier.fillMaxWidth(part).height(26.dp).background(if (best) colors.primary else colors.primaryContainer, RoundedCornerShape(8.dp)))
-        Text(text, Modifier.padding(horizontal = 10.dp), if (best) colors.onPrimary else if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        Box(Modifier.fillMaxWidth(part).height(26.dp).background(colors.primaryContainer, RoundedCornerShape(8.dp)))
+        Text(text, Modifier.padding(horizontal = 10.dp), if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

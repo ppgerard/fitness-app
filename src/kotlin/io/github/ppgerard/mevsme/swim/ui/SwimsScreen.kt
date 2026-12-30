@@ -56,7 +56,7 @@ private fun Progress(db: AppDatabase, swims: List<PastSwim>, open: (Long) -> Uni
     val all by remember { db.swim().observeBests() }.collectAsState(emptyList())
     val strokes = all.map { it.stroke }.distinct().sortedBy { it?.ordinal ?: Stroke.entries.size }.map(name)
     var picked by rememberSaveable { mutableStateOf("") }
-    val stroke = picked.takeIf { it in strokes } ?: name(swims.first().swim.stroke).takeIf { it in strokes } ?: strokes.firstOrNull() // the last one swum at first
+    val stroke = picked.takeIf { it in strokes } ?: strokes.firstOrNull() // freestyle at first, and "not chosen" only when there is nothing else
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 10.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
         WeeksBlock(SWIMS, swims, LocalToday.current)
         if (stroke != null) Bests(

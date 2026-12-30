@@ -57,11 +57,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-private const val LAST_VERSION = "https://github.com/ppgerard/fitness-app/releases/latest"
 private val Theme.label get() = when (this) { Theme.PHONE -> "Auto"; Theme.LIGHT -> tr("Light", "Clair"); Theme.DARK -> tr("Dark", "Sombre") }
 
 @Composable
-fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected: Boolean, setUp: () -> Unit, openLicences: () -> Unit) {
+fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected: Boolean, setUp: () -> Unit, newVersion: Release?, openLicences: () -> Unit) {
     val stored by remember { db.settings().observe() }.collectAsState(null)
     val settings = stored ?: Settings()
     Page(tr("Settings", "Réglages"), back) { padding ->
@@ -85,7 +84,7 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit, isConnected:
             }
             RestAlertBlock()
             BackupBlock(db, settings, write)
-            AboutBlock(openLicences)
+            AboutBlock(newVersion, openLicences)
         }
     }
 }
@@ -167,19 +166,21 @@ private fun BackupBlock(db: AppDatabase, settings: Settings, write: Write) {
     }
 }
 
-/** The app does not look for new versions by itself: this page tells which one it is, and where the last one is. */
+/** Which version it is, and where the last one is: its file when it is a [new] one, else its page. */
 @Composable
-private fun AboutBlock(openLicences: () -> Unit) {
+private fun AboutBlock(new: Release?, openLicences: () -> Unit) {
     val context = LocalContext.current
     val links = LocalUriHandler.current
-    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+    val version = remember { context.version } + new?.let { tr(". Version ${it.version} is available", ". La version ${it.version} est disponible") }.orEmpty()
     Block(tr("About", "À propos"), tr("Version $version. To update, install the last version over this one: your data stays. Do not uninstall the app, that deletes your data.", "Version $version. Pour mettre à jour, installe la dernière version par-dessus celle-ci : tes données restent. Ne désinstalle pas l'application, cela efface tes données.")) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
-            OutlinedButton({ links.openUri(LAST_VERSION) }, Modifier.weight(1f)) { OneLine(tr("Last version", "Dernière version")) }
+            OutlinedButton({ links.openUri(new?.file ?: LAST_VERSION) }, Modifier.weight(1f)) { OneLine(if (new != null) tr("Download", "Télécharger") else tr("Last version", "Dernière version")) }
             OutlinedButton(openLicences, Modifier.weight(1f)) { OneLine("Licences") }
         }
     }
 }
+
+val Context.version: String get() = packageManager.getPackageInfo(packageName, 0).versionName!!
 
 private fun <T> Context.stream(uri: Uri, open: android.content.ContentResolver.(Uri) -> T?): T = contentResolver.open(uri) ?: throw IOException(tr("The file cannot be opened.", "Le fichier ne peut pas être ouvert."))
 

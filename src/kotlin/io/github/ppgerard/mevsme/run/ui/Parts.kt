@@ -97,7 +97,7 @@ private fun fastest(parts: List<Part>): Part = (parts.filter { it.metres > parts
 
 /** The speed from 0, with the pace on it. */
 @Composable
-private fun Bar(part: Part, fastest: Part) = SpeedBar(clock(part.seconds / part.metres * 1000), (part.metres / part.seconds / (fastest.metres / fastest.seconds)).toFloat(), part === fastest)
+private fun Bar(part: Part, fastest: Part) = SpeedBar(clock(part.seconds / part.metres * 1000), (part.metres / part.seconds / (fastest.metres / fastest.seconds)).toFloat())
 
 /** "+12", "−5", "0". */
 private fun signed(metres: Double): String = metres.roundToInt().let { if (it > 0) "+$it" else if (it < 0) "−${-it}" else "0" }

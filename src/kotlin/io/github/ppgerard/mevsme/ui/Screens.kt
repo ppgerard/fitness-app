@@ -109,14 +109,15 @@ val LocalToday = compositionLocalOf<LocalDate> { error("Given by Screens") }
 /** What surrounds a main section: the tabs, and the way to the settings. */
 class Frame(val openSettings: () -> Unit, val bar: @Composable () -> Unit)
 
-/** All the screens of the app, and how one leads to another. [shared] are the files given by another app, to read once. [website] gives the account of a key. */
+/** All the screens of the app, and how one leads to another. [shared] are the files given by another app, to read once. [website] gives the account of a key, and [releases] tells the last version. */
 @Composable
-fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), clock: () -> LocalDate = LocalDate::now, website: (String) -> IntervalsIcu = ::IntervalsIcu, sharedRead: () -> Unit = {}) {
+fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), clock: () -> LocalDate = LocalDate::now, website: (String) -> IntervalsIcu = ::IntervalsIcu, releases: String? = null, sharedRead: () -> Unit = {}) {
     var today by remember { mutableStateOf(clock()) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val automatic = remember { AutomaticImport(db, context.getSharedPreferences("automatic-import", Context.MODE_PRIVATE), write, scope, website) }
-    LifecycleResumeEffect(Unit) { today = clock(); automatic.checkAgain(Instant.now()); onPauseOrDispose {} }
+    val newVersion = remember { NewVersion(context.version, context.getSharedPreferences("new-version", Context.MODE_PRIVATE), scope, releases) }
+    LifecycleResumeEffect(Unit) { today = clock(); Instant.now().let { automatic.checkAgain(it); newVersion.checkAgain(it) }; onPauseOrDispose {} }
     automatic.news?.let { news -> LaunchedEffect(news) { Toast.makeText(context, news, Toast.LENGTH_LONG).show(); automatic.news = null } }
     val gym = db.gym()
     val hidden = remember { db.settings().observe().map { it?.hidden.orEmpty() } }.collectAsState(null).value ?: return
@@ -141,7 +142,9 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
     val openPain: (Long) -> Unit = { nav.navigate("pain/$it") }
     val editExercise: (Long) -> Unit = { nav.navigate("edit-exercise/$it") } // 0 for a new one
     val frame: (Tab) -> Frame = { current -> Frame({ nav.navigate("settings") }) { Column {
-        openSession?.let { ResumeBar(it) { resume(it.id) } }
+        val session = openSession
+        if (session != null) ResumeBar(session) { resume(session.id) }
+        else newVersion.release?.takeIf { newVersion.isShown }?.let { NewVersionBar(it) { newVersion.later(Instant.now()) } }
         if (tabs.size > 1) TabBar(tabs, current, go)
     } } }
     val activity = LocalActivity.current
@@ -184,7 +187,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
         screen("workout") { id ->
             WorkoutScreen(gym, id, write, back, picked, taken = { picked = emptyList() }, addExercises = { nav.navigate("pick") }, openExercise, editExercise)
         }
-        composable("settings") { SettingsScreen(db, write, back, automatic.isConnected, setUp, openLicences = { nav.navigate("licences") }) }
+        composable("settings") { SettingsScreen(db, write, back, automatic.isConnected, setUp, newVersion.release, openLicences = { nav.navigate("licences") }) }
         composable("licences") { LicencesScreen(back, open = { nav.navigate("licence/${it.ordinal}") }) }
         screen("licence") { LicenceScreen(Licence.entries[it.toInt()], back) }
         composable("automatic-import") { AutomaticImportScreen(automatic, back) }

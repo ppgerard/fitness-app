@@ -121,7 +121,7 @@ private fun Sets(sets: List<SwimSet>) = Block(tr("Sets", "Séries"), null, R.dra
         }
     Column(Modifier.padding(top = 12.dp)) {
         line(tr("swum", "nagé"), tr("time", "temps"), tr("rest", "repos"), muted) { OneLine(tr("pace /100 m", "allure /100 m"), Modifier.padding(start = 10.dp), muted, style) }
-        sets.forEach { set -> line(swum(set.metres), clock(set.seconds), set.rest?.let(::clock) ?: "–", Color.Unspecified) { SpeedBar(clock(set.pace), (fastest.pace / set.pace).toFloat(), set === fastest) } }
+        sets.forEach { set -> line(swum(set.metres), clock(set.seconds), set.rest?.let(::clock) ?: "–", Color.Unspecified) { SpeedBar(clock(set.pace), (fastest.pace / set.pace).toFloat()) } }
     }
 }
 

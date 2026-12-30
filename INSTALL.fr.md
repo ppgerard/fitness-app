@@ -1,4 +1,4 @@
-# Installer MeVsMe
+# Installer l'application
 
 [In English](INSTALL.md)
 
@@ -19,21 +19,22 @@ Si le téléphone refuse :
 - **Musculation** : crée un programme et ses séances, ou commence une séance vide. Une soixantaine d'exercices sont déjà là, et tu peux ajouter les tiens.
 - **Course et natation** : voir plus bas.
 
-**Xiaomi, Redmi et POCO** : ces téléphones peuvent arrêter une application quand l'écran est éteint. Si le téléphone ne vibre pas à la fin d'un repos, ouvre Paramètres > Applications > Gérer les applications > MeVsMe,
+**Xiaomi, Redmi et POCO** : ces téléphones peuvent arrêter une application quand l'écran est éteint. Si le téléphone ne vibre pas à la fin d'un repos, ouvre Paramètres > Applications > Gérer les applications, choisis celle-ci,
 active « Démarrage automatique », et règle l'économie de batterie sur « Aucune restriction ». Les noms changent un peu d'une version à l'autre.
 
 ## Ajouter tes courses et tes nages
 L'application lit le fichier FIT que ta montre enregistre. Seules les nages en piscine sont lues.
-- **Suunto** : dans l'application Suunto, ouvre l'activité, puis les trois points, et exporte le fichier FIT. Partage-le avec MeVsMe.
-- **Garmin** : sur le site Garmin Connect, ouvre l'activité, puis la roue dentée, et choisis l'export du fichier d'origine (« Export Original »). Décompresse le fichier, puis dans MeVsMe touche « Ajouter » et choisis le fichier `.fit`.
+- **Suunto** : dans l'application Suunto, ouvre l'activité, puis les trois points, et enregistre le fichier FIT sur le téléphone. Touche ensuite « Ajouter » ici et choisis-le.
+- **Garmin** : sur le site Garmin Connect, ouvre l'activité, puis la roue dentée, et choisis l'export du fichier d'origine (« Export Original »). Décompresse le fichier, puis touche « Ajouter » ici et choisis le fichier `.fit`.
 - **Autres montres** : tout fichier FIT devrait marcher. Dis-le-nous si ce n'est pas le cas.
 - **Sans montre** : touche « Ajouter », puis « Entrer à la main ».
 
 Pour les recevoir sans exporter chaque fichier, configure une fois l'import automatique : Réglages > Import automatique. Il passe par un compte gratuit sur [intervals.icu](https://intervals.icu), relié à l'application de ta montre, et la page te donne chaque étape.
-Ta clé ouvre ce compte : ne la tape que dans MeVsMe, et ne l'envoie à personne.
+Ta clé ouvre ce compte : ne la tape que dans cette application, et ne l'envoie à personne.
 
 ## Mettre à jour
-Installe la nouvelle version par-dessus l'ancienne : tes données restent. L'application ne prévient pas quand une nouvelle version sort. Dans Réglages > À propos, tu vois la tienne, et un bouton ouvre la page de la dernière.
+Quand une nouvelle version sort, l'application le dit au-dessus des onglets. Touche Télécharger, ouvre le fichier, puis touche Installer : elle remplace l'ancienne, et tes données restent.
+La croix cache le message pendant une semaine. Dans Réglages > À propos, tu vois ta version, et tu peux télécharger la dernière.
 
 **Ne désinstalle jamais l'application pour la mettre à jour : cela efface tes données.**
 
@@ -41,7 +42,7 @@ Installe la nouvelle version par-dessus l'ancienne : tes données restent. L'app
 Ce que tu notes reste sur ton téléphone, et personne d'autre ne peut le voir. Personne ne peut donc te rendre tes données si tu perds le téléphone.
 De temps en temps, utilise Réglages > Sauvegarde > Exporter, et garde le fichier ailleurs. Sur un nouveau téléphone, installe l'application et utilise Restaurer.
 
-L'application utilise internet pour la carte derrière une course, que tu peux désactiver dans les réglages, et pour l'import automatique si tu le configures.
+L'application utilise internet pour la carte derrière une course, que tu peux désactiver dans les réglages, pour l'import automatique si tu le configures, et pour demander une fois par jour à GitHub s'il y a une nouvelle version.
 Avec cet import, tes courses et tes nages sont aussi sur intervals.icu, dans ton compte.
 
 ## Dis-nous ce que tu en penses

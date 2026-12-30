@@ -1,6 +1,7 @@
 package io.github.ppgerard.mevsme.body
 
 import io.github.ppgerard.mevsme.count
+import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.tr
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -24,6 +25,11 @@ private val LINES get() = listOf(
     tr("Leave the phone out of the bedroom tonight.", "Ce soir, laisse le téléphone hors de la chambre."),
     tr("What you hold today, you keep tomorrow.", "Ce que tu tiens aujourd'hui, tu le gardes demain."),
 )
+
+/** Why you do it: your own words, or these ones until you write some. */
+val Settings.reason get() = noFapReason.ifEmpty {
+    tr("To be the one who decides, not the urge. To give my time and my attention to the people and the goals that matter to me. To go to bed proud of today.", "Pour que ce soit moi qui décide, pas l'envie. Pour donner mon temps et mon attention aux personnes et aux buts qui comptent pour moi. Pour m'endormir avec la fierté d'avoir tenu.")
+}
 
 /** What the [relapses], one at least, say on a day. The days count from the last one. */
 class Streak(relapses: List<Relapse>, today: LocalDate) {

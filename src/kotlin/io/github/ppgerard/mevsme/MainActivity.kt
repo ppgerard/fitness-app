@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.core.content.IntentCompat
 import io.github.ppgerard.mevsme.data.Theme
+import io.github.ppgerard.mevsme.ui.GITHUB
 import io.github.ppgerard.mevsme.ui.MeVsMeTheme
 import io.github.ppgerard.mevsme.ui.Screens
 import io.github.ppgerard.mevsme.ui.isDark
@@ -25,6 +26,9 @@ import kotlinx.coroutines.flow.map
 class MainActivity : ComponentActivity() {
     /** The files another app has just shared or opened with this one. */
     private val shared = MutableStateFlow<List<Uri>>(emptyList())
+
+    /** The apps made to test have another name, and are not published. */
+    private val isTheRealOne get() = javaClass.`package`?.name == packageName
 
     /** What Android writes itself, such as the names in its calendar, follows the language of the app. */
     override fun attachBaseContext(base: Context) = super.attachBaseContext(base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(language.locale) }))
@@ -53,7 +57,7 @@ class MainActivity : ComponentActivity() {
             val dark = theme?.isDark() ?: return@setContent
             LaunchedEffect(dark) { bars(dark) }
             val files by shared.collectAsState()
-            MeVsMeTheme(dark) { Screens(app.db, app::write, files) { shared.value = emptyList() } }
+            MeVsMeTheme(dark) { Screens(app.db, app::write, files, releases = GITHUB.takeIf { isTheRealOne }) { shared.value = emptyList() } }
         }
     }
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.body.Streak
+import io.github.ppgerard.mevsme.body.reason
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.rest.clock
 import io.github.ppgerard.mevsme.tr
@@ -66,7 +67,7 @@ fun UrgeScreen(db: AppDatabase, write: Write, back: () -> Unit) {
             )
             if (gone < WAIT) Breath(gone) else TextButton({ start = Instant.now() }) { Text(tr("Ten more minutes", "Dix minutes de plus")) }
             Button(held, Modifier.fillMaxWidth().height(52.dp)) { Text(tr("It passed, I held", "C'est passé, j'ai tenu")) }
-            settings?.noFapReason?.takeIf { it.isNotEmpty() }?.let { Block(tr("Why I do it", "Pourquoi je le fais"), null, R.drawable.ic_heart) { Text(it, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge) } }
+            settings?.reason?.let { Block(tr("Why I do it", "Pourquoi je le fais"), null, R.drawable.ic_heart) { Text(it, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge) } }
             if (streak != null) Block(tr("What you hold", "Ce que tu tiens"), null, R.drawable.ic_shield) {
                 Text(streak.toNext, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge)
                 Text(streak.message, color = muted)

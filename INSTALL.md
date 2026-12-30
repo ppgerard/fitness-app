@@ -1,4 +1,4 @@
-# Install MeVsMe
+# Install the app
 
 [En français](INSTALL.fr.md)
 
@@ -19,21 +19,22 @@ If the phone refuses:
 - **Gym**: create a routine and its workouts, or start an empty workout. More than 60 exercises are there, and you can add yours.
 - **Runs and swims**: see below.
 
-**Xiaomi, Redmi and POCO**: these phones can stop an app when the screen is off. If the end of a rest does not make the phone vibrate, open Settings > Apps > Manage apps > MeVsMe,
+**Xiaomi, Redmi and POCO**: these phones can stop an app when the screen is off. If the end of a rest does not make the phone vibrate, open Settings > Apps > Manage apps, choose this app,
 turn on "Autostart", and set the battery saver to "No restrictions". The names change a little from one version to another.
 
 ## Add your runs and swims
 The app reads the FIT file that your watch records. Only swims in a pool are read.
-- **Suunto**: in the Suunto app, open the activity, then the three dots, and export the FIT file. Share it with MeVsMe.
-- **Garmin**: on the Garmin Connect website, open the activity, then the gear, and choose "Export Original". Unzip the file, then in MeVsMe tap Add and choose the `.fit` file.
+- **Suunto**: in the Suunto app, open the activity, then the three dots, and save the FIT file on the phone. Then tap Add here and choose it.
+- **Garmin**: on the Garmin Connect website, open the activity, then the gear, and choose "Export Original". Unzip the file, then tap Add here and choose the `.fit` file.
 - **Other watches**: any FIT file should work. Tell us if one does not.
 - **No watch**: tap Add, then "Enter by hand".
 
 To get them without exporting each file, set up the automatic import once: Settings > Automatic import. It goes through a free account on [intervals.icu](https://intervals.icu), linked to the app of your watch, and the page tells you each step.
-Your key opens that account: type it in MeVsMe only, and send it to nobody.
+Your key opens that account: type it in this app only, and send it to nobody.
 
 ## Update
-Install the new version over the old one: your data stays. The app does not tell you about new versions. In Settings > About, you see yours, and a button opens the page of the last one.
+When there is a new version, the app says so above the tabs. Tap Download, open the file, and tap Install: it goes over the old one, and your data stays.
+The cross hides the message for a week. In Settings > About, you see your version, and can download the last one.
 
 **Never uninstall the app to update it: that deletes your data.**
 
@@ -41,7 +42,7 @@ Install the new version over the old one: your data stays. The app does not tell
 What you log stays on your phone, and nobody else can see it. So nobody can give it back to you if you lose the phone.
 Now and then, use Settings > Backup > Export, and keep the file somewhere else. On a new phone, install the app and use Restore.
 
-The app uses the internet for the map behind a run, which you can turn off in the settings, and for the automatic import if you set it up.
+The app uses the internet for the map behind a run, which you can turn off in the settings, for the automatic import if you set it up, and to ask GitHub once a day if there is a new version.
 With this import, your runs and swims are also on intervals.icu, in your account.
 
 ## Tell us what you think

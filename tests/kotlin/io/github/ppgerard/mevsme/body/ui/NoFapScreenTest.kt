@@ -90,7 +90,9 @@ class NoFapScreenTest : ScreenTest() {
         tap("Body")
         waitFor("2 days to 2 weeks")
         tap("Open")
-        tapBelow("Write it")
+        waitFor("To be the one who decides", part = true) // until you write your own
+        tapBelow("Change")
+        waitFor(hasSetTextAction() and hasText("To be the one who decides", substring = true))
         screen.onNode(hasSetTextAction()).performTextReplacement("To be free")
         tapBelow("Save")
         waitFor("To be free")

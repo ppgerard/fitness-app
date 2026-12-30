@@ -44,7 +44,7 @@ fun AutomaticImportScreen(import: AutomaticImport, back: () -> Unit) = Page(tr("
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
         Block(tr("How it works", "Comment ça marche"), null, R.drawable.ic_swap) {
-            Text(tr("Your watch sends each run and swim to its own app: Suunto, Garmin, Polar, Coros... From there they go to intervals.icu, a free website. MeVsMe reads the new ones there each time you open it.", "Ta montre envoie chaque course et chaque nage à son application : Suunto, Garmin, Polar, Coros... De là, elles vont sur intervals.icu, un site gratuit. MeVsMe y lit les nouvelles à chaque ouverture."), Modifier.padding(top = 8.dp))
+            Text(tr("Your watch sends each run and swim to the app of its maker. From there they go to intervals.icu, a free website. MeVsMe reads the new ones there each time you open it.", "Ta montre envoie chaque course et chaque nage à l'application de sa marque. De là, elles vont sur intervals.icu, un site gratuit. MeVsMe y lit les nouvelles à chaque ouverture."), Modifier.padding(top = 8.dp))
             Text(tr("MeVsMe sends nothing: your workouts, weight and pains stay on this phone.", "MeVsMe n'envoie rien : tes séances, ton poids et tes douleurs restent sur ce téléphone."), Modifier.padding(top = 8.dp), muted)
         }
         if (import.isConnected) Block(tr("Connected", "Connecté"), null, R.drawable.ic_check) {
@@ -64,7 +64,7 @@ private fun SetUp(import: AutomaticImport, connect: (String) -> Unit) = Block(tr
     var key by rememberSaveable { mutableStateOf("") }
     Step(1, tr("Create a free account on intervals.icu, with an email address.", "Crée un compte gratuit sur intervals.icu, avec une adresse e-mail."))
     OutlinedButton({ website.openUri("https://intervals.icu") }, Modifier.padding(start = 28.dp, top = 6.dp)) { Text(tr("Open intervals.icu", "Ouvrir intervals.icu")) }
-    Step(2, tr("In its settings, connect the app of your watch, for example Suunto. Not Strava: it does not let the files out.", "Dans ses réglages, connecte l'application de ta montre, par exemple Suunto. Pas Strava : il ne laisse pas sortir les fichiers."))
+    Step(2, tr("In its settings, connect the app of your watch: Coros, Garmin, Polar, Suunto... Not Strava: it does not let the files out.", "Dans ses réglages, connecte l'application de ta montre : Coros, Garmin, Polar, Suunto... Pas Strava : il ne laisse pas sortir les fichiers."))
     Step(3, tr("At the bottom of the same settings, under Developer Settings, create an API key. Copy it here.", "En bas des mêmes réglages, sous Developer Settings, crée une clé d'API. Copie-la ici."))
     OutlinedTextField(
         key, { key = it }, Modifier.fillMaxWidth().padding(start = 28.dp, top = 6.dp), label = { Text(tr("API key", "Clé d'API")) }, singleLine = true,

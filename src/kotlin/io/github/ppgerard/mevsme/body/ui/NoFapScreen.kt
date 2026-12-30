@@ -53,6 +53,7 @@ import io.github.ppgerard.mevsme.body.GOALS
 import io.github.ppgerard.mevsme.body.Goal
 import io.github.ppgerard.mevsme.body.Relapse
 import io.github.ppgerard.mevsme.body.Streak
+import io.github.ppgerard.mevsme.body.reason
 import io.github.ppgerard.mevsme.body.days
 import io.github.ppgerard.mevsme.capital
 import io.github.ppgerard.mevsme.data.AppDatabase
@@ -133,7 +134,7 @@ fun NoFapScreen(db: AppDatabase, write: Write, back: () -> Unit, openUrge: () ->
                 Days(streak, settings.urgesHeld)
                 Button(openUrge, Modifier.fillMaxWidth().height(52.dp)) { Text(tr("I feel an urge", "J'ai une envie")) }
             }
-            Reason(settings.noFapReason) { text -> write { db.settings().edit { it.copy(noFapReason = text) } } }
+            Reason(settings.reason) { text -> write { db.settings().edit { it.copy(noFapReason = text) } } }
             if (streak != null) Goals(streak)
             RelapseCalendar(relapses, today, write, db)
         }
@@ -218,12 +219,12 @@ private fun Chain(starts: Boolean, ends: Boolean) {
     }
 }
 
-/** Your own words, large. They are written on the spot. */
+/** The reason, large. It is changed on the spot. */
 @Composable
-private fun Reason(now: String, save: (String) -> Unit) = Block(tr("Why I do it", "Pourquoi je le fais"), if (now.isEmpty()) tr("Write your reason. You will read it again here, and when it is hard.", "Écris ta raison. Tu la reliras ici, et quand ce sera dur.") else null, R.drawable.ic_heart) {
+private fun Reason(now: String, save: (String) -> Unit) = Block(tr("Why I do it", "Pourquoi je le fais"), tr("You also read it when it is hard. Put it in your own words.", "Tu la relis aussi quand c'est dur. Dis-la avec tes mots."), R.drawable.ic_heart) {
     var writing by rememberSaveable { mutableStateOf(false) }
     var text by rememberSaveable(now) { mutableStateOf(now) }
     if (writing) OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(tr("In your own words", "Avec tes mots")) }, minLines = 2, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-    else if (now.isNotEmpty()) Text(now, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge)
-    TextButton({ if (writing) save(text.trim()); writing = !writing }, Modifier.align(Alignment.End)) { Text(if (writing) tr("Save", "Enregistrer") else if (now.isEmpty()) tr("Write it", "L'écrire") else tr("Change", "Modifier")) }
+    else Text(now, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleLarge)
+    TextButton({ if (writing) save(text.trim()); writing = !writing }, Modifier.align(Alignment.End)) { Text(if (writing) tr("Save", "Enregistrer") else tr("Change", "Modifier")) }
 }
