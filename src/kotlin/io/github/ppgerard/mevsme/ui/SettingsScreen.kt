@@ -66,11 +66,11 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
             Block("Theme", "Auto: light or dark, as the phone.") {
                 Segments(Theme.entries, settings.theme, { THEMES.getValue(it) }) { theme -> write { db.settings().edit { it.copy(theme = theme) } } }
             }
-            TabsBlock(settings.hiddenTabs.split(",").filter { it.isNotEmpty() }.toSet()) { hidden -> write { db.settings().edit { it.copy(hiddenTabs = hidden.joinToString(",")) } } }
-            if (Tab.RUNNING.name !in settings.hiddenTabs) Block("Map behind a run", "The area of the run is downloaded from openfreemap.org, which then sees where it is. Nothing else leaves the phone.") {
+            TabsBlock(settings.hidden) { tab, shown -> write { db.settings().edit { it.with(tab, shown) } } }
+            if (Tab.RUNNING !in settings.hidden) Block("Map behind a run", "The area of the run is downloaded from openfreemap.org, which then sees where it is. Nothing else leaves the phone.") {
                 Choice(R.drawable.ic_map, "Show the map", settings.showMap) { show -> write { db.settings().edit { it.copy(showMap = show) } } }
             }
-            if (Tab.BODY.name !in settings.hiddenTabs) Block("No fap tracker", "In the section Body: the days since the last relapse, and the calendar of them all.") {
+            if (Tab.BODY !in settings.hidden) Block("No fap tracker", "In the section Body: the days since the last relapse, and the calendar of them all.") {
                 Choice(R.drawable.ic_shield, "Show the tracker", settings.showNoFap) { show -> write { db.settings().edit { it.copy(showNoFap = show) } } }
             }
             RestAlertBlock()
@@ -81,11 +81,11 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
 
 /** The tabs to show. One stays at least. */
 @Composable
-private fun TabsBlock(hidden: Set<String>, hide: (Set<String>) -> Unit) = Block("Tabs", "Hide what you do not use. Its data stays, and it comes back when you show it again.") {
+private fun TabsBlock(hidden: Set<Tab>, show: (Tab, Boolean) -> Unit) = Block("Tabs", "Hide what you do not use. Its data stays, and it comes back when you show it again.") {
     Column(Modifier.padding(top = 4.dp)) {
         Tab.entries.forEach { tab ->
-            val shown = tab.name !in hidden
-            Choice(tab.icon, tab.label, shown, enabled = !shown || hidden.size < Tab.entries.size - 1) { show -> hide(if (show) hidden - tab.name else hidden + tab.name) }
+            val shown = tab !in hidden
+            Choice(tab.icon, tab.label, shown, enabled = !shown || hidden.size < Tab.entries.size - 1) { show(tab, it) }
         }
     }
 }

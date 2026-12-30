@@ -13,7 +13,7 @@ Log and follow gym, running and swimming in one Android app that keeps all data 
 - Milestone 2 (running): all the code is done, your remarks on 0.8.1 included. A real run of the watch reads right.
 - From running on, the app is built as "MeVsMe test", which sits next to the real one with its own data (`docs/howto/build.md`).
 - Milestone 3 (swimming): all the code is done, checked on two public pool files and on invented swims.
-- The no fap tracker is done, made to motivate (goals, own reason, help with an urge). Runs and swims can be entered by hand. 158 tests pass. With three years of invented data (828 workouts, 396 runs), every page shows in about half a second on the virtual phone.
+- The no fap tracker is done, made to motivate (goals, own reason, help with an urge). Runs and swims can be entered by hand. 159 tests pass. With three years of invented data (828 workouts, 396 runs), every page shows in about half a second on the virtual phone.
 - Not proven:
   - a pool swim recorded by the watch: no file was read. How it writes the rests is the open question (`docs/knowledge/watch-data.md`);
   - a trail run recorded by the watch: the app relies on the FIT format, no real file was read;

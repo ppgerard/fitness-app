@@ -53,6 +53,7 @@ import io.github.ppgerard.mevsme.body.ui.PainScreen
 import io.github.ppgerard.mevsme.body.ui.UrgeScreen
 import io.github.ppgerard.mevsme.body.ui.WeightScreen
 import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.gym.Sport
 import io.github.ppgerard.mevsme.gym.added
 import io.github.ppgerard.mevsme.gym.ui.ExerciseHistoryScreen
@@ -90,6 +91,11 @@ enum class Tab(val label: String, @DrawableRes val icon: Int) {
     EXERCISES("Exercises", R.drawable.ic_exercises),
 }
 
+/** The tabs that are not shown. */
+val Settings.hidden: Set<Tab> get() = hiddenTabs.split(",").let { names -> Tab.entries.filter { it.name in names }.toSet() }
+/** With a tab [shown] or not. The last one stays. */
+fun Settings.with(tab: Tab, shown: Boolean): Settings = (if (shown) hidden - tab else hidden + tab).let { new -> if (new.size == Tab.entries.size) this else copy(hiddenTabs = new.joinToString(",") { it.name }) }
+
 /** The day it is, for every screen. The app can stay in the memory of the phone overnight: it is read again each time the app shows. */
 val LocalToday = compositionLocalOf<LocalDate> { error("Given by Screens") }
 
@@ -102,8 +108,8 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), cloc
     var today by remember { mutableStateOf(clock()) }
     LifecycleResumeEffect(Unit) { today = clock(); onPauseOrDispose {} }
     val gym = db.gym()
-    val hidden = remember { db.settings().observe().map { it?.hiddenTabs.orEmpty().split(",") } }.collectAsState(null).value ?: return
-    val tabs = Tab.entries.filter { it.name !in hidden }
+    val hidden = remember { db.settings().observe().map { it?.hidden.orEmpty() } }.collectAsState(null).value ?: return
+    val tabs = Tab.entries.filter { it !in hidden }
     val first = remember { tabs.first() } // it stays the same until the app starts again: the way back goes through it
     val nav = rememberNavController()
     val go: (Tab) -> Unit = { nav.navigate(it.name) { popUpTo(first.name) { saveState = true }; launchSingleTop = true; restoreState = true } }
