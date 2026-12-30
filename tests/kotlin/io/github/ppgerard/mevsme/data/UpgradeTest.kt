@@ -34,6 +34,7 @@ import io.github.ppgerard.mevsme.swim.Swim
 import io.github.ppgerard.mevsme.swim.swimFile
 import io.github.ppgerard.mevsme.watch.importActivity
 import io.github.ppgerard.mevsme.watch.packed
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -131,6 +133,23 @@ class UpgradeTest {
         assertEquals("The best kilometre is on the road", run.id, db.run().observeBests().first().single { it.metres == 1000 }.sessionId)
         assertEquals(emptyList<Long>(), db.run().incomplete())
         db.close()
+    }
+
+    /** The backups of private/, when there are some: they never go in the repo. */
+    @Test fun `each real backup upgrades and keeps its plans`() = runBlocking {
+        val backups = File("private").listFiles { it -> it.extension == "db" }.orEmpty()
+        assumeTrue(backups.isNotEmpty())
+        backups.forEach { backup ->
+            fun planned(from: File) = AndroidSQLiteDriver().open(from.path).let { connection -> connection.prepare("SELECT COUNT(*) FROM routine_exercise").run { step(); getLong(0).also { close() } }.also { connection.close() } }
+            file.parentFile!!.mkdirs()
+            backup.copyTo(file, overwrite = true)
+            val before = planned(file)
+            val db = current()
+            assertTrue(backup.name, db.gym().exercises().isNotEmpty())
+            assertEquals(emptyList<Any>(), db.swim().observeSwims().first())
+            db.close()
+            assertEquals(backup.name, before, planned(file))
+        }
     }
 
     @Test fun `a database the app cannot upgrade is refused, never wiped`() = runBlocking {
