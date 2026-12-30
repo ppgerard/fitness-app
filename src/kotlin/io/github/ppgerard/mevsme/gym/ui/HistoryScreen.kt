@@ -42,7 +42,7 @@ import io.github.ppgerard.mevsme.run.ui.icon
 import io.github.ppgerard.mevsme.swim.pace
 import io.github.ppgerard.mevsme.swim.swum
 import io.github.ppgerard.mevsme.ui.Badge
-import io.github.ppgerard.mevsme.ui.Done
+import io.github.ppgerard.mevsme.ui.DayCell
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Frame
 import io.github.ppgerard.mevsme.ui.Mark
@@ -106,8 +106,16 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
             Steps(month.format(MONTH), total, "Month before", "Month after", { back++; chosen = null }.takeIf { month > months.min() }, { back--; chosen = null }.takeIf { back > 0 })
         }
         item("calendar") {
-            val days = same.asReversed().groupBy { it.session.day }.mapValues { (_, done) -> Done(done.map { it.session.sport }.toSet(), done.joinToString(", ") { it.title }) }
-            MonthCalendar(month, days, day, LocalDate.now()) { chosen = if (it == day) null else it.toString() }
+            val days = same.asReversed().groupBy { it.session.day }
+            MonthCalendar(month) { here ->
+                val done = days[here].orEmpty()
+                val sports = done.map { it.session.sport }.toSet()
+                DayCell(
+                    here, if (done.isEmpty()) null else done.joinToString(", ") { it.title }, here == day, here == LocalDate.now(),
+                    if (Sport.GYM in sports) MaterialTheme.colorScheme.background else if (done.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    done.isNotEmpty(), { chosen = if (here == day) null else here.toString() }, raised = Sport.SWIM in sports,
+                ) { if (done.isNotEmpty()) Mark(sports, 38.dp) }
+            }
         }
         val sports = all.map { it.session.sport }.distinct().sorted()
         if (sports.size > 1) item("key") {

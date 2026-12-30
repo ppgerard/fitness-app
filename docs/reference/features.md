@@ -21,6 +21,10 @@ What the app must do, as agreed on 2026-12-29. Edited when the scope changes.
   The question is on the workout just finished, on the run or on the swim; without an answer, it waits in the section Body until the next session.
 - History by body part: when it started, when it came back, after what.
 
+### No fap tracker
+- In the section Body, once it is switched on in the settings: the days since the last relapse, and a calendar of the relapses. One a day at most.
+- A tap on a day of the calendar logs a relapse there, or removes it.
+
 ## Gym
 - Several routines are stored, of 2 to 5 workouts each. One is active; switching keeps everything.
 - You pick the workout; the list shows when each was last done. A workout can also start empty, without a routine: a "Free workout".

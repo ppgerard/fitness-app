@@ -14,6 +14,7 @@ import io.github.ppgerard.mevsme.body.BodyWeight
 import io.github.ppgerard.mevsme.body.Pain
 import io.github.ppgerard.mevsme.body.PainAnswer
 import io.github.ppgerard.mevsme.body.PastAnswer
+import io.github.ppgerard.mevsme.body.Relapse
 import io.github.ppgerard.mevsme.body.Side
 import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.Exercise
@@ -91,6 +92,7 @@ class UpgradeTest {
         }
         helper.runMigrationsAndValidate(10).close()
         helper.runMigrationsAndValidate(11).close()
+        helper.runMigrationsAndValidate(12).close()
 
         val db = current()
         val gym = db.gym()
@@ -118,7 +120,9 @@ class UpgradeTest {
         val swim = db.importActivity(swimFile(Instant.parse("2027-01-06T17:00:00Z"), List(8) { 30.0 }), ZoneOffset.UTC)
         db.swim().setStroke(swim.id, Stroke.BACKSTROKE)
         assertEquals(Swim(swim.id, 200.0, 240, 25.0, Stroke.BACKSTROKE), db.swim().observeSwim(swim.id).first()!!.swim)
-        assertEquals("The settings the app did not have", true to "", db.settings().get().let { it.showMap to it.hiddenTabs })
+        assertEquals("The settings the app did not have", listOf(true, "", false), db.settings().get().let { listOf(it.showMap, it.hiddenTabs, it.showNoFap) })
+        db.body().save(Relapse(weight.day))
+        assertEquals(listOf(Relapse(weight.day)), db.body().observeRelapses().first())
         assertEquals(listOf(2L), db.run().incomplete())
         db.completeRuns(ZoneOffset.UTC)
         val old = db.run().observeRun(2).first()!!.run

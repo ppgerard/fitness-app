@@ -64,3 +64,7 @@ val Pain.name: String get() = part.label.let { if (side == null) it else if (sid
 val BodyPart.label get() = name.words()
 val Side.label get() = name.words()
 private fun String.words() = lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+/** A relapse of the "no fap" tracker: at most one a day. */
+@Entity(tableName = "relapse")
+data class Relapse(@PrimaryKey val day: LocalDate)

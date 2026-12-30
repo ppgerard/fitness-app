@@ -39,6 +39,8 @@ data class Settings(
     @ColumnInfo(defaultValue = "1") val showMap: Boolean = true,
     /** The names of the tabs that are not shown, with commas between them. */
     @ColumnInfo(defaultValue = "") val hiddenTabs: String = "",
+    /** The "no fap" tracker in the section Body. Off until it is asked for. */
+    @ColumnInfo(defaultValue = "0") val showNoFap: Boolean = false,
 )
 
 @Dao

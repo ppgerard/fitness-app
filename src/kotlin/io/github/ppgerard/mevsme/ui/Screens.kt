@@ -42,6 +42,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.body.ui.BodyScreen
+import io.github.ppgerard.mevsme.body.ui.NoFapScreen
 import io.github.ppgerard.mevsme.body.ui.PainForm
 import io.github.ppgerard.mevsme.body.ui.PainScreen
 import io.github.ppgerard.mevsme.body.ui.WeightScreen
@@ -129,7 +130,8 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         main(Tab.SWIMMING) { frame -> SwimsScreen(db, import, frame, open = { nav.navigate("session/$it") }) }
         screen("map") { id -> MapScreen(db, id, back) }
         main(Tab.HISTORY) { frame -> HistoryScreen(gym, frame, open = { nav.navigate("session/$it") }) }
-        main(Tab.BODY) { frame -> BodyScreen(db, write, frame, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
+        main(Tab.BODY) { frame -> BodyScreen(db, write, frame, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain, openNoFap = { nav.navigate("no-fap") }) }
+        composable("no-fap") { NoFapScreen(db, write, back) }
         screen("pain") { id -> PainScreen(db, id, write, back, edit = { nav.navigate("edit-pain/$id") }, openSession = { nav.navigate("session/$it") }) }
         screen("edit-pain") { id -> PainForm(db, id, write, back, deleted = { nav.popBackStack("pain/{id}", inclusive = true) }) }
         composable("new-pain/{session}/{entry}/{set}", listOf("session", "entry", "set").map { navArgument(it) { type = NavType.LongType } }) {

@@ -70,6 +70,9 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
             if (Tab.RUNNING.name !in settings.hiddenTabs) Block("Map behind a run", "The area of the run is downloaded from openfreemap.org, which then sees where it is. Nothing else leaves the phone.") {
                 Choice(R.drawable.ic_map, "Show the map", settings.showMap) { show -> write { db.settings().edit { it.copy(showMap = show) } } }
             }
+            if (Tab.BODY.name !in settings.hiddenTabs) Block("No fap tracker", "In the section Body: the days since the last relapse, and the calendar of them all.") {
+                Choice(R.drawable.ic_shield, "Show the tracker", settings.showNoFap) { show -> write { db.settings().edit { it.copy(showNoFap = show) } } }
+            }
             RestAlertBlock()
             BackupBlock(db, settings, write)
         }

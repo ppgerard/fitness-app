@@ -16,6 +16,11 @@ interface BodyDao {
     @Upsert suspend fun save(weight: BodyWeight)
     @Delete suspend fun delete(weight: BodyWeight)
 
+    // No fap
+    @Query("SELECT * FROM relapse ORDER BY day DESC") fun observeRelapses(): Flow<List<Relapse>>
+    @Upsert suspend fun save(relapse: Relapse)
+    @Delete suspend fun delete(relapse: Relapse)
+
     // Pains
     @Upsert suspend fun save(pain: Pain)
     @Delete suspend fun delete(pain: Pain)
