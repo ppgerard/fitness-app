@@ -137,7 +137,7 @@ class HistoryScreenTest : ScreenTest() {
         }
         tap("History")
         waitFor("2 workouts · 1 run")
-        listOf("Workout", "Run", "Both").forEach { waitFor(it) } // what the marks mean
+        listOf("Workout", "Run").forEach { waitFor(it) } // what the marks mean
         tapIcon("4 January: Upper, Trail run")
         waitFor("Monday 4 January")
         waitFor("Mon 4 Jan · 1 h 8 min · 2 sets")

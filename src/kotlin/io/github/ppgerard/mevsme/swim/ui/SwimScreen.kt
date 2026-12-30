@@ -80,7 +80,7 @@ fun SwimScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePa
             )
             pains.filter { it.sessionId == id }.forEach { PainLine(it) { openPain(it.id) } }
             if (questions.isNotEmpty()) PainQuestions(questions, db.body(), write)
-            Block("Stroke", "Choose it here: the watch can be wrong. The best times are kept for each stroke.", R.drawable.ic_swim) {
+            Block("Stroke", if (swim.stroke == null) "Choose it here: the watch can be wrong. The best times are kept for each stroke." else null, R.drawable.ic_swim) {
                 Chips(Stroke.entries, swim.stroke, { it.label }) { stroke -> write { db.swim().setStroke(id, stroke.takeIf { it != swim.stroke }) } } // the same again: not chosen
             }
             if (read.all.isEmpty()) Block("Sets", "The file holds the totals only: the lengths, the sets and the best times are not known.", R.drawable.ic_flag) {} else {
@@ -126,7 +126,7 @@ private fun Pace(lengths: Lengths, mean: Double) {
     val slowest = minOf(paces.maxOf { it.second }, usual * 1.6)
     Block("Pace", null, R.drawable.ic_pace) {
         LineChart(
-            paces, ::pace100, ::swum, marks(lengths.metres).map { it to swum(it) }, Modifier.padding(top = 12.dp),
+            paces, ::pace100, ::swum, marks(lengths.metres).drop(1).map { it to swum(it) }, Modifier.padding(top = 12.dp),
             listOf(Stat("Average", pace100(mean), isLine = true), Stat("Fastest", pace100(paces.minOf { it.second }))),
             mean, axis = ::clock, scale = ticks(paces.minOf { it.second }, slowest, ROUND_TIMES), down = true,
         )

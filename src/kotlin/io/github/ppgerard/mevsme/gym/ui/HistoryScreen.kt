@@ -35,9 +35,12 @@ import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.gym.GymDao
 import io.github.ppgerard.mevsme.gym.PastSession
 import io.github.ppgerard.mevsme.gym.Session
+import io.github.ppgerard.mevsme.gym.Sport
 import io.github.ppgerard.mevsme.run.pace
 import io.github.ppgerard.mevsme.run.title
 import io.github.ppgerard.mevsme.run.ui.icon
+import io.github.ppgerard.mevsme.swim.pace
+import io.github.ppgerard.mevsme.swim.swum
 import io.github.ppgerard.mevsme.ui.Badge
 import io.github.ppgerard.mevsme.ui.Done
 import io.github.ppgerard.mevsme.ui.Empty
@@ -76,7 +79,7 @@ fun HistoryScreen(gym: GymDao, frame: Frame, open: (Long) -> Unit) {
     var totals by rememberSaveable { mutableStateOf(false) }
     Page("History", frame = frame) { padding ->
         val all = past ?: return@Page
-        if (all.isEmpty()) Empty(R.drawable.ic_history, "No workout done yet", "Each workout you finish is kept here, and each run you import. You can open it, correct it or delete it.", Modifier.padding(padding))
+        if (all.isEmpty()) Empty(R.drawable.ic_history, "No workout done yet", "Each workout you finish is kept here, and each run and swim you import. You can open it, correct it or delete it.", Modifier.padding(padding))
         else Column(Modifier.padding(padding)) {
             Box(Modifier.padding(horizontal = 16.dp)) { Segments(listOf(false, true), totals, { if (it) "Totals" else "Calendar" }) { totals = it } }
             if (totals) Totals(gym, all) else Calendar(all, open)
@@ -99,19 +102,19 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
     val day = chosen?.let(LocalDate::parse)?.takeIf { day -> same.any { it.session.day == day } }
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item("month") {
-            val (runs, workouts) = same.partition { it.run != null }
-            val total = listOfNotNull(count(workouts.size, "workout").takeIf { workouts.isNotEmpty() }, count(runs.size, "run").takeIf { runs.isNotEmpty() }).joinToString(" · ").ifEmpty { "Nothing done" }
+            val total = same.groupBy { it.session.sport }.toSortedMap().map { (sport, done) -> count(done.size, sport.one) }.joinToString(" · ").ifEmpty { "Nothing done" }
             Steps(month.format(MONTH), total, "Month before", "Month after", { back++; chosen = null }.takeIf { month > months.min() }, { back--; chosen = null }.takeIf { back > 0 })
         }
         item("calendar") {
-            val days = same.asReversed().groupBy { it.session.day }.mapValues { (_, done) -> Done(done.any { it.run == null }, done.any { it.run != null }, done.joinToString(", ") { it.title }) }
+            val days = same.asReversed().groupBy { it.session.day }.mapValues { (_, done) -> Done(done.map { it.session.sport }.toSet(), done.joinToString(", ") { it.title }) }
             MonthCalendar(month, days, day, LocalDate.now()) { chosen = if (it == day) null else it.toString() }
         }
-        if (all.any { it.run != null } && all.any { it.run == null }) item("key") {
+        val sports = all.map { it.session.sport }.distinct().sorted()
+        if (sports.size > 1) item("key") {
             Row(Modifier.padding(start = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-                listOf(Triple(true, false, "Workout"), Triple(false, true, "Run"), Triple(true, true, "Both")).forEach { (gym, run, name) ->
-                    Mark(gym, run, 16.dp)
-                    Text(name, Modifier.padding(end = 12.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                sports.forEach { sport ->
+                    Mark(setOf(sport), 18.dp, hasNumber = false)
+                    Text(sport.one.replaceFirstChar(Char::uppercase), Modifier.padding(end = 12.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -136,19 +139,24 @@ fun Steps(title: String, note: String, beforeName: String, afterName: String, be
     IconButton({ after?.invoke() }, enabled = after != null) { Icon(painterResource(R.drawable.ic_next), afterName) }
 }
 
+private val Sport.one get() = if (this == Sport.GYM) "workout" else name.lowercase()
+
 private val PastSession.title get() = run?.title ?: session.name
 
 @Composable
 private fun PastCard(past: PastSession, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val run = past.run
+    val tints = MaterialTheme.tints
+    val (run, swim) = past.run to past.swim
+    val outing = { seconds: Int, distance: String -> "${past.session.day.short()} · ${clock(seconds.toDouble())} · $distance" }
     Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open), MaterialTheme.shapes.medium, colors.surfaceContainerLow) {
         Row(Modifier.padding(14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Badge(run?.icon ?: R.drawable.ic_workout, if (run == null) MaterialTheme.tints.gym else MaterialTheme.tints.run, 40.dp)
+            if (run != null) Badge(run.icon, tints.run, 40.dp) else if (swim != null) Badge(R.drawable.ic_swim, tints.swim, 40.dp) else Badge(R.drawable.ic_workout, tints.gym, 40.dp)
             Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                 Text(past.title, style = MaterialTheme.typography.titleMedium)
-                Text(if (run == null) past.session.summary(past.sets) else "${past.session.day.short()} · ${clock(run.seconds.toDouble())} · ${distance(run.metres)}", style = MaterialTheme.typography.bodyMedium)
-                (if (run == null) past.exercises else listOfNotNull(run.pace, run.heart?.let { "$it bpm" }).joinToString(" · "))?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                Text(if (run != null) outing(run.seconds, distance(run.metres)) else if (swim != null) outing(swim.seconds, swum(swim.metres)) else past.session.summary(past.sets), style = MaterialTheme.typography.bodyMedium)
+                val more = if (run != null) listOfNotNull(run.pace, run.heart?.let { "$it bpm" }).joinToString(" · ") else if (swim != null) listOfNotNull(swim.pace, swim.stroke?.label).joinToString(" · ") else past.exercises
+                if (more != null) Text(more, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Icon(painterResource(R.drawable.ic_next), null, tint = colors.outline)
         }

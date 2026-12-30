@@ -41,6 +41,7 @@ import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.short
 import io.github.ppgerard.mevsme.gym.ui.DeleteButton
 import io.github.ppgerard.mevsme.gym.ui.EditButton
+import io.github.ppgerard.mevsme.swim.swum
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.Chips
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
@@ -87,10 +88,11 @@ private fun Step(day: LocalDate, what: String, after: String?, open: (() -> Unit
     if (open != null) Icon(painterResource(R.drawable.ic_next), null, tint = MaterialTheme.colorScheme.outline)
 }
 
-/** What a pain comes from, in words: the run, or the workout, and maybe the exercise and the set. */
+/** What a pain comes from, in words: the run, the swim, or the workout, and maybe the exercise and the set. */
 private suspend fun AppDatabase.origin(sessionId: Long, entryId: Long, set: Int): String? {
     val name = gym().session(sessionId)?.name ?: return null
     run().observeRun(sessionId).first()?.let { return "$name · ${distance(it.run.metres)}" }
+    swim().observeSwim(sessionId).first()?.let { return "$name · ${swum(it.swim.metres)}" }
     val entry = gym().entry(entryId) ?: return name
     val exercise = gym().exercise(entry.row.exerciseId)!!
     val logged = entry.sets.find { it.number == set }?.let { " (${it.short(null, exercise.kind.load)})" }.orEmpty()

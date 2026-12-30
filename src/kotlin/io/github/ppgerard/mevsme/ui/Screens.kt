@@ -6,6 +6,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -27,7 +28,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraphBuilder
@@ -105,11 +109,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
     val editExercise: (Long) -> Unit = { nav.navigate("edit-exercise/$it") } // 0 for a new one
     val frame: (Tab) -> Frame = { current -> Frame({ nav.navigate("settings") }) { Column {
         openSession?.let { ResumeBar(it) { resume(it.id) } }
-        if (tabs.size > 1) NavigationBar {
-            tabs.forEach { tab ->
-                NavigationBarItem(tab == current, { go(tab) }, { Icon(painterResource(tab.icon), null) }, label = { OneLine(tab.label, style = MaterialTheme.typography.labelMedium) })
-            }
-        }
+        if (tabs.size > 1) TabBar(tabs, current, go)
     } } }
     val activity = LocalActivity.current
     fun NavGraphBuilder.main(tab: Tab, content: @Composable (Frame) -> Unit) = composable(tab.name) {
@@ -163,6 +163,19 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         screen("pick") { id ->
             PickScreen(gym, back, newExercise = { editExercise(0) }) { picked -> write { gym.editPlan(id) { it.added(picked) } }; back() }
         }
+    }
+}
+
+@Composable
+private fun TabBar(tabs: List<Tab>, current: Tab, go: (Tab) -> Unit) = BoxWithConstraints {
+    // The names share one size, the largest at which the longest one fits.
+    val style = MaterialTheme.typography.labelMedium
+    val measurer = rememberTextMeasurer()
+    val room = with(LocalDensity.current) { (maxWidth / tabs.size - 6.dp).toPx() }
+    val widest = tabs.maxOf { measurer.measure(it.label, style, maxLines = 1).size.width }
+    val size = style.fontSize * minOf(1f, room / widest)
+    NavigationBar {
+        tabs.forEach { tab -> NavigationBarItem(tab == current, { go(tab) }, { Icon(painterResource(tab.icon), null) }, label = { Text(tab.label, fontSize = size, maxLines = 1, softWrap = false) }) }
     }
 }
 

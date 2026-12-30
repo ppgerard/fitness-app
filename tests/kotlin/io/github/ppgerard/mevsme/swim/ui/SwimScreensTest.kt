@@ -5,16 +5,26 @@ import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ppgerard.mevsme.body.BodyPart
 import io.github.ppgerard.mevsme.gym.ui.ScreenTest
+import io.github.ppgerard.mevsme.gym.ui.short
+import io.github.ppgerard.mevsme.run.runFile
+import io.github.ppgerard.mevsme.run.steady
 import io.github.ppgerard.mevsme.swim.Stroke
 import io.github.ppgerard.mevsme.swim.swimFile
+import io.github.ppgerard.mevsme.watch.importActivity
+import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -85,5 +95,74 @@ class SwimScreensTest : ScreenTest() {
         tapIcon("Back")
         tap("Swimming")
         screen.onNodeWithContentDescription("Import swims").assertIsDisplayed()
+    }
+
+    @Test fun `a swim counts in the calendar and in the totals, next to the gym and the runs`() {
+        val day = LocalDate.now()
+        fun at(hour: Int) = day.atTime(hour, 0).toInstant(ZoneOffset.UTC)
+        runBlocking {
+            gym.finish(gym.startSession(null, at(8), ZoneOffset.UTC), at(9))
+            db.importActivity(runFile(at(12), steady(1800, 3.0)), ZoneOffset.UTC)
+            val swim = db.importActivity(swimFile(at(17), List(40) { 30.0 }, mapOf(20 to 60.0)), ZoneOffset.UTC)
+            db.swim().setStroke(swim.id, Stroke.FREESTYLE)
+        }
+        tap("History")
+        waitFor("${day.short()} · 20:00 · 1000 m")
+        waitFor("2:00 /100 m · Freestyle")
+        waitFor("1 workout · 1 run · 1 swim")
+        waitFor(hasContentDescription(": Free workout, Run, Swim", substring = true))
+        tap("Totals")
+        waitFor("This week")
+        shown("Swim", "1"); shown("Time", "20 min"); shown("Distance", "1000 m")
+        shown("Run", "1"); shown("Distance", "5.40 km")
+        shown("Workout", "1")
+        tap("Calendar")
+        tap("${day.short()} · 20:00 · 1000 m")
+        waitFor("Pool swim")
+    }
+
+    @Test fun `a pain comes from a swim, and is asked about after the next one`() {
+        val before = Instant.now().minus(Duration.ofDays(2)).truncatedTo(ChronoUnit.SECONDS)
+        val first = runBlocking { db.importActivity(swimFile(before, List(40) { 30.0 }), ZoneOffset.UTC) }.id
+        tap("Swimming")
+        tap("20:00 · 2:00 /100 m")
+        tap("Note a pain")
+        waitFor("Swim · 1000 m")
+        tap("Shoulder")
+        tap("Save")
+        waitFor("Pool swim")
+        waitFor("Shoulder")
+        val pain = runBlocking { db.body().observePains().first().single() }
+        assertEquals(listOf(BodyPart.SHOULDER, "Swim · 1000 m", first), listOf(pain.part, pain.origin, pain.sessionId))
+        // The next swim must start after the note.
+        runBlocking { db.importActivity(swimFile(Instant.now().plusSeconds(60).truncatedTo(ChronoUnit.SECONDS), List(20) { 30.0 }), ZoneOffset.UTC) }
+        tapIcon("Back")
+        tap("10:00 · 2:00 /100 m")
+        waitFor("Did this pain come back?")
+    }
+
+    @Test fun `the progress shows the weeks and the best times of a stroke`() {
+        val today = LocalDate.now()
+        runBlocking {
+            listOf(30.0 to null, 25.0 to Stroke.FREESTYLE, 35.0 to Stroke.BREASTSTROKE).forEachIndexed { i, (seconds, stroke) ->
+                val swim = db.importActivity(swimFile(today.atTime(8 + i, 0).toInstant(ZoneOffset.UTC), List(8) { seconds }), ZoneOffset.UTC)
+                db.swim().setStroke(swim.id, stroke)
+            }
+        }
+        tap("Swimming")
+        waitFor("3 swims · 600 m")
+        tap("Progress")
+        shown("This week", "600 m")
+        waitChosen("Breaststroke") // of the last swim
+        waitFor("4:40"); waitFor("2:20 /100 m")
+        tap("Freestyle")
+        waitChosen("Freestyle")
+        assertEquals("50, 100 and 200 m", 3, screen.onAllNodesWithText("1:40 /100 m").fetchSemanticsNodes().size)
+        waitFor("0:50"); waitFor("3:20")
+        tap("Not chosen")
+        waitFor("4:00")
+        tap("200 m")
+        waitFor("Pool swim")
+        shown("Time", "4:00")
     }
 }
