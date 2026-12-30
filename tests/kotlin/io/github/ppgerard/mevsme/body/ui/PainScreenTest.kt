@@ -78,6 +78,7 @@ class PainScreenTest : ScreenTest() {
         waitFor("It hurt in 1 of 1 session")
         tap("No pain")
         waitFor("It hurt in 1 of 2 sessions")
+        waitChosen("No pain") // it stays, to be corrected
         tap("Left shoulder")
         waitFor("No pain")
         assertEquals("Started, then twice after a workout", 3, screen.onAllNodes(hasText("Upper", substring = true)).fetchSemanticsNodes().size)

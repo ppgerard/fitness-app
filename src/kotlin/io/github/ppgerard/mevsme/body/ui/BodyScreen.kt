@@ -55,7 +55,7 @@ fun BodyScreen(db: AppDatabase, write: Write, frame: Frame, enterWeight: () -> U
             noted.groupBy { it.part }.entries.sortedWith(compareBy({ (_, same) -> same.all { it.resolvedOn != null } }, { (_, same) -> -same.maxOf { it.start }.toEpochDay() })).forEach { (part, same) ->
                 item(part.name) { Text(part.label, Modifier.padding(4.dp, 12.dp, 4.dp, 0.dp), style = MaterialTheme.typography.titleLarge) }
                 items(same.sortedBy { it.resolvedOn != null }, key = { it.id }) { pain ->
-                    PainCard(pain, answers.filter { it.painId == pain.id }, questions.find { it.pain.id == pain.id && pain.resolvedOn == null }, body, write) { openPain(pain.id) }
+                    PainCard(pain, answers.filter { it.painId == pain.id }, questions.find { it.pain.id == pain.id }, body, write) { openPain(pain.id) }
                 }
             }
         }

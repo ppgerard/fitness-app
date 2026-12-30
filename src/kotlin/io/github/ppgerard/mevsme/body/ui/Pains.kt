@@ -57,7 +57,7 @@ fun PainLine(pain: Pain, open: () -> Unit) = Surface(Modifier.fillMaxWidth().cli
     }
 }
 
-/** One pain in short: how long, what it came from, how often it hurt again, and the [question] about the last workout when it waits for an answer. */
+/** One pain in short: how long, what it came from, how often it hurt again, and the [question] about the last session. Its answer stays there until the next session: nothing moves under the finger. */
 @Composable
 fun PainCard(pain: Pain, answers: List<PastAnswer>, question: PainQuestion?, body: BodyDao, write: Write, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -70,7 +70,7 @@ fun PainCard(pain: Pain, answers: List<PastAnswer>, question: PainQuestion?, bod
             }
             Text(if (pain.resolvedOn == null) "Since ${pain.start.long()}" else "${pain.start.long()} to ${pain.resolvedOn.long()}", style = MaterialTheme.typography.bodyMedium)
             listOfNotNull(pain.origin?.let { "After $it" }, answers.summary(), pain.comment.ifEmpty { null }).forEach { Text(it, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
-            if (question != null && question.cameBack == null) {
+            if (question != null) {
                 Text("How was it with ${question.sessionName}, ${question.sessionDay.long()}?", Modifier.padding(top = 10.dp), fontWeight = FontWeight.Bold)
                 Answers(question, body, write)
             }
