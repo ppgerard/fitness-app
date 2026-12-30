@@ -26,6 +26,7 @@ import io.github.ppgerard.mevsme.swim.pace100
 import io.github.ppgerard.mevsme.ui.Badge
 import io.github.ppgerard.mevsme.ui.Chips
 import io.github.ppgerard.mevsme.ui.Frame
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.SwimTheme
 import io.github.ppgerard.mevsme.watch.WatchImport
 import io.github.ppgerard.mevsme.watch.clock
@@ -34,12 +35,11 @@ import io.github.ppgerard.mevsme.watch.ui.OutingCard
 import io.github.ppgerard.mevsme.watch.ui.OutingsScreen
 import io.github.ppgerard.mevsme.watch.ui.SWIMS
 import io.github.ppgerard.mevsme.watch.ui.WeeksBlock
-import java.time.LocalDate
 
 @Composable
-fun SwimsScreen(db: AppDatabase, import: WatchImport, frame: Frame, open: (Long) -> Unit) {
+fun SwimsScreen(db: AppDatabase, import: WatchImport, frame: Frame, tell: () -> Unit, open: (Long) -> Unit) {
     val swims by remember { db.swim().observeSwims() }.collectAsState(null)
-    OutingsScreen(SWIMS, swims, import, frame, { SwimTheme(it) }, { Progress(db, it, open) }) { past ->
+    OutingsScreen(SWIMS, swims, import, frame, tell, { SwimTheme(it) }, { Progress(db, it, open) }) { past ->
         val swim = past.swim
         OutingCard(SWIMS, past, { open(past.session.id) }, { Badge(R.drawable.ic_swim, MaterialTheme.colorScheme.primary, 48.dp) }) {
             Text("${clock(swim.seconds.toDouble())} · ${swim.pace}", style = MaterialTheme.typography.bodyMedium)
@@ -57,7 +57,7 @@ private fun Progress(db: AppDatabase, swims: List<PastSwim>, open: (Long) -> Uni
     var picked by rememberSaveable { mutableStateOf("") }
     val stroke = picked.takeIf { it in strokes } ?: name(swims.first().swim.stroke).takeIf { it in strokes } ?: strokes.firstOrNull() // the last one swum at first
     Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 10.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
-        WeeksBlock(SWIMS, swims, LocalDate.now())
+        WeeksBlock(SWIMS, swims, LocalToday.current)
         if (stroke != null) Bests(
             SWIMS, "The fastest whole lengths of any swim. A rest between two of them counts in the time.", all.filter { name(it.stroke) == stroke }.map { it.best },
             { "$it m" }, { pace100(it.seconds / it.metres * 100) }, open,

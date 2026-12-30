@@ -51,6 +51,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -121,6 +123,20 @@ fun ConfirmDialog(title: String, text: String, action: String, close: () -> Unit
     confirmButton = { Button({ confirm(); close() }) { Text(action) } },
     dismissButton = { TextButton(close) { Text("Cancel") } },
 )
+
+/** A circle that fills up to [part], around what it measures. */
+@Composable
+fun Ring(part: Float, size: Dp, width: Dp, content: @Composable () -> Unit) {
+    val (full, empty) = MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.surfaceContainerHighest
+    Box(Modifier.size(size), Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().padding(width / 2)) {
+            val line = Stroke(width.toPx(), cap = StrokeCap.Round)
+            drawCircle(empty, style = line)
+            if (part > 0) drawArc(full, -90f, 360 * part.coerceAtMost(1f), false, style = line)
+        }
+        content()
+    }
+}
 
 /** An icon on a soft disc of its [tint]. */
 @Composable
@@ -200,13 +216,17 @@ fun Bar(label: String, part: Float, value: String, labelWidth: Dp = 100.dp, valu
     }
 }
 
-/** A speed from 0 to the best one, with what it is written on it. The [best] one is darker (lighter in the dark theme), and full. */
+/** A speed from 0 to the best one, with what it is written on it. The best one is darker (lighter in the dark theme), full, and says what it is: its [title]. */
 @Composable
-fun SpeedBar(text: String, share: Float, best: Boolean) {
+fun SpeedBar(text: String, share: Float, title: String?) {
     val colors = MaterialTheme.colorScheme
+    val best = title != null
     val part = share.coerceIn(0f, 1f)
     Box(contentAlignment = Alignment.CenterStart) {
         Box(Modifier.fillMaxWidth(part).height(26.dp).background(if (best) colors.primary else colors.primaryContainer, RoundedCornerShape(8.dp)))
-        Text(text, Modifier.padding(start = 10.dp), if (best) colors.onPrimary else if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Text(text, color = if (best) colors.onPrimary else if (part > 0.35f) colors.onPrimaryContainer else colors.onSurface, fontWeight = if (best) FontWeight.Bold else FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            if (title != null) OneLine(title, Modifier.weight(1f), colors.onPrimary, MaterialTheme.typography.bodySmall, TextAlign.End)
+        }
     }
 }

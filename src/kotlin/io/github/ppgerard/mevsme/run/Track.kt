@@ -33,6 +33,8 @@ class Moment(val metres: Double, val pace: Double, val heart: Int?, val cadence:
 class Track(
     val start: Instant, val zone: ZoneId, val points: List<Point>, private val pauses: List<IntRange>, private val laps: List<Double>,
     val metres: Double, val moving: Int, val heart: Int?, val maxHeart: Int?, val cadence: Int?, val ascent: Int?, val calories: Int?, val isTrail: Boolean = false,
+    /** The second distance written by the watch. The one before is the start. */
+    private val measuredFrom: Double = 0.0,
 ) {
     val seconds get() = points.last().second
 
@@ -96,16 +98,18 @@ class Track(
         return if (ends.size < 2) emptyList() else (listOf(0.0) + ends).zipWithNext { a, b -> part(a, b) }
     }
 
-    /** The run in about [count] steps of the same length, for the curves. The pace is measured on 100 m at least: on less, it shows the errors of the GPS. */
+    /**
+     * The run in about [count] steps of the same length, for the curves. The pace is measured on 100 m at least, at both ends too: on less, it shows the errors of the GPS.
+     * It leaves out what is before the second distance of the watch, which can come after some seconds and catch up all at once.
+     */
     fun moments(count: Int = 150): List<Moment> {
         val total = points.last().metres
         if (total < 200) return emptyList()
+        val half = maxOf(50.0, total / count)
         return (0..count).map { step ->
             val metres = total * step / count
-            val half = maxOf(50.0, total / count)
-            val from = secondAt(maxOf(0.0, metres - half))
-            val to = secondAt(minOf(total, metres + half))
-            val part = part(from, to)
+            val from = (metres - half).coerceAtLeast(measuredFrom).coerceAtMost(total - 2 * half)
+            val part = part(secondAt(from), secondAt(from + 2 * half))
             Moment(metres, part.seconds / part.metres * 1000, part.heart, part.cadence, heightAt(metres))
         }
     }
@@ -195,6 +199,7 @@ fun readRun(activity: Activity, phone: ZoneId): Track {
         ascent = (session[22] ?: activity[LAP].mapNotNull { it[21] }.takeIf { it.isNotEmpty() }?.sum())?.roundToInt(),
         calories = session[11]?.roundToInt(),
         isTrail = session[6] == TRAIL,
+        measuredFrom = readings.values.mapNotNull { it.metres }.getOrNull(1) ?: 0.0,
     )
 }
 

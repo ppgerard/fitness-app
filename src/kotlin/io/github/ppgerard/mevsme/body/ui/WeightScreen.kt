@@ -50,6 +50,7 @@ import io.github.ppgerard.mevsme.gym.parseWeight
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.ConfirmDialog
 import io.github.ppgerard.mevsme.ui.DayButton
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
@@ -64,8 +65,8 @@ fun WeightScreen(db: AppDatabase, write: Write, back: () -> Unit) {
     val settings by remember { db.settings().observe().map { it ?: Settings() } }.collectAsState(null)
     val all = weights ?: return
     val setting = (settings ?: return).unit
-    val today = remember { LocalDate.now() }
-    var day by rememberSaveable { mutableStateOf(today) }
+    val today = LocalToday.current
+    var day by rememberSaveable(today) { mutableStateOf(today) }
     var deleting by remember { mutableStateOf<BodyWeight?>(null) }
     val stored = all.find { it.day == day }
     val unit = stored?.unit ?: setting

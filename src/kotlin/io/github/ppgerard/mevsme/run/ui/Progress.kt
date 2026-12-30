@@ -46,6 +46,7 @@ import io.github.ppgerard.mevsme.run.zoneStart
 import io.github.ppgerard.mevsme.run.zones
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayChart
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.WHOLE
 import io.github.ppgerard.mevsme.ui.Write
@@ -54,7 +55,6 @@ import io.github.ppgerard.mevsme.watch.ui.Bests
 import io.github.ppgerard.mevsme.watch.ui.RUNS
 import io.github.ppgerard.mevsme.watch.ui.WeeksBlock
 import java.time.Duration
-import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -65,7 +65,7 @@ private const val DAYS = 28L
 /** What the runs say together: the weeks, the best times, the VMA, the pace against the heart rate, the step rate, the zones. */
 @Composable
 fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) -> Unit, openPaces: () -> Unit) {
-    val today = LocalDate.now()
+    val today = LocalToday.current
     val tints = MaterialTheme.tints
     val bests by remember { db.run().observeBests() }.collectAsState(emptyList())
     val hearts by remember(today) { db.run().observeHearts(today.minusDays(DAYS - 1)) }.collectAsState(emptyList())

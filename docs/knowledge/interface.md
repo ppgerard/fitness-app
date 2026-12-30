@@ -34,7 +34,7 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
   The buttons come only with the details, which would push them from under the finger.
 - On the map, the start is a circle, the end a square, the kilometres are numbered. The fingers move it only on the whole screen: on the page, they scroll.
 - Map styles tried: OpenFreeMap "liberty" for light; "fiord" for dark, since the roads of "dark" hardly show.
-- The bars of the kilometres are speeds from 0, the pace is written on them, and the fastest one is full.
+- The bars of the kilometres are speeds from 0, the pace is written on them, and the fastest one is full, darker, and named: without its name, its colour was a riddle.
 - A card shows once all its data is read. The workout cards grew in three steps when the app opened, and a tap on "Start" in that instant was lost (found by a test, 2026-12-29).
 - An estimated VMA is written "≈" and "estimated", with the run it comes from: it is never read as a test.
 - The bars of the weekly sets keep one order, with the muscles at 0: two weeks compare at a glance, and a muscle left out shows. The number is at the end of the bar.
@@ -53,3 +53,12 @@ Modelled on the most used gym apps (Hevy, Strong, FitNotes), from general knowle
 - What cannot be undone asks first, and the button says what it does ("Replace", "Delete").
 - The icon comes from `tools/logo.jpg`, by `tools/make-icon.py`. It reads at 1 cm and in greyscale. A closer crop on the heads was tried: it loses the muscles.
 - Tabs: six fit on a phone of 375 dp with large text. Their names share one size, the largest at which the longest one fits.
+
+## No fap tracker (`body/ui/NoFapScreen.kt`)
+What the page shows comes from what is known to help, or to harm:
+- A visible unbroken run of days makes people go on, a broken one makes them stop, more so when they blame themselves: Silverman and Barasch, "On or Off Track: How (Broken) Streaks Affect
+  Consumer Decisions", J. Consumer Research 49, 2023 (https://udspace.udel.edu/items/42ce576b-8e1f-429a-8541-e29e48dbcfbb, summaries read). Hence the chain of days, and what stays after a relapse.
+- Guilt after one lapse makes the next one more likely (the "abstinence violation effect" of Marlatt and Gordon). Hence no word of blame.
+- An urge is watched like a wave, without following it: a usual exercise of relapse prevention (https://depts.washington.edu/abrc/mbrp/reprints/MBRPAlcoholSUDs2005.pdf). The ten minutes are a choice:
+  no source was found for how long an urge lasts, so the page does not say that it will be over by then. No effect on the body is promised either.
+- The days held are full, a relapse is an empty ring: the eye goes to what was done.

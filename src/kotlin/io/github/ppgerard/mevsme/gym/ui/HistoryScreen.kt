@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
@@ -42,9 +43,10 @@ import io.github.ppgerard.mevsme.run.ui.icon
 import io.github.ppgerard.mevsme.swim.pace
 import io.github.ppgerard.mevsme.swim.swum
 import io.github.ppgerard.mevsme.ui.Badge
-import io.github.ppgerard.mevsme.ui.Done
+import io.github.ppgerard.mevsme.ui.DayCell
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Frame
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.Mark
 import io.github.ppgerard.mevsme.ui.MonthCalendar
 import io.github.ppgerard.mevsme.ui.OneLine
@@ -98,6 +100,7 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
     var back by rememberSaveable(last.toString()) { mutableIntStateOf(0) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val month = last.minusMonths(back.toLong())
+    val today = LocalToday.current
     val same = all.filter { YearMonth.from(it.session.day) == month }
     val day = chosen?.let(LocalDate::parse)?.takeIf { day -> same.any { it.session.day == day } }
     LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,8 +109,16 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
             Steps(month.format(MONTH), total, "Month before", "Month after", { back++; chosen = null }.takeIf { month > months.min() }, { back--; chosen = null }.takeIf { back > 0 })
         }
         item("calendar") {
-            val days = same.asReversed().groupBy { it.session.day }.mapValues { (_, done) -> Done(done.map { it.session.sport }.toSet(), done.joinToString(", ") { it.title }) }
-            MonthCalendar(month, days, day, LocalDate.now()) { chosen = if (it == day) null else it.toString() }
+            val days = same.asReversed().groupBy { it.session.day }
+            MonthCalendar(month) { here ->
+                val done = days[here].orEmpty()
+                val sports = done.map { it.session.sport }.toSet()
+                DayCell(
+                    here, if (done.isEmpty()) null else done.joinToString(", ") { it.title }, here == day, here == today,
+                    if (Sport.GYM in sports) MaterialTheme.colorScheme.background else if (done.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    done.isNotEmpty(), { chosen = if (here == day) null else here.toString() }, raised = Sport.SWIM in sports,
+                ) { if (done.isNotEmpty()) Mark(sports, 38.dp) }
+            }
         }
         val sports = all.map { it.session.sport }.distinct().sorted()
         if (sports.size > 1) item("key") {
@@ -120,7 +131,7 @@ private fun Calendar(all: List<PastSession>, open: (Long) -> Unit) {
         }
         if (day != null) item("day") {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(day.format(WHOLE_DAY), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                OneLine(day.format(WHOLE_DAY), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, align = TextAlign.Start)
                 TextButton({ chosen = null }) { Text("Whole month") }
             }
         }

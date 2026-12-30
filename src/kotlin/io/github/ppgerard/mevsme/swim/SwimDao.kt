@@ -5,11 +5,14 @@ import androidx.room3.Embedded
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Update
+import androidx.room3.Upsert
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.gym.Session
 import io.github.ppgerard.mevsme.gym.Sport
 import io.github.ppgerard.mevsme.watch.Best
 import io.github.ppgerard.mevsme.watch.Imported
+import io.github.ppgerard.mevsme.watch.Told
 import io.github.ppgerard.mevsme.watch.readActivity
 import io.github.ppgerard.mevsme.watch.unpacked
 import java.time.Instant
@@ -36,6 +39,20 @@ interface SwimDao {
     /** The best time at each distance in each stroke, the shortest distance first. The other columns are those of the row that holds the minimum. */
     @Query("SELECT b.metres, MIN(b.seconds) AS seconds, b.sessionId, s.day, w.stroke FROM swim_best b JOIN session s ON s.id = b.sessionId JOIN swim w ON w.sessionId = b.sessionId GROUP BY w.stroke, b.metres ORDER BY b.metres")
     fun observeBests(): Flow<List<StrokeBest>>
+
+    @Update suspend fun update(session: Session)
+    @Upsert suspend fun save(swim: Swim)
+    @Query("DELETE FROM swim_best WHERE sessionId = :id") suspend fun clearBests(id: Long)
+
+    /** A swim told by hand, new or corrected. It has no file. */
+    @Transaction
+    suspend fun tell(told: Told, stroke: Stroke?, old: Session?, now: Instant, zone: ZoneId) {
+        val session = told.session(Sport.SWIM, SWIM_NAME, old, now, zone)
+        val id = if (old == null) insert(session) else old.id.also { update(session) }
+        save(Swim(id, told.metres, told.seconds, stroke = stroke))
+        clearBests(id)
+        insertBests(told.distances(SWIM_DISTANCES).map { SwimBest(id, it, told.seconds.toDouble()) })
+    }
 
     /** A swim is known by its start: the same file twice gives one swim. */
     @Transaction

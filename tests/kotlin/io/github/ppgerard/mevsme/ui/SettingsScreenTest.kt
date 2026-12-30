@@ -4,14 +4,15 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.ppgerard.mevsme.data.Settings
 import io.github.ppgerard.mevsme.data.Theme
 import io.github.ppgerard.mevsme.data.WeightUnit
 import io.github.ppgerard.mevsme.gym.ui.ScreenTest
@@ -38,6 +39,15 @@ class SettingsScreenTest : ScreenTest() {
         assertEquals(Theme.LIGHT, runBlocking { db.settings().get() }.theme)
     }
 
+    @Test fun `a tab is hidden from what is stored, and the last one stays`() {
+        val two = Tab.entries.dropLast(2).fold(Settings()) { settings, tab -> settings.with(tab, false) }
+        assertEquals(setOf(Tab.BODY, Tab.EXERCISES), Tab.entries.toSet() - two.hidden)
+        val one = two.with(Tab.BODY, false)
+        assertEquals("Two quick taps do not hide everything", one, one.with(Tab.EXERCISES, false))
+        assertEquals(two, one.with(Tab.BODY, true))
+        assertEquals("", Settings().with(Tab.BODY, false).with(Tab.BODY, true).hiddenTabs)
+    }
+
     @Test fun `a tab is hidden, and comes back`() {
         fun tab(name: String) = screen.onAllNodes(hasText(name) and hasRole(Role.Tab)).fetchSemanticsNodes().size
         fun switch(name: String) = screen.onNode(hasText(name) and hasRole(Role.Switch)).performScrollTo()
@@ -56,7 +66,7 @@ class SettingsScreenTest : ScreenTest() {
         waitFor("Body weight")
         tapIcon("Settings")
         listOf("History", "Body").forEach { switch(it).performClick() }
-        switch("Exercises").assertIsNotEnabled() // one stays
+        waitFor(hasText("Exercises") and hasRole(Role.Switch) and isNotEnabled()) // one stays
         switch("Running").performClick()
         switch("Exercises").performClick()
         waitFor("Map behind a run")

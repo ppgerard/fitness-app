@@ -32,6 +32,7 @@ import io.github.ppgerard.mevsme.run.Vma
 import io.github.ppgerard.mevsme.run.distanceName
 import io.github.ppgerard.mevsme.run.vma
 import io.github.ppgerard.mevsme.ui.Block
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.RunTheme
@@ -39,7 +40,6 @@ import io.github.ppgerard.mevsme.ui.Total
 import io.github.ppgerard.mevsme.ui.long
 import io.github.ppgerard.mevsme.watch.clock
 import io.github.ppgerard.mevsme.watch.distance
-import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -49,7 +49,7 @@ fun speed(kmh: Double): String = String.format(Locale.ROOT, "%.1f km/h", kmh)
 /** The VMA today, or null when nothing tells it. */
 @Composable
 fun rememberVma(db: AppDatabase): Vma? {
-    val today = LocalDate.now()
+    val today = LocalToday.current
     val runs by remember { db.run().observeRuns() }.collectAsState(emptyList())
     val efforts by remember(today) { db.run().observeEfforts(today.minusDays(VMA_DAYS)) }.collectAsState(emptyList())
     return remember(runs, efforts) { vma(runs, efforts) }

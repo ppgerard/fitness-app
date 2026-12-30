@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.flowOf
 
 /** What concerns the body and not one sport: its weight, and its pains by body part. */
 @Composable
-fun BodyScreen(db: AppDatabase, write: Write, frame: Frame, enterWeight: () -> Unit, notePain: () -> Unit, openPain: (Long) -> Unit) {
+fun BodyScreen(db: AppDatabase, write: Write, frame: Frame, enterWeight: () -> Unit, notePain: () -> Unit, openPain: (Long) -> Unit, openNoFap: () -> Unit, openUrge: () -> Unit) {
     val body = db.body()
     val weights by remember { body.observeWeights() }.collectAsState(null)
     val settings by remember { db.settings().observe() }.collectAsState(null)
@@ -37,11 +37,15 @@ fun BodyScreen(db: AppDatabase, write: Write, frame: Frame, enterWeight: () -> U
     val answers by remember { body.observeAnswers() }.collectAsState(emptyList())
     val last by remember { db.gym().observeLastFinished() }.collectAsState(null)
     val questions by remember(last) { last?.let { body.observeQuestions(it) } ?: flowOf(emptyList()) }.collectAsState(emptyList())
+    val relapses by remember { body.observeRelapses() }.collectAsState(null)
     Page("Body", frame = frame) { padding ->
         val all = weights ?: return@Page
         val noted = pains ?: return@Page
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { WeightBlock(all, settings?.unit ?: WeightUnit.KG, enterWeight) }
+            if (settings?.showNoFap == true) item {
+                relapses?.let { NoFapBlock(it, openNoFap, openUrge) }
+            }
             item {
                 Block("Pain and injuries", if (noted.isEmpty()) "After each workout, run and swim, the app asks if a pain noted here came back, until it is resolved." else null) {
                     Button(notePain, Modifier.padding(top = 12.dp)) { Text("Note a pain") }

@@ -32,6 +32,20 @@ In the file of the 9 Peak Pro, the middle zones began higher than those of the a
 The limits are in the file (`watch-data.md`): the app could take them.
 The highest heart rate is the one held for 10 seconds in a run, to leave out jumps of the sensor on the wrist, or the one typed by the user.
 
+**Which zones to use: open** (asked on 2026-12-29). Zones say something about the effort when they hang on the two thresholds of the runner, not on fixed percents.
+- Suunto describes its five zones from the heart rate at the anaerobic threshold: zone 2 from 83 %, 3 from 89 %, 4 from 94 %, 5 above it; the aerobic threshold is between zones 2 and 3.
+  The threshold is the mean of the last 20 minutes of 30 minutes as fast as possible.
+  Source: https://www.suunto.com/en-si/sports/News-Articles-container-page/Figure-out-your-training-zones-and-supercharge-your-fitness/ .
+  The guide of the 9 Peak Pro speaks of percents of the highest heart rate instead, without numbers.
+- "Towards Accurate Reference Values for Heart Rate and Speed Zones by Aerobic Fitness and Sex in Long-Distance Runners", Sports, 2026 (PMID 41590971, abstract read): 1411 trained runners on a treadmill.
+  The first threshold is at 85.1 ± 4.6 % of the highest heart rate, the second at 93.5 ± 2.5 %. So the zone 5 of the app (90 %) begins below the second threshold of most runners,
+  and its zone 3 (70 to 80 %) is still below the first one.
+
+## Pace on the curve
+Measured on 100 m of the distance written by the watch, at both ends of the run too. What is before the second distance of the watch is left out: the 9 Peak Pro writes no distance for 8 seconds, then 34 m at once,
+which gave a false 4:27 /km at the start of the first real run. The same run in two other apps (2026-12-29): the kilometres agree within 1 s. The Suunto app draws the speed computed by the watch,
+smoothed, against the time: it starts at 8:20 /km, as the smoothing has to catch up. Strava computes its own on shorter pieces: more peaks. No curve is the true one; the kilometres are.
+
 ## Metres per heartbeat
 Distance / (mean heart rate x time in motion). It puts the pace against the heart rate in one number, for runs of 10 minutes at least.
 - The same ratio is the "efficiency factor" of J. Friel, a coach: https://www.trainingpeaks.com/blog/the-efficiency-factor-in-running/. He compares only similar runs. No study of its validity found.

@@ -123,5 +123,10 @@ class BackupTest {
         val error = runCatching { backup.export(db, now, { ByteArrayOutputStream() }, { ByteArrayInputStream(ByteArray(10)) }) }.exceptionOrNull()
         assertEquals("The file was not written completely.", error?.message)
         assertNull(db.settings().get().lastExportAt)
+
+        val file = ByteArrayOutputStream()
+        val oneWrong = runCatching { backup.export(db, now, { file }, { ByteArrayInputStream(file.toByteArray().also { it[it.size - 1]++ }) }) }.exceptionOrNull()
+        assertEquals("One wrong byte is enough", "The file was not written completely.", oneWrong?.message)
+        assertNull(db.settings().get().lastExportAt)
     }
 }

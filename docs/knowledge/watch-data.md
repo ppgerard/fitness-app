@@ -22,9 +22,10 @@ Watch: Suunto 9 Peak Pro, with the Suunto app on Android.
 - **Unknown**: the type that the Suunto app gives to the file it shares. The app accepts `application/octet-stream` and the usual FIT types. If MeVsMe is not in the
   share list, save the file and use Import, which accepts any file.
 - **The Suunto Cloud API is not open to personal use.** Source: https://apizone.suunto.com/
-- **The Strava API needs a paid subscription** for new developers since June 2026.
-  Source: https://www.techrepublic.com/article/news-strava-api-scraping-crackdown/
-- **Health Connect: unknown.** No Suunto page found that says what its app writes there. To test on the phone.
+- **The Strava API needs a paid subscription** since 30 June 2026. With one, an app can read the activities of its own developer only ("Single Player Mode"): each friend would need the same.
+  Sources: https://www.techrepublic.com/article/news-strava-api-scraping-crackdown/, https://communityhub.strava.com/insider-journal-9/an-update-to-our-developer-program-13428
+- **Health Connect: unknown.** No Suunto page found that says what its app writes there; a blog says workouts, distance and heart rate, without the route
+  (https://askvora.com/blog/does-suunto-sync-with-apple-health). It is the only automatic way without an account nor a server. To test on the phone.
 - **Pool swimming**: the watch computes distance from the pool length set before the swim.
   Source: https://www.suunto.com/en-sg/Support/Product-support/suunto_9_peak_pro/suunto_9_peak_pro/recording-an-exercise/swimming/
 - **What the FIT file of a pool swim holds** (`swim/Lengths.kt`): the size of the pool, and one message for each length, with its start and its duration.

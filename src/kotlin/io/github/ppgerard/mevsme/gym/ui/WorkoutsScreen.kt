@@ -41,6 +41,7 @@ import io.github.ppgerard.mevsme.gym.RoutineWorkout
 import io.github.ppgerard.mevsme.gym.toPlan
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Frame
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.NameDialog
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Write
@@ -52,7 +53,7 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** "Today", "3 days ago", then the date after a month. */
-fun ago(day: LocalDate, today: LocalDate = LocalDate.now()): String = when (val days = ChronoUnit.DAYS.between(day, today)) {
+fun ago(day: LocalDate, today: LocalDate): String = when (val days = ChronoUnit.DAYS.between(day, today)) {
     0L -> "Today"
     1L -> "Yesterday"
     in 2L..30L -> "$days days ago"
@@ -118,7 +119,7 @@ fun WorkoutsScreen(
             if (open == null) item { OutlinedButton({ start(null) }, Modifier.fillMaxWidth()) { Text("Start an empty workout") } }
             item {
                 val last = settings?.lastExportAt?.atZone(ZoneId.systemDefault())?.toLocalDate()
-                TextButton(frame.openSettings, Modifier.fillMaxWidth()) { Text(if (last == null) "No backup yet: export your data" else "Last backup: ${ago(last).lowercase()}") }
+                TextButton(frame.openSettings, Modifier.fillMaxWidth()) { Text(if (last == null) "No backup yet: export your data" else "Last backup: ${ago(last, LocalToday.current).lowercase()}") }
             }
         }
     }
@@ -161,7 +162,7 @@ private fun WorkoutCard(workout: RoutineWorkout, plan: Plan, exercises: Map<Long
                     plan.flatten().mapNotNull { exercises[it.exerciseId]?.name }.joinToString(", "),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                Text("Last done: " + (lastDone?.let { ago(it).lowercase() } ?: "never"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                Text("Last done: " + (lastDone?.let { ago(it, LocalToday.current).lowercase() } ?: "never"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
                 // One session at a time: the bar at the bottom leads back to the open one.
                 if (start != null) Button(start, Modifier.padding(top = 4.dp)) { Text("Start") }
             }

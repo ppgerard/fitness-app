@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,24 +24,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.gym.ui.count
 import io.github.ppgerard.mevsme.gym.ui.short
 import io.github.ppgerard.mevsme.ui.BigButton
 import io.github.ppgerard.mevsme.ui.Empty
 import io.github.ppgerard.mevsme.ui.Frame
+import io.github.ppgerard.mevsme.ui.LocalToday
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
 import io.github.ppgerard.mevsme.ui.Segments
 import io.github.ppgerard.mevsme.watch.Outing
 import io.github.ppgerard.mevsme.watch.WatchImport
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -48,17 +54,24 @@ private val MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 /** The outings of a sport, by month, and what they say together. They come from the files of the watch. Null [all]: not read yet. */
 @Composable
 fun <T : Outing> OutingsScreen(
-    look: Look, all: List<T>?, import: WatchImport, frame: Frame, theme: @Composable (@Composable () -> Unit) -> Unit,
+    look: Look, all: List<T>?, import: WatchImport, frame: Frame, tell: () -> Unit, theme: @Composable (@Composable () -> Unit) -> Unit,
     progress: @Composable (List<T>) -> Unit, card: @Composable (T) -> Unit,
 ) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { import.read(it) }
     var showProgress by rememberSaveable { mutableStateOf(false) }
-    val button = @Composable { theme { if (!showProgress) BigButton(if (import.busy) "Reading..." else "Import", "Import ${look.one}s") { if (!import.busy) pick.launch(arrayOf("*/*")) } } }
+    val button = @Composable { theme { if (!showProgress) Box {
+        var choosing by remember { mutableStateOf(false) }
+        BigButton(if (import.busy) "Reading..." else "Add", "Add a ${look.one}") { if (!import.busy) choosing = true }
+        DropdownMenu(choosing, { choosing = false }) {
+            DropdownMenuItem({ Text("Import from the watch") }, { choosing = false; pick.launch(arrayOf("*/*")) }, leadingIcon = { Icon(painterResource(R.drawable.ic_history), null) })
+            DropdownMenuItem({ Text("Enter by hand") }, { choosing = false; tell() }, leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) })
+        }
+    } } }
     Page(look.name, frame = frame, button = button) { padding -> theme {
         if (all == null) return@theme
         if (all.isEmpty()) Empty(
             look.icon, "No ${look.one} yet",
-            "In the Suunto app, open a ${look.one}, then the three dots, and export it as a FIT file. Share it with MeVsMe, or save it and tap Import.", Modifier.padding(padding),
+            "In the Suunto app, open a ${look.one}, then the three dots, and export it as a FIT file. Share it with MeVsMe, or save it and tap Add. Without the watch, enter it by hand.", Modifier.padding(padding),
         ) else Column(Modifier.padding(padding)) {
             Box(Modifier.padding(horizontal = 16.dp)) { Segments(listOf(false, true), showProgress, { if (it) "Progress" else look.one.replaceFirstChar(Char::uppercase) + "s" }) { showProgress = it } }
             if (showProgress) progress(all) else Months(look, all, card)
@@ -74,7 +87,7 @@ private fun <T : Outing> Months(look: Look, all: List<T>, card: @Composable (T) 
     var seen by rememberSaveable { mutableLongStateOf(newest) }
     LaunchedEffect(newest) { if (seen != newest) { list.scrollToItem(0); seen = newest } }
     LazyColumn(state = list, contentPadding = PaddingValues(16.dp, 10.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item("week") { ThisWeek(look, all, LocalDate.now()) }
+        item("week") { ThisWeek(look, all, LocalToday.current) }
         all.groupBy { YearMonth.from(it.session.day) }.forEach { (month, same) ->
             item("$month") {
                 Row(Modifier.fillMaxWidth().padding(4.dp, 14.dp, 4.dp, 2.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) {

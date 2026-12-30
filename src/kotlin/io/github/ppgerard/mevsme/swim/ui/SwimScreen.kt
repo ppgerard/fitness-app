@@ -55,20 +55,24 @@ import io.github.ppgerard.mevsme.ui.marks
 import io.github.ppgerard.mevsme.ui.ticks
 import io.github.ppgerard.mevsme.ui.tints
 import io.github.ppgerard.mevsme.watch.clock
+import io.github.ppgerard.mevsme.watch.ui.FILE_AGAIN
 import io.github.ppgerard.mevsme.watch.ui.Head
 import io.github.ppgerard.mevsme.watch.ui.Small
+import io.github.ppgerard.mevsme.watch.ui.TOLD_AGAIN
+import io.github.ppgerard.mevsme.watch.ui.ToldNote
 import io.github.ppgerard.mevsme.watch.ui.hour
 import io.github.ppgerard.mevsme.watch.ui.whole
 import java.time.ZoneId
 
 /** One swim: its totals at once, then its sets and its pace, read from its file. */
 @Composable
-fun SwimScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePain: () -> Unit, openPain: (Long) -> Unit) {
+fun SwimScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, correct: () -> Unit, notePain: () -> Unit, openPain: (Long) -> Unit) {
     val past by remember { db.swim().observeSwim(id) }.collectAsState(null)
     val pains by remember { db.body().observePains() }.collectAsState(emptyList())
     val questions by remember { db.body().observeQuestions(id) }.collectAsState(emptyList())
     var deleting by rememberSaveable { mutableStateOf(false) }
-    val lengths by produceState<Lengths?>(null, id) { value = db.lengths(id, ZoneId.systemDefault()) }
+    var isRead by remember { mutableStateOf(false) }
+    val lengths by produceState<Lengths?>(null, id) { value = db.lengths(id, ZoneId.systemDefault()); isRead = true }
     Page("Swim", back) { padding -> SwimTheme {
         val (session, swim) = past ?: return@SwimTheme
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
@@ -82,8 +86,9 @@ fun SwimScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePa
             Block("Stroke", if (swim.stroke == null) "Choose it here: the watch can be wrong. The best times are kept for each stroke." else null, R.drawable.ic_swim) {
                 Chips(Stroke.entries, swim.stroke, { it.label }) { stroke -> write { db.swim().setStroke(id, stroke.takeIf { it != swim.stroke }) } } // the same again: not chosen
             }
-            val read = lengths ?: return@Column // the buttons come with the details, which would push them away from under the finger
-            if (read.all.isEmpty()) Block("Sets", "The file holds the totals only: the lengths, the sets and the best times are not known.", R.drawable.ic_flag) {} else {
+            if (!isRead) return@Column // the buttons come with the details, which would push them away from under the finger
+            val read = lengths
+            if (read == null) ToldNote("swim", correct) else if (read.all.isEmpty()) Block("Sets", "The file holds the totals only: the lengths, the sets and the best times are not known.", R.drawable.ic_flag) {} else {
                 Sets(remember(read) { read.sets() })
                 Pace(read, swim.seconds / swim.metres * 100)
             }
@@ -92,7 +97,7 @@ fun SwimScreen(db: AppDatabase, id: Long, write: Write, back: () -> Unit, notePa
         }
     } }
     if (deleting) past?.let { (session, swim) ->
-        ConfirmDialog("Delete this swim?", "${session.day.whole()}, ${swim.summary}. It can be imported again from its file.", "Delete", { deleting = false }) {
+        ConfirmDialog("Delete this swim?", "${session.day.whole()}, ${swim.summary}. ${if (lengths == null) TOLD_AGAIN else FILE_AGAIN}", "Delete", { deleting = false }) {
             write { db.gym().delete(session) }
             back()
         }
@@ -115,7 +120,7 @@ private fun Sets(sets: List<SwimSet>) = Block("Sets", null, R.drawable.ic_flag) 
         }
     Column(Modifier.padding(top = 12.dp)) {
         line("swum", "time", "rest", muted) { OneLine("pace /100 m", Modifier.padding(start = 10.dp), muted, style) }
-        sets.forEach { set -> line(swum(set.metres), clock(set.seconds), set.rest?.let(::clock) ?: "–", Color.Unspecified) { SpeedBar(clock(set.pace), (fastest.pace / set.pace).toFloat(), set === fastest) } }
+        sets.forEach { set -> line(swum(set.metres), clock(set.seconds), set.rest?.let(::clock) ?: "–", Color.Unspecified) { SpeedBar(clock(set.pace), (fastest.pace / set.pace).toFloat(), "fastest set".takeIf { set === fastest }) } }
     }
 }
 

@@ -14,6 +14,7 @@ import io.github.ppgerard.mevsme.body.BodyWeight
 import io.github.ppgerard.mevsme.body.Pain
 import io.github.ppgerard.mevsme.body.PainAnswer
 import io.github.ppgerard.mevsme.body.PastAnswer
+import io.github.ppgerard.mevsme.body.Relapse
 import io.github.ppgerard.mevsme.body.Side
 import io.github.ppgerard.mevsme.gym.Count
 import io.github.ppgerard.mevsme.gym.Exercise
@@ -33,6 +34,7 @@ import io.github.ppgerard.mevsme.swim.Swim
 import io.github.ppgerard.mevsme.swim.swimFile
 import io.github.ppgerard.mevsme.watch.importActivity
 import io.github.ppgerard.mevsme.watch.packed
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -40,6 +42,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -91,6 +94,8 @@ class UpgradeTest {
         }
         helper.runMigrationsAndValidate(10).close()
         helper.runMigrationsAndValidate(11).close()
+        helper.runMigrationsAndValidate(12).close()
+        helper.runMigrationsAndValidate(13).close()
 
         val db = current()
         val gym = db.gym()
@@ -118,7 +123,9 @@ class UpgradeTest {
         val swim = db.importActivity(swimFile(Instant.parse("2027-01-06T17:00:00Z"), List(8) { 30.0 }), ZoneOffset.UTC)
         db.swim().setStroke(swim.id, Stroke.BACKSTROKE)
         assertEquals(Swim(swim.id, 200.0, 240, 25.0, Stroke.BACKSTROKE), db.swim().observeSwim(swim.id).first()!!.swim)
-        assertEquals("The settings the app did not have", true to "", db.settings().get().let { it.showMap to it.hiddenTabs })
+        assertEquals("The settings the app did not have", listOf(true, "", false, "", 0), db.settings().get().let { listOf(it.showMap, it.hiddenTabs, it.showNoFap, it.noFapReason, it.urgesHeld) })
+        db.body().save(Relapse(weight.day))
+        assertEquals(listOf(Relapse(weight.day)), db.body().observeRelapses().first())
         assertEquals(listOf(2L), db.run().incomplete())
         db.completeRuns(ZoneOffset.UTC)
         val old = db.run().observeRun(2).first()!!.run
@@ -127,6 +134,23 @@ class UpgradeTest {
         assertEquals("The best kilometre is on the road", run.id, db.run().observeBests().first().single { it.metres == 1000 }.sessionId)
         assertEquals(emptyList<Long>(), db.run().incomplete())
         db.close()
+    }
+
+    /** The backups of private/, when there are some: they never go in the repo. */
+    @Test fun `each real backup upgrades and keeps its plans`() = runBlocking {
+        val backups = File("private").listFiles { it -> it.extension == "db" }.orEmpty()
+        assumeTrue(backups.isNotEmpty())
+        backups.forEach { backup ->
+            fun planned(from: File) = AndroidSQLiteDriver().open(from.path).let { connection -> connection.prepare("SELECT COUNT(*) FROM routine_exercise").run { step(); getLong(0).also { close() } }.also { connection.close() } }
+            file.parentFile!!.mkdirs()
+            backup.copyTo(file, overwrite = true)
+            val before = planned(file)
+            val db = current()
+            assertTrue(backup.name, db.gym().exercises().isNotEmpty())
+            assertEquals(emptyList<Any>(), db.swim().observeSwims().first())
+            db.close()
+            assertEquals(backup.name, before, planned(file))
+        }
     }
 
     @Test fun `a database the app cannot upgrade is refused, never wiped`() = runBlocking {

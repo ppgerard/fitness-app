@@ -13,6 +13,7 @@ import io.github.ppgerard.mevsme.body.BodyDao
 import io.github.ppgerard.mevsme.body.BodyWeight
 import io.github.ppgerard.mevsme.body.Pain
 import io.github.ppgerard.mevsme.body.PainAnswer
+import io.github.ppgerard.mevsme.body.Relapse
 import io.github.ppgerard.mevsme.gym.Exercise
 import io.github.ppgerard.mevsme.gym.ExerciseMuscle
 import io.github.ppgerard.mevsme.gym.GymDao
@@ -46,7 +47,7 @@ import java.time.LocalDate
         Routine::class, RoutineWorkout::class, RoutineExercise::class,
         Session::class, SessionExercise::class, LoggedSet::class,
         SetComment::class, PinnedComment::class,
-        BodyWeight::class, Pain::class, PainAnswer::class,
+        BodyWeight::class, Pain::class, PainAnswer::class, Relapse::class,
         Run::class, RunFile::class, RunBest::class, RunHeart::class,
         Swim::class, SwimFile::class, SwimBest::class,
     ],
@@ -61,6 +62,8 @@ import java.time.LocalDate
         AutoMigration(8, 9), // adds the highest heart rate to the settings
         AutoMigration(9, 10), // adds the trails and the outline of the runs, the map and the hidden tabs to the settings
         AutoMigration(10, 11), // adds the swims
+        AutoMigration(11, 12), // adds the relapses, and their tracker to the settings
+        AutoMigration(12, 13), // adds the reason and the urges held to the settings
     ],
 )
 @ColumnTypeConverters(Converters::class)
@@ -72,7 +75,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun swim(): SwimDao
 
     companion object {
-        const val VERSION = 11
+        const val VERSION = 13
         const val FILE = "mevsme.db"
 
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */

@@ -42,46 +42,42 @@ import java.util.Locale
 fun YearMonth.weeks(): List<List<LocalDate?>> =
     (List(atDay(1).dayOfWeek.value - 1) { null } + (1..lengthOfMonth()).map { atDay(it) }).chunked(7).map { it + List(7 - it.size) { null } }
 
-/** What was done on a day. [names] is read aloud. */
-class Done(val sports: Set<Sport>, val names: String)
+/** A month, a week on each line. [cell] shows a day, with a [gap] on its sides. */
+@Composable
+fun MonthCalendar(month: YearMonth, gap: Dp = 1.dp, cell: @Composable (LocalDate) -> Unit) = Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, MaterialTheme.colorScheme.surfaceContainerLow) {
+    Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+        Row(Modifier.clearAndSetSemantics {}) {
+            DayOfWeek.entries.forEach {
+                Text(it.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        month.weeks().forEach { week -> Row { week.forEach { day -> Box(Modifier.weight(1f).padding(gap, 1.dp), Alignment.Center) { if (day != null) cell(day) } } } }
+    }
+}
 
 /**
- * A month. A disc is a workout at the gym, a ring is a run, a wave is a swim, and they go together on one day: the shapes
- * tell them apart, not the colours. The number of today is underlined. A tap on a day that has something chooses it; the [chosen] one stands on a tile.
+ * The number of a day over its [mark]. Today is underlined, and the [chosen] one stands on a tile. [told], what is read aloud after the
+ * date, is null for a day that cannot be chosen. [raised] leaves room under the number.
  */
 @Composable
-fun MonthCalendar(month: YearMonth, done: Map<LocalDate, Done>, chosen: LocalDate?, today: LocalDate, choose: (LocalDate) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, colors.surfaceContainerLow) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
-            Row(Modifier.clearAndSetSemantics {}) {
-                DayOfWeek.entries.forEach {
-                    Text(it.getDisplayName(TextStyle.NARROW, Locale.ENGLISH), Modifier.weight(1f), colors.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
-                }
-            }
-            month.weeks().forEach { week -> Row { week.forEach { day -> Box(Modifier.weight(1f).padding(1.dp), Alignment.Center) { if (day != null) DayCell(day, done[day], day == chosen, day == today) { choose(day) } } } } }
-        }
-    }
+fun DayCell(day: LocalDate, told: String?, chosen: Boolean, today: Boolean, color: Color, bold: Boolean, choose: () -> Unit, raised: Boolean = false, mark: @Composable () -> Unit) = Box(
+    Modifier.fillMaxWidth().height(44.dp).clip(MaterialTheme.shapes.small).background(if (chosen) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
+        .then(if (told == null) Modifier else Modifier.clickable(onClick = choose).clearAndSetSemantics {
+            contentDescription = "${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}: $told"; selected = chosen; onClick { choose(); true }
+        }),
+    Alignment.Center,
+) {
+    mark()
+    Text(
+        "${day.dayOfMonth}", Modifier.padding(bottom = if (raised) 5.dp else 0.dp), color,
+        fontWeight = if (bold || today) FontWeight.Bold else null, textDecoration = if (today) TextDecoration.Underline else null, style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
-@Composable
-private fun DayCell(day: LocalDate, done: Done?, chosen: Boolean, today: Boolean, choose: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val told = done?.let { "${day.dayOfMonth} ${day.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}: ${it.names}" }
-    Box(
-        Modifier.fillMaxWidth().height(44.dp).clip(MaterialTheme.shapes.small).background(if (chosen) colors.surfaceContainerHighest else Color.Transparent)
-            .then(if (told == null) Modifier else Modifier.clickable(onClick = choose).clearAndSetSemantics { contentDescription = told; selected = chosen; onClick { choose(); true } }),
-        Alignment.Center,
-    ) {
-        if (done != null) Mark(done.sports, 38.dp)
-        Text(
-            "${day.dayOfMonth}", if (done != null && Sport.SWIM in done.sports) Modifier.padding(bottom = 5.dp) else Modifier, color = if (done != null && Sport.GYM in done.sports) colors.background else if (done != null) colors.onSurface else colors.onSurfaceVariant,
-            fontWeight = if (done != null || today) FontWeight.Bold else null, textDecoration = if (today) TextDecoration.Underline else null, style = MaterialTheme.typography.bodyMedium,
-        )
-    }
-}
-
-/** A disc for the gym, a ring around for a run, a wave for a swim: under the number of the day, or in the middle when there is none. */
+/**
+ * What was done on a day: a disc for the gym, a ring for a run, a wave for a swim, and they go together. The shapes tell them apart, not the colours.
+ * The wave is under the number of the day, or in the middle when there is none.
+ */
 @Composable
 fun Mark(sports: Set<Sport>, size: Dp, hasNumber: Boolean = true) {
     val tints = MaterialTheme.tints
