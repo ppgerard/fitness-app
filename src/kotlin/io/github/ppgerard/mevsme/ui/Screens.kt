@@ -1,0 +1,158 @@
+package io.github.ppgerard.mevsme.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.body.ui.BodyScreen
+import io.github.ppgerard.mevsme.body.ui.PainForm
+import io.github.ppgerard.mevsme.body.ui.PainScreen
+import io.github.ppgerard.mevsme.body.ui.WeightScreen
+import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.gym.added
+import io.github.ppgerard.mevsme.gym.ui.ExerciseHistoryScreen
+import io.github.ppgerard.mevsme.gym.ui.ExercisePage
+import io.github.ppgerard.mevsme.gym.ui.ExerciseScreen
+import io.github.ppgerard.mevsme.gym.ui.ExercisesScreen
+import io.github.ppgerard.mevsme.gym.ui.HistoryScreen
+import io.github.ppgerard.mevsme.gym.ui.PickScreen
+import io.github.ppgerard.mevsme.gym.ui.ReplaceScreen
+import io.github.ppgerard.mevsme.gym.ui.ResumeBar
+import io.github.ppgerard.mevsme.gym.ui.RoutineScreen
+import io.github.ppgerard.mevsme.gym.ui.RoutinesScreen
+import io.github.ppgerard.mevsme.gym.ui.SessionScreen
+import io.github.ppgerard.mevsme.gym.ui.WorkoutScreen
+import io.github.ppgerard.mevsme.gym.ui.WorkoutsScreen
+
+/** The main sections, in the bar at the bottom. */
+enum class Tab(val label: String, @DrawableRes val icon: Int) {
+    WORKOUT("Workout", R.drawable.ic_workout),
+    HISTORY("History", R.drawable.ic_history),
+    BODY("Body", R.drawable.ic_body),
+    EXERCISES("Exercises", R.drawable.ic_exercises),
+}
+
+/** All the screens of the app, and how one leads to another. */
+@Composable
+fun Screens(db: AppDatabase, write: Write) {
+    val gym = db.gym()
+    val nav = rememberNavController()
+    val back: () -> Unit = { nav.popBackStack() }
+    val openSession by remember { gym.observeOpenSession() }.collectAsState(null)
+    val resume: (Long) -> Unit = { nav.navigate("session/$it") { launchSingleTop = true } }
+    val openExercise: (Long) -> Unit = { nav.navigate("exercise/$it") }
+    val openHistory: (Long) -> Unit = { nav.navigate("exercise-history/$it") }
+    val openPain: (Long) -> Unit = { nav.navigate("pain/$it") }
+    val editExercise: (Long) -> Unit = { nav.navigate("edit-exercise/$it") } // 0 for a new one
+    val bar: @Composable (Tab) -> Unit = { current -> Column {
+        openSession?.let { ResumeBar(it) { resume(it.id) } }
+        NavigationBar {
+            Tab.entries.forEach { tab ->
+                NavigationBarItem(
+                    selected = tab == current,
+                    onClick = {
+                        nav.navigate(tab.name) {
+                            popUpTo(Tab.WORKOUT.name) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    icon = { Icon(painterResource(tab.icon), null) },
+                    label = { Text(tab.label) },
+                )
+            }
+        }
+    } }
+    // No animation between screens: at the gym, the next one must be there at once.
+    NavHost(nav, Tab.WORKOUT.name, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
+        composable(Tab.WORKOUT.name) {
+            WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
+        }
+        composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
+        composable(Tab.BODY.name) { BodyScreen(db, write, { bar(Tab.BODY) }, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
+        screen("pain") { id -> PainScreen(db, id, write, back, edit = { nav.navigate("edit-pain/$id") }, openSession = { nav.navigate("session/$it") }) }
+        screen("edit-pain") { id -> PainForm(db, id, write, back, deleted = { nav.popBackStack("pain/{id}", inclusive = true) }) }
+        composable("new-pain/{session}/{entry}/{set}", listOf("session", "entry", "set").map { navArgument(it) { type = NavType.LongType } }) {
+            val from = it.arguments!!
+            PainForm(db, 0, write, back, sessionId = from.getLong("session"), entryId = from.getLong("entry"), set = from.getLong("set").toInt())
+        }
+        composable("weight") { WeightScreen(db, write, back) }
+        composable(Tab.EXERCISES.name) { ExercisesScreen(gym, { bar(Tab.EXERCISES) }, open = { if (it == 0L) editExercise(0) else openExercise(it) }) }
+        screen("exercise") { id -> ExercisePage(gym, id, back, edit = { editExercise(id) }, history = { openHistory(id) }) }
+        screen("exercise-history") { id -> ExerciseHistoryScreen(db, id, back, openSession = { nav.navigate("session/$it") }) }
+        screen("edit-exercise") { id -> ExerciseScreen(gym, id, back) }
+        composable("routines") { RoutinesScreen(db, write, back, open = { nav.navigate("routine/$it") }) }
+        screen("routine") { id -> RoutineScreen(gym, id, write, back, openWorkout = { nav.navigate("workout/$it") }) }
+        screen("workout") { id ->
+            WorkoutScreen(gym, id, write, back, addExercises = { nav.navigate("pick/$id") }, openExercise, editExercise)
+        }
+        composable("settings") { SettingsScreen(db, write, back) }
+        screen("session") { id ->
+            SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
+        }
+        screen("replace") { id -> ReplaceScreen(gym, id, back, newExercise = { editExercise(0) }) { new -> write { gym.replaceExercise(id, new) }; back() } }
+        screen("pick-for-session") { id ->
+            PickScreen(gym, back, newExercise = { editExercise(0) }) { picked -> write { gym.addToSession(id, picked) }; back() }
+        }
+        screen("pick") { id ->
+            PickScreen(gym, back, newExercise = { editExercise(0) }) { picked -> write { gym.editPlan(id) { it.added(picked) } }; back() }
+        }
+    }
+}
+
+/** A screen about one thing, named by its id. */
+private fun NavGraphBuilder.screen(route: String, content: @Composable (Long) -> Unit) =
+    composable("$route/{id}", listOf(navArgument("id") { type = NavType.LongType })) { content(it.arguments!!.getLong("id")) }
+
+/** The frame of every screen. A main section has a [bar] and no way back; the other screens have a way back. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Page(
+    title: String,
+    back: (() -> Unit)? = null,
+    bar: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    button: @Composable () -> Unit = {},
+    message: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { if (back == null) Text(title, style = MaterialTheme.typography.headlineMedium) else Text(title, autoSize = TextAutoSize.StepBased(12.sp, 22.sp, 1.sp), maxLines = 2, style = MaterialTheme.typography.titleLarge.copy(lineHeight = 1.2.em)) },
+                navigationIcon = { if (back != null) IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Back") } },
+                actions = actions,
+            )
+        },
+        bottomBar = bar,
+        floatingActionButton = button,
+        snackbarHost = message,
+        content = content,
+    )
+}

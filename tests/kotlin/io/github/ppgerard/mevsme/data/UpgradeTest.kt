@@ -1,0 +1,108 @@
+package io.github.ppgerard.mevsme.data
+
+import android.content.Context
+import androidx.room3.Room
+import androidx.room3.testing.MigrationTestHelper
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.ppgerard.mevsme.body.BodyPart
+import io.github.ppgerard.mevsme.body.BodyWeight
+import io.github.ppgerard.mevsme.body.Pain
+import io.github.ppgerard.mevsme.body.PainAnswer
+import io.github.ppgerard.mevsme.body.PastAnswer
+import io.github.ppgerard.mevsme.body.Side
+import io.github.ppgerard.mevsme.gym.Count
+import io.github.ppgerard.mevsme.gym.Exercise
+import io.github.ppgerard.mevsme.gym.ExerciseKind
+import io.github.ppgerard.mevsme.gym.Load
+import io.github.ppgerard.mevsme.gym.LoggedSet
+import io.github.ppgerard.mevsme.gym.Muscle
+import io.github.ppgerard.mevsme.gym.PinnedComment
+import io.github.ppgerard.mevsme.gym.Planned
+import java.time.Instant
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Upgrades a database file that holds a workout, then reads it with the current app. Add a step for each new version. */
+@RunWith(AndroidJUnit4::class)
+class UpgradeTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val file = context.getDatabasePath("upgrade.db")
+
+    @get:Rule val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(), file, AndroidSQLiteDriver(), AppDatabase::class,
+    )
+
+    private fun current() = Room.databaseBuilder<AppDatabase>(context, file.name).setDriver(AndroidSQLiteDriver()).build()
+
+    private fun SQLiteConnection.fillVersion1() = listOf(
+        "INSERT INTO exercise (id, name, kind, unit) VALUES (1, 'Press', 'WEIGHT', 'LB'), (2, 'Row', 'WEIGHT', NULL), (3, 'Plank', 'TIMED', NULL)",
+        "INSERT INTO exercise_muscle (exerciseId, muscle, isPrimary) VALUES (1, 'CHEST', 1), (1, 'TRICEPS', 0)",
+        "INSERT INTO routine (id, name, position) VALUES (1, 'Routine', 0)",
+        "INSERT INTO settings (id, unit, activeRoutineId) VALUES (1, 'LB', 1)",
+        "INSERT INTO routine_workout (id, routineId, name, position) VALUES (1, 1, 'Upper', 0)",
+        "INSERT INTO routine_exercise (workoutId, block, place, exerciseId, sets) VALUES (1, 0, 0, 1, 3), (1, 0, 1, 2, 2)",
+        "INSERT INTO session (id, workoutId, name, day, startedAt, endedAt) VALUES (1, 1, 'Upper', '2027-01-04', 1000, 2000)",
+        "INSERT INTO session_exercise (id, sessionId, exerciseId, block, place, plannedSets) VALUES (1, 1, 1, 0, 0, 3)",
+        "INSERT INTO logged_set (sessionExerciseId, number, weight, unit, reps, seconds, rir, loggedAt) VALUES (1, 1, 132.5, 'LB', 8, NULL, 2, 1500)",
+    ).forEach { execSQL(it) }
+
+    @Test fun `version 1 upgrades to the current version and keeps the workout`() = runBlocking {
+        helper.createDatabase(1).apply { fillVersion1(); close() }
+        helper.runMigrationsAndValidate(2).apply {
+            execSQL("INSERT INTO set_comment (sessionExerciseId, number, text) VALUES (1, 1, 'Pain here')")
+            close()
+        }
+        helper.runMigrationsAndValidate(3).apply { execSQL("UPDATE settings SET restSeconds = 90"); close() }
+        helper.runMigrationsAndValidate(4).close()
+        helper.runMigrationsAndValidate(5).close()
+        helper.runMigrationsAndValidate(6).close()
+        helper.runMigrationsAndValidate(7).close()
+
+        val db = current()
+        val gym = db.gym()
+        assertEquals(Settings(unit = WeightUnit.LB, activeRoutineId = 1, restSeconds = 90, theme = Theme.PHONE), db.settings().stored())
+        assertEquals(listOf(Exercise(1, "Press", ExerciseKind.WEIGHT, WeightUnit.LB), Exercise(2, "Row"), Exercise(3, "Plank", ExerciseKind.of(Load.BODYWEIGHT, Count.TIME))).sortedBy { it.name }, gym.exercises())
+        assertEquals(mapOf(Muscle.CHEST to true, Muscle.TRICEPS to false), gym.muscles(1).associate { it.muscle to it.isPrimary })
+        assertEquals(listOf(listOf(Planned(1, 3), Planned(2, 2))), gym.plan(1))
+        assertEquals("2027-01-04", gym.session(1)!!.day.toString())
+        assertEquals(listOf(LoggedSet(1, 1, 132.5, WeightUnit.LB, reps = 8, rir = 2, loggedAt = Instant.ofEpochMilli(1500))), gym.sets(1))
+
+        assertEquals("Pain here", gym.comments(1).single().text)
+        gym.save(PinnedComment(1, text = "Seat 4"))
+        assertEquals("The new tables work", "Seat 4", gym.pinned(1).single().text)
+        val weight = BodyWeight(LocalDate.of(2027, 1, 4), 160.5, WeightUnit.LB)
+        db.body().save(weight)
+        assertEquals(listOf(weight), db.body().observeWeights().first())
+        val pain = Pain(1, BodyPart.KNEE, Side.LEFT, weight.day, "Sharp", "Upper", 1, Instant.ofEpochMilli(1500))
+        db.body().save(pain)
+        db.body().save(PainAnswer(1, 1, true))
+        assertEquals(listOf(pain), db.body().observePains().first())
+        assertEquals(listOf(PastAnswer(1, 1, true, "Upper", weight.day)), db.body().observeAnswers().first())
+        db.close()
+    }
+
+    @Test fun `a database the app cannot upgrade is refused, never wiped`() = runBlocking {
+        helper.createDatabase(1).apply { fillVersion1(); execSQL("PRAGMA user_version = 99"); close() }
+
+        val db = current()
+        assertTrue("Opening must fail", runCatching { db.gym().exercises() }.isFailure)
+        db.close()
+        val sets = AndroidSQLiteDriver().open(file.path).let { connection ->
+            val count = connection.prepare("SELECT COUNT(*) FROM logged_set").run { step(); getLong(0).also { close() } }
+            connection.close()
+            count
+        }
+        assertEquals("The workout is still in the file", 1L, sets)
+    }
+}

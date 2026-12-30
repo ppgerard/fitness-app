@@ -1,0 +1,187 @@
+package io.github.ppgerard.mevsme.gym.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.R
+import io.github.ppgerard.mevsme.data.AppDatabase
+import io.github.ppgerard.mevsme.gym.Exercise
+import io.github.ppgerard.mevsme.gym.ExerciseMuscle
+import io.github.ppgerard.mevsme.gym.GymDao
+import io.github.ppgerard.mevsme.gym.Plan
+import io.github.ppgerard.mevsme.gym.Routine
+import io.github.ppgerard.mevsme.gym.RoutineWorkout
+import io.github.ppgerard.mevsme.gym.toPlan
+import io.github.ppgerard.mevsme.ui.Empty
+import io.github.ppgerard.mevsme.ui.NameDialog
+import io.github.ppgerard.mevsme.ui.Page
+import io.github.ppgerard.mevsme.ui.Write
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+/** "Today", "3 days ago", then the date after a month. */
+fun ago(day: LocalDate, today: LocalDate = LocalDate.now()): String = when (val days = ChronoUnit.DAYS.between(day, today)) {
+    0L -> "Today"
+    1L -> "Yesterday"
+    in 2L..30L -> "$days days ago"
+    else -> day.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH))
+}
+
+fun count(n: Int, one: String) = if (n == 1) "1 $one" else "$n ${one}s"
+
+fun Plan.summary() = if (isEmpty()) "No exercise yet" else count(sumOf { it.size }, "exercise") + " · " + count(sumOf { block -> block.sumOf { it.sets } }, "set")
+
+/** The active routine: the one chosen, else the first. */
+fun active(routines: List<Routine>, chosen: Long?): Routine? = routines.find { it.id == chosen } ?: routines.firstOrNull()
+
+/** The routine in use and its workouts. */
+@Composable
+fun WorkoutsScreen(
+    db: AppDatabase, write: Write, bar: @Composable () -> Unit, openSettings: () -> Unit, openSession: (Long) -> Unit,
+    openRoutines: () -> Unit, openRoutine: (Long) -> Unit, openWorkout: (Long) -> Unit,
+) {
+    val gym = db.gym()
+    val routines by remember { gym.observeRoutines() }.collectAsState(null)
+    val settings by remember { db.settings().observe() }.collectAsState(null)
+    val workouts by remember { gym.observeWorkouts() }.collectAsState(null)
+    val lastDone by remember { gym.observeLastDone() }.collectAsState(emptyList())
+    val open by remember { gym.observeOpenSession() }.collectAsState(null)
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var starting by remember { mutableStateOf(false) } // against a double tap
+    val start: (Long?) -> Unit = { workout ->
+        if (!starting) {
+            starting = true
+            write { openSession(gym.openSession()?.id ?: gym.startSession(workout, Instant.now(), ZoneId.systemDefault())); starting = false }
+        }
+    }
+
+    Page("Workout", bar = bar, actions = { IconButton(openSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") } }) { padding ->
+        val all = routines ?: return@Page
+        val routine = active(all, settings?.activeRoutineId)
+        if (routine == null) {
+            Empty(R.drawable.ic_workout, "No routine yet", "A routine holds the workouts you repeat, such as Push, Pull and Legs.", Modifier.padding(padding)) {
+                Button({ naming = true }, Modifier.padding(top = 12.dp)) { Text("Create a routine") }
+                if (open == null) TextButton({ start(null) }) { Text("Start an empty workout") }
+            }
+            return@Page
+        }
+        val mine = workouts?.filter { it.routineId == routine.id } ?: return@Page
+        LazyColumn(
+            Modifier.padding(padding), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { RoutineHeader(routine, view = { openRoutine(routine.id) }, change = openRoutines) }
+            if (mine.isEmpty()) item {
+                Empty(R.drawable.ic_workout, "No workout yet", "Add the workouts of this routine.") {
+                    Button({ openRoutine(routine.id) }, Modifier.padding(top = 12.dp)) { Text("Add workouts") }
+                }
+            }
+            items(mine, key = { it.id }) { workout ->
+                WorkoutCard(gym, workout, lastDone.find { it.workoutId == workout.id }?.day, { openWorkout(workout.id) }, { start(workout.id) }.takeIf { open == null })
+            }
+            if (open == null) item { OutlinedButton({ start(null) }, Modifier.fillMaxWidth()) { Text("Start an empty workout") } }
+            item {
+                val last = settings?.lastExportAt?.atZone(ZoneId.systemDefault())?.toLocalDate()
+                TextButton(openSettings, Modifier.fillMaxWidth()) { Text(if (last == null) "No backup yet: export your data" else "Last backup: ${ago(last).lowercase()}") }
+            }
+        }
+    }
+    if (naming) NewRoutineDialog(db, write, { naming = false }, openRoutine)
+}
+
+/** The first routine becomes the active one by itself; a later one does not replace it. */
+@Composable
+fun NewRoutineDialog(db: AppDatabase, write: Write, close: () -> Unit, open: (Long) -> Unit) =
+    NameDialog("New routine", "Upper / Lower", close) { name ->
+        write { open(db.gym().addRoutine(name)) }
+    }
+
+@Composable
+private fun RoutineHeader(routine: Routine, view: () -> Unit, change: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Routine", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(routine.name, style = MaterialTheme.typography.titleLarge)
+        }
+        TextButton(view) { Text("View") }
+        TextButton(change) {
+            Icon(painterResource(R.drawable.ic_swap), null, Modifier.size(18.dp))
+            Text("Change", Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+@Composable
+private fun WorkoutCard(gym: GymDao, workout: RoutineWorkout, lastDone: LocalDate?, open: () -> Unit, start: (() -> Unit)?) {
+    val colors = MaterialTheme.colorScheme
+    val plan = rememberPlans(gym)[workout.id].orEmpty()
+    val exercises = rememberExercises(gym)
+    val muscles = rememberMuscles(gym)
+    val worked = plan.flatten().flatMap { muscles[it.exerciseId].orEmpty() }
+    val primary = worked.filter { it.isPrimary }.map { it.muscle }.toSet()
+    Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = open), MaterialTheme.shapes.medium, colors.surfaceContainerLow) {
+        Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+                Text(workout.name, style = MaterialTheme.typography.titleLarge)
+                Text(plan.summary(), style = MaterialTheme.typography.bodyMedium)
+                if (plan.isNotEmpty()) Text(
+                    plan.flatten().mapNotNull { exercises[it.exerciseId]?.name }.joinToString(", "),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                Text("Last done: " + (lastDone?.let { ago(it).lowercase() } ?: "never"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                // One session at a time: the bar at the bottom leads back to the open one.
+                if (start != null) Button(start, Modifier.padding(top = 4.dp)) { Text("Start") }
+            }
+            BodyMap(primary, worked.map { it.muscle }.toSet() - primary, Modifier.size(100.dp, 105.dp))
+        }
+    }
+}
+
+@Composable
+fun rememberPlans(gym: GymDao): Map<Long, Plan> {
+    val rows by remember { gym.observePlans() }.collectAsState(emptyList())
+    return remember(rows) { rows.groupBy { it.workoutId }.mapValues { it.value.toPlan() } }
+}
+
+@Composable
+fun rememberExercises(gym: GymDao): Map<Long, Exercise> {
+    val rows by remember { gym.observeExercises() }.collectAsState(emptyList())
+    return remember(rows) { rows.associateBy { it.id } }
+}
+
+@Composable
+fun rememberMuscles(gym: GymDao): Map<Long, List<ExerciseMuscle>> {
+    val rows by remember { gym.observeMuscles() }.collectAsState(emptyList())
+    return remember(rows) { rows.groupBy { it.exerciseId } }
+}
