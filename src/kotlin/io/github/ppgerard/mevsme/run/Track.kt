@@ -96,16 +96,18 @@ class Track(
         return if (ends.size < 2) emptyList() else (listOf(0.0) + ends).zipWithNext { a, b -> part(a, b) }
     }
 
-    /** The run in about [count] steps of the same length, for the curves. The pace is measured on 100 m at least: on less, it shows the errors of the GPS. */
+    /**
+     * The run in about [count] steps of the same length, for the curves. The pace is measured on 100 m at least, at both ends too: on less, it shows the errors of the GPS.
+     * It leaves out what is before the second point: a watch can write its first distance after some seconds, and catch up all at once.
+     */
     fun moments(count: Int = 150): List<Moment> {
         val total = points.last().metres
         if (total < 200) return emptyList()
+        val half = maxOf(50.0, total / count)
         return (0..count).map { step ->
             val metres = total * step / count
-            val half = maxOf(50.0, total / count)
-            val from = secondAt(maxOf(0.0, metres - half))
-            val to = secondAt(minOf(total, metres + half))
-            val part = part(from, to)
+            val from = (metres - half).coerceAtLeast(points[1].metres).coerceAtMost(total - 2 * half)
+            val part = part(secondAt(from), secondAt(from + 2 * half))
             Moment(metres, part.seconds / part.metres * 1000, part.heart, part.cadence, heightAt(metres))
         }
     }

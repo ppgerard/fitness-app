@@ -14,6 +14,12 @@ class TrackTest {
     private val paris = ZoneId.of("Europe/Paris")
     private fun problem(bytes: ByteArray) = (runCatching { readRun(bytes, paris) }.exceptionOrNull() as UnreadableFile).message
 
+    @Test fun `a distance that the watch writes late does not make a fast start`() {
+        // As the Suunto does: nothing for 8 s, then 34 m at once. The run itself is at 2.5 m/s.
+        val run = readRun(runFile(start, listOf(Sample(0, 0.0)) + (0..400).map { Sample(8 + it, 34 + it * 2.5) }), paris)
+        assertEquals(setOf(400), run.moments().map { Math.round(it.pace).toInt() }.toSet())
+    }
+
     @Test fun `an even run gives its distance, time, heart rate and kilometres`() {
         val run = readRun(runFile(start, steady(1000, 2.5), ascent = 12, utcOffset = 3600), ZoneOffset.UTC)
         assertEquals(start, run.start)
