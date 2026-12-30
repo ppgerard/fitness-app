@@ -61,7 +61,7 @@ class PainScreenTest : ScreenTest() {
         finish()
         waitFor("Did this pain come back?")
         tap("Yes")
-        waitFor("✓ Yes")
+        waitChosen("Yes")
         assertEquals(listOf(true), answers())
         tapIcon("Back")
         tap("Start")

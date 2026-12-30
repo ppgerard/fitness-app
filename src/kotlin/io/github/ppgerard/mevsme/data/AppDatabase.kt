@@ -54,6 +54,7 @@ import java.time.LocalDate
         AutoMigration(6, 7), // adds the pains
         AutoMigration(7, 8), // adds the runs, and their sport to the sessions
         AutoMigration(8, 9), // adds the highest heart rate to the settings
+        AutoMigration(9, 10), // adds the trails and the outline of the runs, the map and the hidden tabs to the settings
     ],
 )
 @ColumnTypeConverters(Converters::class)
@@ -64,7 +65,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun run(): RunDao
 
     companion object {
-        const val VERSION = 9
+        const val VERSION = 10
         const val FILE = "mevsme.db"
 
         /** A missing migration makes the app stop, never wipe: no destructive fallback here. */

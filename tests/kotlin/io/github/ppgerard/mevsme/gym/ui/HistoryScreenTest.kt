@@ -19,6 +19,9 @@ import io.github.ppgerard.mevsme.gym.LoggedSet
 import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.SetComment
 import io.github.ppgerard.mevsme.gym.short
+import io.github.ppgerard.mevsme.run.importRun
+import io.github.ppgerard.mevsme.run.runFile
+import io.github.ppgerard.mevsme.run.steady
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -28,8 +31,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
+@Config(qualifiers = "w400dp-h2000dp") // all of a page is there without scrolling
 class HistoryScreenTest : ScreenTest() {
     private val start = Instant.parse("2027-01-04T17:00:00Z")
 
@@ -62,12 +67,14 @@ class HistoryScreenTest : ScreenTest() {
         tap("History")
         waitFor("No workout done yet")
         history()
+        waitFor("January 2027") // the month of the last one
+        tapIcon("Month before")
         waitFor("December 2026")
-        screen.onNodeWithText("Mon 21 Dec · 1 h 8 min · 2 sets").assertIsDisplayed()
-        tapIcon("21 December: Upper") // from the calendar too
+        waitFor("1 workout")
         waitFor("Mon 21 Dec · 1 h 8 min · 2 sets")
-        waitFor("Edit")
-        tapIcon("Back")
+        waitGone("Mon 4 Jan · 1 h 8 min · 2 sets")
+        screen.onNodeWithContentDescription("Month before").assertIsNotEnabled()
+        tapIcon("Month after")
         tap("Mon 4 Jan · 1 h 8 min · 2 sets")
         waitFor("60 kg × 8")
         listOf("60 kg × 7", "RIR 2", "Pain here", "Not done").forEach { screen.onNodeWithText(it).assertIsDisplayed() }
@@ -121,7 +128,35 @@ class HistoryScreenTest : ScreenTest() {
         assertEquals("Mon 21 Dec · 1 h 8 min · 2 sets", screen.onNode(hasText("Mon 21 Dec", substring = true)).fetchSemanticsNode().config[SemanticsProperties.Text].first { "Dec" in it.text }.text)
     }
 
-    @Test fun `the workouts, their time and the sets per muscle show week by week`() {
+    @Test fun `a tap on a day shows its workouts under the calendar`() {
+        history()
+        val run = start.plus(Duration.ofHours(3))
+        runBlocking {
+            gym.finish(gym.startSession(null, start - Duration.ofDays(1), ZoneOffset.UTC), start - Duration.ofDays(1) + Duration.ofMinutes(30))
+            db.importRun(runFile(run, steady(1800, 3.0), kind = 3), ZoneOffset.UTC)
+        }
+        tap("History")
+        waitFor("2 workouts · 1 run")
+        listOf("Workout", "Run", "Both").forEach { waitFor(it) } // what the marks mean
+        tapIcon("4 January: Upper, Trail run")
+        waitFor("Monday 4 January")
+        waitFor("Mon 4 Jan · 1 h 8 min · 2 sets")
+        waitFor("Mon 4 Jan · 30:00 · 5.40 km")
+        waitGone("Free workout")
+        tapIcon("3 January: Free workout")
+        waitFor("Sunday 3 January")
+        waitGone("Upper")
+        tapIcon("3 January: Free workout") // again: the whole month
+        waitGone("Sunday 3 January")
+        waitFor("Upper")
+        tapIcon("4 January: Upper, Trail run")
+        tap("Mon 4 Jan · 1 h 8 min · 2 sets")
+        waitFor("Edit")
+        tapIcon("Back")
+        waitFor("Monday 4 January") // still chosen
+    }
+
+    @Test fun `the workouts, their time and the sets per muscle add up over a period`() {
         runBlocking {
             val press = gym.exercises().first().id // chest, and triceps as a secondary muscle
             val workout = gym.addWorkout(gym.addRoutine("Routine"), "Upper").also { gym.setPlan(it, listOf(listOf(Planned(press, 3)))) }
@@ -132,22 +167,29 @@ class HistoryScreenTest : ScreenTest() {
                 gym.finish(id, at + Duration.ofMinutes(50))
             }
         }
-        fun shown(muscle: String, sets: String) = screen.onNode(hasText(muscle) and hasText(sets)).assertExists()
         waitFor("Start")
         tap("History")
-        tap("Weeks")
+        tap("Totals")
         waitFor("This week")
         shown("Workout", "1"); shown("Time", "50 min"); shown("Sets", "1")
         shown("Chest", "1"); shown("Triceps", "0.5"); shown("Quads", "0")
-        tapIcon("Week before")
+        tapIcon("Before")
         waitFor("Last week")
         shown("Workouts", "0"); shown("Time", "0 min")
         shown("Chest", "0")
-        tapIcon("Week before")
+        tapIcon("Before")
         waitFor("2 weeks ago")
         shown("Chest", "3"); shown("Triceps", "1.5")
-        screen.onNodeWithContentDescription("Week before").assertIsNotEnabled() // nothing before the first workout
-        tap("Months")
-        waitGone("2 weeks ago")
+        screen.onNodeWithContentDescription("Before").assertIsNotEnabled() // nothing before the first workout
+        tap("3 mo")
+        waitFor("Last 3 months")
+        shown("Workouts", "2"); shown("Time", "1 h 40 min"); shown("Sets", "4")
+        // The first workout was 15 days ago, today included: 2.14 weeks. The empty weeks before it do not count.
+        waitFor("Per week: 0.9 workouts, 46 min, 2 sets")
+        waitFor("Sets per muscle, per week")
+        shown("Chest", "1.9"); shown("Triceps", "0.9")
+        screen.onNodeWithContentDescription("Before").assertIsNotEnabled()
+        tap("Calendar")
+        waitGone("Last 3 months")
     }
 }

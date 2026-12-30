@@ -7,15 +7,20 @@ import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,10 +29,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.data.Backup
 import io.github.ppgerard.mevsme.data.BackupContent
@@ -56,10 +66,35 @@ fun SettingsScreen(db: AppDatabase, write: Write, back: () -> Unit) {
             Block("Theme", "Auto: light or dark, as the phone.") {
                 Segments(Theme.entries, settings.theme, { THEMES.getValue(it) }) { theme -> write { db.settings().edit { it.copy(theme = theme) } } }
             }
+            TabsBlock(settings.hiddenTabs.split(",").filter { it.isNotEmpty() }.toSet()) { hidden -> write { db.settings().edit { it.copy(hiddenTabs = hidden.joinToString(",")) } } }
+            if (Tab.RUNNING.name !in settings.hiddenTabs) Block("Map behind a run", "The area of the run is downloaded from openfreemap.org, which then sees where it is. Nothing else leaves the phone.") {
+                Choice(R.drawable.ic_map, "Show the map", settings.showMap) { show -> write { db.settings().edit { it.copy(showMap = show) } } }
+            }
             RestAlertBlock()
             BackupBlock(db, settings, write)
         }
     }
+}
+
+/** The tabs to show. One stays at least. */
+@Composable
+private fun TabsBlock(hidden: Set<String>, hide: (Set<String>) -> Unit) = Block("Tabs", "Hide what you do not use. Its data stays, and it comes back when you show it again.") {
+    Column(Modifier.padding(top = 4.dp)) {
+        Tab.entries.forEach { tab ->
+            val shown = tab.name !in hidden
+            Choice(tab.icon, tab.label, shown, enabled = !shown || hidden.size < Tab.entries.size - 1) { show -> hide(if (show) hidden - tab.name else hidden + tab.name) }
+        }
+    }
+}
+
+/** Something to switch on or off, on a line that is all a button. */
+@Composable
+private fun Choice(@DrawableRes icon: Int, text: String, on: Boolean, enabled: Boolean = true, set: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).toggleable(on, enabled, Role.Switch, onValueChange = set).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(text, Modifier.weight(1f))
+    Switch(on, null, enabled = enabled)
 }
 
 /** Shown only when the notifications are off: nothing to set otherwise. */

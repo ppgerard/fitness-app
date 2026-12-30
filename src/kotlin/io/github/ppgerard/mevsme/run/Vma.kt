@@ -1,6 +1,5 @@
 package io.github.ppgerard.mevsme.run
 
-import java.time.LocalDate
 import kotlin.math.pow
 
 /** The sources and the limits of these formulas: docs/knowledge/running-formulas.md. */

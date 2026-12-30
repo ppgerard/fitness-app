@@ -23,6 +23,10 @@ data class Run(
     val sixMinutes: Double? = null,
     /** These 6 minutes were a test, run as fast as possible: they give the VMA. */
     val isTest: Boolean = false,
+    /** Off the road. The hills and the ground change the pace: it counts in the totals, not in the best times nor the VMA. */
+    @ColumnInfo(defaultValue = "0") val isTrail: Boolean = false,
+    /** The [outline] of the route, for the lists. Empty without positions, null as long as it was not read from the file. */
+    val outline: String? = null,
 )
 
 /** The file of the watch, compressed. Kept whole: the details of a run are read from it, and nothing it says is lost. */

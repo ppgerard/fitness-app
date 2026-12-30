@@ -85,9 +85,10 @@ fun EditButton(editing: Boolean, change: (Boolean) -> Unit) {
 fun WorkoutScreen(gym: GymDao, id: Long, write: Write, back: () -> Unit, addExercises: () -> Unit, openExercise: (Long) -> Unit, editExercise: (Long) -> Unit) {
     val workouts by remember { gym.observeWorkouts() }.collectAsState(null)
     val rows by remember { gym.observePlans() }.collectAsState(null)
-    val exercises = rememberExercises(gym)
+    val read = rememberExercises(gym)
     val workout = workouts?.find { it.id == id } ?: return
     val stored = rows ?: return
+    val exercises = read ?: return
     val plan = remember(stored) { stored.filter { it.workoutId == id }.toPlan() }
     var editing by rememberEditing(plan.isEmpty())
     val change: ((Plan) -> Plan) -> Unit = { write { gym.editPlan(id, it) } }

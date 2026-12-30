@@ -74,11 +74,11 @@ class TrackTest {
     @Test fun `the route is drawn north up, with its true shape`() {
         // 0.01 degree to the north, then 0.02 to the east, at 60 degrees north, where a degree of longitude is half as long
         val run = readRun(runFile(start, listOf(Sample(0, lat = 60.0, lon = 5.0), Sample(5, lat = 60.01, lon = 5.0), Sample(10, lat = 60.01, lon = 5.02))), paris)
-        val (a, b, c) = io.github.ppgerard.mevsme.run.ui.flat(run).map { it.second }
-        assertEquals(1112f, a.y, 2f)
-        assertEquals(0f, b.y, 0.5f)
-        assertEquals("As far to the east as to the north", 1112f, c.x, 2f)
-        assertEquals(0f, a.x, 0.5f)
+        val (a, b, c) = flat(run)
+        assertEquals(1112.0, a.y, 2.0)
+        assertEquals(0.0, b.y, 0.5)
+        assertEquals("As far to the east as to the north", 1112.0, c.x, 2.0)
+        assertEquals(0.0, a.x, 0.5)
     }
 
     @Test fun `standing still before the start is not in a best time`() {

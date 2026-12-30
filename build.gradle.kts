@@ -18,8 +18,10 @@ android {
         applicationId = "io.github.ppgerard.mevsme" // permanent: with another one, the phone sees a new, empty app
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.8.1"
+        versionCode = 13
+        versionName = "0.9.0"
+        // The map is code for each kind of processor: the phones, and the virtual phone of the computer.
+        ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     }
 
     sourceSets {
@@ -76,6 +78,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Compressed in the APK, unpacked when installed: a third of the size to download.
+    packaging.jniLibs.useLegacyPackaging = true
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
@@ -100,6 +104,8 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.room.runtime)
     implementation(libs.sqlite.framework)
+    implementation(libs.maplibre)
+    implementation(libs.okhttp) // the one of the map, to change how it asks for the map
     ksp(libs.room.compiler)
 
     testImplementation(platform(libs.compose.bom))

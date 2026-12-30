@@ -55,7 +55,7 @@ private val DATE = DateTimeFormatter.ofPattern("EEE d MMM yyyy", Locale.ENGLISH)
 @Composable
 fun ExerciseHistoryScreen(db: AppDatabase, id: Long, back: () -> Unit, openSession: (Long) -> Unit) {
     val gym = db.gym()
-    val exercise = rememberExercises(gym)[id] ?: return
+    val exercise = rememberExercises(gym)?.get(id) ?: return
     val times by remember { gym.observeTimes(id) }.collectAsState(null)
     val settings by remember { db.settings().observe() }.collectAsState(null)
     var records by rememberSaveable { mutableStateOf(false) }
@@ -86,7 +86,7 @@ private fun OneRepMaxBlock(times: List<PastExercise>, unit: WeightUnit) {
     }
     Block("Estimated 1RM", "The weight you could lift once: an estimate, from your sets of $MAX_REPS_TO_ESTIMATE reps at most, RIR included.") {
         if (curve.isEmpty()) Text("No such set yet.", Modifier.padding(top = 12.dp))
-        else DayChart(curve, { roughWeight(it, unit) }, Modifier.padding(top = 12.dp))
+        else DayChart(curve, { roughWeight(it, unit) }, Modifier.padding(top = 12.dp)) { listOf("Best" to it.max()) }
     }
 }
 

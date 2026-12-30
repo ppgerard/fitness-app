@@ -10,11 +10,20 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.Theme
 
 // Neutral greys and one blue accent (Okabe-Ito). Colour is decoration only: every meaning also has a label, a shape
@@ -46,13 +55,44 @@ private val Dark = darkColorScheme(
     outline = Color(0xFF7F8B94), outlineVariant = Color(0xFF30383F),
 )
 
+// Digits of one width: the numbers of a table line up, and a countdown does not shake.
+private const val EVEN_DIGITS = "tnum"
+
+@OptIn(ExperimentalTextApi::class)
+private val Texts = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { Font(R.font.figtree, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight))) })
+/** Narrow and strong: for the numbers that a screen is about, and the titles. */
+private val Numbers = FontFamily(Font(R.font.barlow_semi_condensed, FontWeight.SemiBold))
+
 private val Type = Typography().run {
-    copy(
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        bodyMedium = bodyMedium.copy(letterSpacing = 0.1.sp),
+    fun TextStyle.text() = copy(fontFamily = Texts, fontFeatureSettings = EVEN_DIGITS)
+    fun TextStyle.number() = copy(fontFamily = Numbers, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp, fontFeatureSettings = EVEN_DIGITS)
+    Typography(
+        displayLarge.number(), displayMedium.number(), displaySmall.number(),
+        headlineLarge.number(), headlineMedium.number().copy(fontSize = 30.sp), headlineSmall.number().copy(fontSize = 26.sp),
+        titleLarge.text().copy(fontWeight = FontWeight.Bold, fontSize = 20.sp), titleMedium.text().copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp), titleSmall.text(),
+        bodyLarge.text().copy(letterSpacing = 0.sp), bodyMedium.text().copy(letterSpacing = 0.sp), bodySmall.text().copy(letterSpacing = 0.1.sp),
+        labelLarge.text().copy(fontWeight = FontWeight.SemiBold), labelMedium.text().copy(letterSpacing = 0.1.sp), labelSmall.text(),
     )
+}
+
+/** Each sport and each measure has its colour, on top of its name and its icon: never the only sign. */
+class Tints(val gym: Color, val run: Color, val heart: Color, val steps: Color, val height: Color)
+private val LightTints = Tints(gym = Color(0xFF005A8F), run = Color(0xFFBF4A00), heart = Color(0xFFA62C68), steps = Color(0xFF00735A), height = Color(0xFF55636E))
+private val DarkTints = Tints(gym = Color(0xFF6FC1F0), run = Color(0xFFFF9D5C), heart = Color(0xFFF291BC), steps = Color(0xFF5CD0AE), height = Color(0xFFA9B9C5))
+private val LocalTints = staticCompositionLocalOf { LightTints }
+val MaterialTheme.tints: Tints @Composable @ReadOnlyComposable get() = LocalTints.current
+
+/** The running pages: the same theme, with the colour of the runs as its accent. */
+@Composable
+fun RunTheme(content: @Composable () -> Unit) {
+    val dark = MaterialTheme.tints === DarkTints
+    val run = MaterialTheme.tints.run
+    val box = if (dark) Color(0xFF5C2A08) else Color(0xFFFFDFCB)
+    val onBox = if (dark) Color(0xFFFFE3D1) else Color(0xFF4A1C00)
+    MaterialTheme(MaterialTheme.colorScheme.copy(
+        primary = run, onPrimary = if (dark) Color(0xFF331400) else Color.White, primaryContainer = box, onPrimaryContainer = onBox,
+        secondary = run, secondaryContainer = box, onSecondaryContainer = onBox,
+    ), content = content)
 }
 
 @Composable
@@ -60,12 +100,12 @@ fun Theme.isDark() = if (this == Theme.PHONE) isSystemInDarkTheme() else this ==
 
 @Composable
 fun MeVsMeTheme(dark: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(
+    CompositionLocalProvider(LocalTints provides if (dark) DarkTints else LightTints) { MaterialTheme(
         colorScheme = if (dark) Dark else Light,
         typography = Type,
-        shapes = Shapes(small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(20.dp)),
+        shapes = Shapes(small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(28.dp)),
     ) {
         // Behind every screen: without it the dark window shows while a screen reads its data.
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
-    }
+    } }
 }

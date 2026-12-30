@@ -17,7 +17,7 @@ import io.github.ppgerard.mevsme.gym.Planned
 import io.github.ppgerard.mevsme.gym.Routine
 import io.github.ppgerard.mevsme.gym.RoutineWorkout
 import java.time.Instant
-import java.time.ZoneOffset
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -86,13 +86,13 @@ class ExerciseScreensTest : ScreenTest() {
     }
 
     @Test fun `the load and the count are two choices, fixed once a set is logged`() {
-        fun choose(text: String) { button(text).performScrollTo().performClick(); waitFor("✓ $text") }
+        fun choose(text: String) { button(text).performScrollTo().performClick(); waitChosen(text) }
         tapIcon("New exercise")
-        waitFor("✓ Weight")
-        waitFor("✓ Reps")
+        waitChosen("Weight")
+        waitChosen("Reps")
         nameField().performTextInput("Farmer's walk")
         choose("Time")
-        waitFor("✓ Weight") // the other choice stays
+        waitChosen("Weight") // the other choice stays
         saveAndLeave()
         waitFor("Farmer's walk")
         screen.onNodeWithText("Time").assertIsDisplayed()
@@ -107,7 +107,7 @@ class ExerciseScreensTest : ScreenTest() {
 
         runBlocking {
             val workout = gym.addWorkout(gym.addRoutine("Routine"), "Upper").also { gym.setPlan(it, listOf(listOf(Planned(walk.id, 1)))) }
-            val session = gym.startSession(workout, Instant.now(), ZoneOffset.UTC)
+            val session = gym.startSession(workout, Instant.now(), ZoneId.systemDefault())
             gym.logSet(LoggedSet(gym.sessionExercises(session).single().id, 1, seconds = 45, loggedAt = Instant.now()))
         }
         edit("Farmer's walk")

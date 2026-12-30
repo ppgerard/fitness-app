@@ -47,10 +47,10 @@ class FitWriter(private val order: ByteOrder = ByteOrder.LITTLE_ENDIAN) {
 /** What the watch writes at a second: null when it has nothing. [cadence] is counted on one leg. */
 class Sample(val second: Int, val metres: Double? = null, val heart: Int? = null, val altitude: Double? = null, val lat: Double? = null, val lon: Double? = null, val cadence: Double? = null)
 
-/** A run as a file. [stops] are pauses told by the watch; [laps] are the seconds where a lap ends. */
+/** A run as a file. [stops] are pauses told by the watch; [laps] are the seconds where a lap ends; [kind] 3 is a trail. */
 fun runFile(
     start: Instant, samples: List<Sample>, laps: List<Int> = emptyList(), stops: List<IntRange> = emptyList(), sport: Int = 1,
-    totalMetres: Double? = null, totalSeconds: Double? = null, heart: Int? = null, ascent: Int? = null, utcOffset: Int? = 0,
+    totalMetres: Double? = null, totalSeconds: Double? = null, heart: Int? = null, ascent: Int? = null, utcOffset: Int? = 0, kind: Int? = null,
 ): ByteArray {
     val begin = start.epochSecond - FIT_EPOCH
     val end = begin + samples.last().second
@@ -72,6 +72,7 @@ fun runFile(
         message(
             18, Triple(TIME, FitWriter.Type.UINT32, end), Triple(2, FitWriter.Type.UINT32, begin), Triple(5, FitWriter.Type.ENUM, sport), Triple(9, FitWriter.Type.UINT32, totalMetres?.let { Math.round(it * 100) }),
             Triple(8, FitWriter.Type.UINT32, totalSeconds?.let { Math.round(it * 1000) }), Triple(16, FitWriter.Type.UINT8, heart), Triple(22, FitWriter.Type.UINT16, ascent),
+            Triple(6, FitWriter.Type.ENUM, kind),
         )
         message(34, Triple(TIME, FitWriter.Type.UINT32, end), Triple(5, FitWriter.Type.UINT32, utcOffset?.let { end + it }))
     }.bytes()

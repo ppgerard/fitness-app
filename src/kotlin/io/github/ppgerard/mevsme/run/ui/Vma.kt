@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
 import io.github.ppgerard.mevsme.run.Run
 import io.github.ppgerard.mevsme.run.VMA_DAYS
@@ -35,8 +36,8 @@ import io.github.ppgerard.mevsme.run.vma
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.OneLine
 import io.github.ppgerard.mevsme.ui.Page
+import io.github.ppgerard.mevsme.ui.RunTheme
 import io.github.ppgerard.mevsme.ui.Total
-import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
 import java.time.LocalDate
 import java.util.Locale
@@ -58,7 +59,7 @@ private const val HOW = "For a true one: in a run, cover as much as you can in 6
 
 /** The VMA, where it comes from, and the way to the paces. */
 @Composable
-fun VmaBlock(vma: Vma?, openRun: (Long) -> Unit, openPaces: () -> Unit) = Block("VMA", "Your speed at the maximum of oxygen.") {
+fun VmaBlock(vma: Vma?, openRun: (Long) -> Unit, openPaces: () -> Unit) = Block("VMA", "Your speed at the maximum of oxygen.", R.drawable.ic_bolt) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     if (vma == null) { Text(HOW, Modifier.padding(top = 8.dp)); return@Block }
     Numbers(vma)
@@ -71,7 +72,7 @@ fun VmaBlock(vma: Vma?, openRun: (Long) -> Unit, openPaces: () -> Unit) = Block(
 }
 
 @Composable
-private fun Numbers(vma: Vma) = Row(Modifier.padding(top = 12.dp)) {
+private fun Numbers(vma: Vma) = Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
     // An estimate says so in its value: it is never read as a test.
     Total(if (vma.isTest) "VMA, from a test" else "VMA, estimated", if (vma.isTest) speed(vma.kmh) else "≈ " + speed(vma.kmh))
     Total("VO2max, ml/kg/min", "≈ ${vma.vo2max.roundToInt()}")
@@ -81,12 +82,12 @@ private val Vma.origin get() = if (isTest) "6-minute test: ${from.metres} m, ${f
 
 /** The times at each part of the VMA. */
 @Composable
-fun PacesScreen(db: AppDatabase, back: () -> Unit) {
+fun PacesScreen(db: AppDatabase, back: () -> Unit) = RunTheme {
     val vma = rememberVma(db)
     Page("Interval paces", back) { padding ->
         if (vma != null) Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
-            Block("VMA", null) { Numbers(vma); Text(vma.origin, Modifier.padding(top = 12.dp)) }
-            Block("Time for a distance", "At each part of your VMA.") {
+            Block("VMA", null, R.drawable.ic_bolt) { Numbers(vma); Text(vma.origin, Modifier.padding(top = 12.dp)) }
+            Block("Time for a distance", "At each part of your VMA.", R.drawable.ic_pace) {
                 val lines = (120 downTo 60 step 5).map { percent -> listOf("$percent%") + listOf(200.0, 400.0, 1000.0).map { clock(vma.seconds(it, percent / 100.0)) } + speed(vma.kmh * percent / 100).removeSuffix(" km/h") }
                 Line(listOf("", "200 m", "400 m", "1 km", "km/h"), Modifier.padding(top = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                 lines.forEachIndexed { i, line -> Line(line, if (line.first() == "100%") Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.small) else Modifier, bold = lines[i].first() == "100%") }
@@ -104,7 +105,7 @@ private fun Line(cells: List<String>, modifier: Modifier, color: Color = Color.U
 @Composable
 fun SixMinutes(run: Run, mark: (Boolean) -> Unit) {
     val metres = run.sixMinutes ?: return
-    Block("Fastest 6 minutes", if (run.isTest) "They give your VMA." else "If you ran them as fast as you could, mark them as a test: they give your VMA.") {
+    Block("Fastest 6 minutes", if (run.isTest) "They give your VMA." else "If you ran them as fast as you could, mark them as a test: they give your VMA.", R.drawable.ic_bolt) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Text(distance(metres), style = MaterialTheme.typography.headlineSmall)
             Text(if (run.isTest) "VMA ${speed(metres / 100)}" else "", Modifier.weight(1f), MaterialTheme.colorScheme.onSurfaceVariant)

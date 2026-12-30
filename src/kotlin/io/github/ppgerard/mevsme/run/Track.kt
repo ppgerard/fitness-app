@@ -14,8 +14,8 @@ import kotlin.math.sqrt
 /** What the watch recorded at a [second] of the run. [metres] is the distance since the start, [cadence] the steps per minute of both legs. */
 class Point(val second: Int, val metres: Double, val heart: Int?, val altitude: Double?, val lat: Double?, val lon: Double?, val cadence: Int?)
 
-/** A part of a run, between two times: a kilometre, a lap. [seconds] leaves out the pauses. */
-class Part(val from: Double, val to: Double, val metres: Double, val seconds: Double, val heart: Int?, val cadence: Int? = null)
+/** A part of a run, between two times: a kilometre, a lap. [seconds] leaves out the pauses, [rise] is the end minus the start. */
+class Part(val from: Double, val to: Double, val metres: Double, val seconds: Double, val heart: Int?, val cadence: Int? = null, val rise: Double? = null)
 
 /** What the curves show at a distance. [pace] is in seconds per km. */
 class Moment(val metres: Double, val pace: Double, val heart: Int?, val cadence: Int?, val altitude: Double?)
@@ -26,7 +26,7 @@ class Moment(val metres: Double, val pace: Double, val heart: Int?, val cadence:
  */
 class Track(
     val start: Instant, val zone: ZoneId, val points: List<Point>, private val pauses: List<IntRange>, private val laps: List<Double>,
-    val metres: Double, val moving: Int, val heart: Int?, val maxHeart: Int?, val cadence: Int?, val ascent: Int?, val calories: Int?,
+    val metres: Double, val moving: Int, val heart: Int?, val maxHeart: Int?, val cadence: Int?, val ascent: Int?, val calories: Int?, val isTrail: Boolean = false,
 ) {
     val seconds get() = points.last().second
 
@@ -66,7 +66,16 @@ class Track(
         return sums
     }
 
-    fun part(from: Double, to: Double) = Part(from, to, metresAt(to) - metresAt(from), movingAt(to) - movingAt(from), hearts(from, to).mean(), times(from, to) { it.cadence }.mean())
+    private val heights = points.filter { it.altitude != null }
+    /** The first height known at a distance or after it. */
+    private fun heightAt(metres: Double): Double? =
+        if (heights.isEmpty()) null else heights[heights.binarySearch { if (it.metres < metres) -1 else 1 }.let { -it - 1 }.coerceAtMost(heights.lastIndex)].altitude
+
+    fun part(from: Double, to: Double): Part {
+        val start = metresAt(from)
+        val end = metresAt(to)
+        return Part(from, to, end - start, movingAt(to) - movingAt(from), hearts(from, to).mean(), times(from, to) { it.cadence }.mean(), heightAt(end)?.minus(heightAt(start)!!))
+    }
 
     /** Each kilometre, then what is left. */
     fun kilometres(): List<Part> {
@@ -85,15 +94,13 @@ class Track(
     fun moments(count: Int = 150): List<Moment> {
         val total = points.last().metres
         if (total < 200) return emptyList()
-        val heights = points.filter { it.altitude != null }
         return (0..count).map { step ->
             val metres = total * step / count
             val half = maxOf(50.0, total / count)
             val from = secondAt(maxOf(0.0, metres - half))
             val to = secondAt(minOf(total, metres + half))
             val part = part(from, to)
-            val height = if (heights.isEmpty()) null else heights[heights.binarySearch { if (it.metres < metres) -1 else 1 }.let { -it - 1 }.coerceAtMost(heights.lastIndex)].altitude
-            Moment(metres, part.seconds / part.metres * 1000, part.heart, part.cadence, height)
+            Moment(metres, part.seconds / part.metres * 1000, part.heart, part.cadence, heightAt(metres))
         }
     }
 
@@ -135,6 +142,8 @@ private const val RECORD = 20
 private const val EVENT = 21
 private const val ACTIVITY = 34
 private const val RUNNING = 1.0
+/** The kind of a run, in its session. */
+private const val TRAIL = 3.0
 /** A longer silence is a pause, told by the watch or not: watches write at least every 8 seconds or so. */
 private const val SILENCE = 10
 
@@ -191,6 +200,7 @@ fun readRun(bytes: ByteArray, phone: ZoneId): Track {
         cadence = whole.cadence,
         ascent = (session[22] ?: messages.filter { it.kind == LAP }.mapNotNull { it[21] }.takeIf { it.isNotEmpty() }?.sum())?.roundToInt(),
         calories = session[11]?.roundToInt(),
+        isTrail = session[6] == TRAIL,
     )
 }
 

@@ -1,13 +1,18 @@
 package io.github.ppgerard.mevsme.run.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -28,8 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.ppgerard.mevsme.R
 import io.github.ppgerard.mevsme.data.AppDatabase
@@ -46,14 +53,16 @@ import io.github.ppgerard.mevsme.run.pace
 import io.github.ppgerard.mevsme.run.weeks
 import io.github.ppgerard.mevsme.run.zoneStart
 import io.github.ppgerard.mevsme.run.zones
-import io.github.ppgerard.mevsme.ui.Bar
 import io.github.ppgerard.mevsme.ui.Block
 import io.github.ppgerard.mevsme.ui.DayChart
 import io.github.ppgerard.mevsme.ui.LineChart
+import io.github.ppgerard.mevsme.ui.OneLine
+import io.github.ppgerard.mevsme.ui.Stat
 import io.github.ppgerard.mevsme.ui.WHOLE
 import io.github.ppgerard.mevsme.ui.Write
 import io.github.ppgerard.mevsme.ui.long
 import io.github.ppgerard.mevsme.ui.ticks
+import io.github.ppgerard.mevsme.ui.tints
 import java.time.Duration
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -66,44 +75,51 @@ private const val WEEKS = 12
 /** The days over which the time in zones adds up. */
 private const val DAYS = 28L
 
-/** What the runs say together: the weeks, the VMA, the best times, the pace against the heart rate, the step rate, the zones. */
+/** What the runs say together: the weeks, the best times, the VMA, the pace against the heart rate, the step rate, the zones. */
 @Composable
 fun Progress(db: AppDatabase, runs: List<PastRun>, write: Write, open: (Long) -> Unit, openPaces: () -> Unit) {
     val today = LocalDate.now()
+    val tints = MaterialTheme.tints
     val bests by remember { db.run().observeBests() }.collectAsState(emptyList())
     val hearts by remember(today) { db.run().observeHearts(today.minusDays(DAYS - 1)) }.collectAsState(emptyList())
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 24.dp), Arrangement.spacedBy(8.dp)) {
+    // Trails are left out of what the hills and the ground would change.
+    val road = remember(runs) { runs.asReversed().filter { !it.run.isTrail } }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 10.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
         Weeks(runs, today)
-        VmaBlock(rememberVma(db), open, openPaces)
         if (bests.isNotEmpty()) Bests(bests, open)
-        val beats = remember(runs) { runs.asReversed().mapNotNull { past -> past.run.metresPerBeat?.let { past.session.day to it } } }
-        if (beats.isNotEmpty()) Block("Metres per heartbeat", "Your pace against your heart rate. The line goes up when the same effort takes you further. Hills, heat and intervals pull it down.") {
-            DayChart(beats, { String.format(Locale.ROOT, "%.2f m", it) }, Modifier.padding(top = 8.dp))
+        VmaBlock(rememberVma(db), open, openPaces)
+        val beats = remember(road) { road.mapNotNull { past -> past.run.metresPerBeat?.let { past.session.day to it } } }
+        if (beats.isNotEmpty()) Block("Metres per heartbeat", "Your pace against your heart rate. The line goes up when the same effort takes you further. Heat and intervals pull it down.", R.drawable.ic_heart, tints.heart) {
+            DayChart(beats, { String.format(Locale.ROOT, "%.2f m", it) }, Modifier.padding(top = 12.dp), color = tints.heart, average = beats.map { it.second }.average()) { listOf("Best" to it.max()) }
         }
-        val steps = remember(runs) { runs.asReversed().mapNotNull { past -> past.run.cadence?.let { past.session.day to it.toDouble() } } }
-        if (steps.isNotEmpty()) Block("Step rate", "The steps per minute of each run, on average. It also goes up with the pace: compare runs of the same kind.") {
-            DayChart(steps, { "${it.roundToInt()} /min" }, Modifier.padding(top = 8.dp), WHOLE)
+        val steps = remember(road) { road.mapNotNull { past -> past.run.cadence?.let { past.session.day to it.toDouble() } } }
+        if (steps.isNotEmpty()) Block("Step rate", "The steps per minute of each run. It also goes up with the pace: compare runs of the same kind.", R.drawable.ic_steps, tints.steps) {
+            DayChart(steps, { "${it.roundToInt()} /min" }, Modifier.padding(top = 12.dp), WHOLE, tints.steps, steps.map { it.second }.average()) { listOf("Highest" to it.max()) }
         }
-        if (runs.any { it.run.heart != null }) Zones(db, hearts.associate { it.bpm to it.seconds }, "The last 4 weeks.", write)
+        if (runs.any { it.run.heart != null }) Zones(db, hearts.associate { it.bpm to it.seconds }, "The last 4 weeks, trails included.", write)
     }
 }
 
 @Composable
 private fun Weeks(runs: List<PastRun>, today: LocalDate) {
     val weeks = remember(runs, today) { weeks(runs, today, WEEKS) }
-    Block("Distance per week", null) {
+    // The average leaves out the weeks before the first run, and this one, which is not over.
+    val over = weeks.dropWhile { it.runs == 0 }.let { if (it.size > 1) it.dropLast(1) else it }
+    val average = if (over.isEmpty()) 0.0 else over.sumOf { it.metres } / over.size
+    Block("Distance per week", null, R.drawable.ic_bars) {
         LineChart(
-            weeks.mapIndexed { i, week -> i.toDouble() to week.metres / 1000 },
-            { if (it == it.toInt().toDouble()) "${it.toInt()} km" else distance(it * 1000) },
-            { weeks[it.toInt()].let { week -> "${week.monday.format(DAY)} – ${week.monday.plusDays(6).format(DAY)}\n${count(week.runs, "run")} · ${Duration.ofSeconds(week.seconds.toLong()).text()}" } },
-            Modifier.padding(top = 4.dp), scale = ticks(0.0, weeks.maxOf { it.metres / 1000 }), columns = true, end = { weeks[it.toInt()].monday.format(DAY) },
+            weeks.mapIndexed { i, week -> i.toDouble() to week.metres / 1000 }, { distance(it * 1000) },
+            { weeks[it.toInt()].let { week -> "${count(week.runs, "run")}, ${week.monday.format(DAY)} – ${week.monday.plusDays(6).format(DAY)}" } },
+            weeks.mapIndexed { i, week -> i.toDouble() to week.monday.format(DAY) }.filterIndexed { i, _ -> i % 4 == 3 }, Modifier.padding(top = 12.dp),
+            listOf(Stat("This week", distance(weeks.last().metres)), Stat("Average", distance(average), isLine = true), Stat("Most", distance(weeks.maxOf { it.metres }))),
+            average / 1000, axis = { "${it.toInt()}" }, scale = ticks(0.0, weeks.maxOf { it.metres / 1000 }, WHOLE), columns = true,
         )
     }
 }
 
 /** One line for each distance. A tap opens the run. */
 @Composable
-private fun Bests(bests: List<Best>, open: (Long) -> Unit) = Block("Best times", "The fastest part of any run. A pause counts in the time.") {
+private fun Bests(bests: List<Best>, open: (Long) -> Unit) = Block("Best times", "The fastest part of any run on the road. A pause counts in the time.", R.drawable.ic_trophy) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     bests.forEach { best ->
         Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Open the run") { open(best.sessionId) }.padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -120,6 +136,8 @@ private fun Bests(bests: List<Best>, open: (Long) -> Unit) = Block("Best times",
     }
 }
 
+private val NAMES = listOf("Very easy", "Easy", "Steady", "Hard", "Maximum")
+
 /** The time in each heart rate zone. The highest heart rate, which they come from, is changed here. */
 @Composable
 fun Zones(db: AppDatabase, hearts: Map<Int, Double>, note: String?, write: Write) {
@@ -129,13 +147,28 @@ fun Zones(db: AppDatabase, hearts: Map<Int, Double>, note: String?, write: Write
     val highest = settings?.maxHeart ?: seen ?: return
     val zones = zones(hearts, highest)
     val total = zones.sum()
-    Block("Time in heart rate zones", note) {
-        Column(Modifier.padding(top = 8.dp)) {
+    val tint = MaterialTheme.tints.heart
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Block("Time in heart rate zones", note, R.drawable.ic_heart, tint) {
+        Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
             (ZONES downTo 1).forEach { zone ->
                 val seconds = zones[zone - 1]
                 val share = if (total > 0) seconds / total else 0.0
                 val range = zoneStart(zone, highest).let { if (zone == ZONES) "$it+" else "$it–${zoneStart(zone + 1, highest) - 1}" }
-                Bar("$zone · $range", if (total > 0) (seconds / zones.max()).toFloat() else 0f, "${(share * 100).roundToInt()}% · ${Duration.ofSeconds(seconds.roundToLong()).text()}", 92.dp, 126.dp)
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    Column(Modifier.width(92.dp)) {
+                        OneLine("$zone ${NAMES[zone - 1]}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), align = TextAlign.Start)
+                        OneLine("$range bpm", color = muted, style = MaterialTheme.typography.bodySmall, align = TextAlign.Start)
+                    }
+                    // The higher the zone, the darker the bar (the lighter in the dark theme).
+                    Box(Modifier.weight(1f).height(18.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(6.dp))) {
+                        if (share > 0) Box(Modifier.fillMaxWidth((seconds / zones.max()).toFloat()).fillMaxHeight().background(tint.copy(alpha = 0.25f + 0.15f * zone), RoundedCornerShape(6.dp)))
+                    }
+                    Column(Modifier.width(62.dp), horizontalAlignment = Alignment.End) {
+                        OneLine("${(share * 100).roundToInt()}%", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        OneLine(Duration.ofSeconds(seconds.roundToLong()).text(), color = muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {

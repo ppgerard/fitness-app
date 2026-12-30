@@ -1,6 +1,8 @@
 package io.github.ppgerard.mevsme.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -56,6 +58,7 @@ import io.github.ppgerard.mevsme.gym.ui.SessionScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutScreen
 import io.github.ppgerard.mevsme.gym.ui.WorkoutsScreen
 import io.github.ppgerard.mevsme.run.RunImport
+import io.github.ppgerard.mevsme.run.ui.MapScreen
 import io.github.ppgerard.mevsme.run.ui.PacesScreen
 import io.github.ppgerard.mevsme.run.ui.RunScreen
 import io.github.ppgerard.mevsme.run.ui.RunsScreen
@@ -70,11 +73,18 @@ enum class Tab(val label: String, @DrawableRes val icon: Int) {
     EXERCISES("Exercises", R.drawable.ic_exercises),
 }
 
+/** What surrounds a main section: the tabs, and the way to the settings. */
+class Frame(val openSettings: () -> Unit, val bar: @Composable () -> Unit)
+
 /** All the screens of the app, and how one leads to another. [shared] are the files given by another app, to read once. */
 @Composable
 fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), sharedRead: () -> Unit = {}) {
     val gym = db.gym()
+    val hidden = remember { db.settings().observe().map { it?.hiddenTabs.orEmpty().split(",") } }.collectAsState(null).value ?: return
+    val tabs = Tab.entries.filter { it.name !in hidden }
+    val first = remember { tabs.first() } // it stays the same until the app starts again: the way back goes through it
     val nav = rememberNavController()
+    val go: (Tab) -> Unit = { nav.navigate(it.name) { popUpTo(first.name) { saveState = true }; launchSingleTop = true; restoreState = true } }
     val back: () -> Unit = { nav.popBackStack() }
     val files = LocalContext.current.contentResolver
     val import = remember { RunImport(db, files, write) }
@@ -90,34 +100,32 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
     val openHistory: (Long) -> Unit = { nav.navigate("exercise-history/$it") }
     val openPain: (Long) -> Unit = { nav.navigate("pain/$it") }
     val editExercise: (Long) -> Unit = { nav.navigate("edit-exercise/$it") } // 0 for a new one
-    val bar: @Composable (Tab) -> Unit = { current -> Column {
+    val frame: (Tab) -> Frame = { current -> Frame({ nav.navigate("settings") }) { Column {
         openSession?.let { ResumeBar(it) { resume(it.id) } }
-        NavigationBar {
-            Tab.entries.forEach { tab ->
-                NavigationBarItem(
-                    selected = tab == current,
-                    onClick = {
-                        nav.navigate(tab.name) {
-                            popUpTo(Tab.WORKOUT.name) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Icon(painterResource(tab.icon), null) },
-                    label = { OneLine(tab.label, style = MaterialTheme.typography.labelMedium) },
-                )
+        if (tabs.size > 1) NavigationBar {
+            tabs.forEach { tab ->
+                NavigationBarItem(tab == current, { go(tab) }, { Icon(painterResource(tab.icon), null) }, label = { OneLine(tab.label, style = MaterialTheme.typography.labelMedium) })
             }
         }
-    } }
-    // No animation between screens: at the gym, the next one must be there at once.
-    NavHost(nav, Tab.WORKOUT.name, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
-        composable(Tab.WORKOUT.name) {
-            WorkoutsScreen(db, write, { bar(Tab.WORKOUT) }, { nav.navigate("settings") }, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
+    } } }
+    val activity = LocalActivity.current
+    fun NavGraphBuilder.main(tab: Tab, content: @Composable (Frame) -> Unit) = composable(tab.name) {
+        if (tab !in tabs) LaunchedEffect(Unit) { go(tabs.first()) } // just hidden in the settings
+        else {
+            if (first !in tabs && tab == tabs.first()) BackHandler { activity?.finish() }
+            content(frame(tab))
         }
-        composable(Tab.RUNNING.name) { RunsScreen(db, import, write, { bar(Tab.RUNNING) }, open = { nav.navigate("session/$it") }, openPaces = { nav.navigate("paces") }) }
+    }
+    // No animation between screens: at the gym, the next one must be there at once.
+    NavHost(nav, first.name, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
+        main(Tab.WORKOUT) { frame ->
+            WorkoutsScreen(db, write, frame, resume, openRoutines = { nav.navigate("routines") }, openRoutine = { nav.navigate("routine/$it") }, openWorkout = { nav.navigate("workout/$it") })
+        }
+        main(Tab.RUNNING) { frame -> RunsScreen(db, import, write, frame, open = { nav.navigate("session/$it") }, openPaces = { nav.navigate("paces") }) }
         composable("paces") { PacesScreen(db, back) }
-        composable(Tab.HISTORY.name) { HistoryScreen(gym, { bar(Tab.HISTORY) }, open = { nav.navigate("session/$it") }) }
-        composable(Tab.BODY.name) { BodyScreen(db, write, { bar(Tab.BODY) }, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
+        screen("map") { id -> MapScreen(db, id, back) }
+        main(Tab.HISTORY) { frame -> HistoryScreen(gym, frame, open = { nav.navigate("session/$it") }) }
+        main(Tab.BODY) { frame -> BodyScreen(db, write, frame, enterWeight = { nav.navigate("weight") }, notePain = { nav.navigate("new-pain/0/0/0") }, openPain) }
         screen("pain") { id -> PainScreen(db, id, write, back, edit = { nav.navigate("edit-pain/$id") }, openSession = { nav.navigate("session/$it") }) }
         screen("edit-pain") { id -> PainForm(db, id, write, back, deleted = { nav.popBackStack("pain/{id}", inclusive = true) }) }
         composable("new-pain/{session}/{entry}/{set}", listOf("session", "entry", "set").map { navArgument(it) { type = NavType.LongType } }) {
@@ -125,7 +133,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
             PainForm(db, 0, write, back, sessionId = from.getLong("session"), entryId = from.getLong("entry"), set = from.getLong("set").toInt())
         }
         composable("weight") { WeightScreen(db, write, back) }
-        composable(Tab.EXERCISES.name) { ExercisesScreen(gym, { bar(Tab.EXERCISES) }, open = { if (it == 0L) editExercise(0) else openExercise(it) }) }
+        main(Tab.EXERCISES) { frame -> ExercisesScreen(gym, frame, open = { if (it == 0L) editExercise(0) else openExercise(it) }) }
         screen("exercise") { id -> ExercisePage(gym, id, back, edit = { editExercise(id) }, history = { openHistory(id) }) }
         screen("exercise-history") { id -> ExerciseHistoryScreen(db, id, back, openSession = { nav.navigate("session/$it") }) }
         screen("edit-exercise") { id -> ExerciseScreen(gym, id, back) }
@@ -137,7 +145,7 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
         composable("settings") { SettingsScreen(db, write, back) }
         screen("session") { id ->
             val sport by remember { gym.observeSession(id).map { it?.sport } }.collectAsState(null)
-            if (sport == Sport.RUN) RunScreen(db, id, write, back, notePain = { nav.navigate("new-pain/$id/0/0") }, openPain)
+            if (sport == Sport.RUN) RunScreen(db, id, write, back, openMap = { nav.navigate("map/$id") }, notePain = { nav.navigate("new-pain/$id/0/0") }, openPain)
             else if (sport == Sport.GYM) SessionScreen(db, id, write, back, addExercises = { nav.navigate("pick-for-session/$id") }, openHistory, editExercise, replace = { nav.navigate("replace/$it") }, notePain = { entry, set -> nav.navigate("new-pain/$id/$entry/$set") }, openPain)
         }
         screen("replace") { id -> ReplaceScreen(gym, id, back, newExercise = { editExercise(0) }) { new -> write { gym.replaceExercise(id, new) }; back() } }
@@ -154,12 +162,13 @@ fun Screens(db: AppDatabase, write: Write, shared: List<Uri> = emptyList(), shar
 private fun NavGraphBuilder.screen(route: String, content: @Composable (Long) -> Unit) =
     composable("$route/{id}", listOf(navArgument("id") { type = NavType.LongType })) { content(it.arguments!!.getLong("id")) }
 
-/** The frame of every screen. A main section has a [bar] and no way back; the other screens have a way back. */
+/** Every screen. A main section has a [frame] and no way back; the other screens have a way back, and can have a [bar] at the bottom. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Page(
     title: String,
     back: (() -> Unit)? = null,
+    frame: Frame? = null,
     bar: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     button: @Composable () -> Unit = {},
@@ -171,10 +180,10 @@ fun Page(
             TopAppBar(
                 title = { if (back == null) Text(title, style = MaterialTheme.typography.headlineMedium) else Text(title, autoSize = TextAutoSize.StepBased(12.sp, 22.sp, 1.sp), maxLines = 2, style = MaterialTheme.typography.titleLarge.copy(lineHeight = 1.2.em)) },
                 navigationIcon = { if (back != null) IconButton(back) { Icon(painterResource(R.drawable.ic_back), "Back") } },
-                actions = actions,
+                actions = { actions(); frame?.let { IconButton(it.openSettings) { Icon(painterResource(R.drawable.ic_settings), "Settings") } } },
             )
         },
-        bottomBar = bar,
+        bottomBar = { frame?.bar() ?: bar() },
         floatingActionButton = button,
         snackbarHost = message,
         content = content,

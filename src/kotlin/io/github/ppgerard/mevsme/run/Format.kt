@@ -22,6 +22,7 @@ val Run.step: Double? get() = if (cadence == null || seconds == 0) null else met
 /** "1.14 m". */
 fun step(metres: Double): String = String.format(Locale.ROOT, "%.2f m", metres)
 
+val Run.title get() = if (isTrail) "Trail run" else "Run"
 val Run.pace get() = pace(metres, seconds.toDouble())
 /** "10.24 km · 52:10 · 5:07 /km". */
 val Run.summary get() = listOfNotNull(distance(metres), clock(seconds.toDouble()), pace).joinToString(" · ")
