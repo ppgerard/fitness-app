@@ -32,8 +32,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- The FIT file of a run, shared by the app of the watch or opened from the files of the phone. -->
-            <intent-filter android:label="@string/import_run">
+            <!-- The FIT file of a run or a swim, shared by the app of the watch or opened from the files of the phone. -->
+            <intent-filter android:label="@string/import_activity">
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -42,7 +42,7 @@
                 <data android:mimeType="application/fit" />
                 <data android:mimeType="application/x-fit" />
             </intent-filter>
-            <intent-filter android:label="@string/import_run">
+            <intent-filter android:label="@string/import_activity">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
